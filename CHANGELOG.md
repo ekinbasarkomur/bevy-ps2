@@ -11,6 +11,55 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **Blasts: damage over an area that falls off with distance.** `Blast { radius,
+  damage, falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life,
+  despawn }` on an entity with a `Transform` hits every collider its filter sees
+  within `radius`, once, by `damage × share` for the distance to the nearest point of
+  the collider's shape: whole within `inner`, then down to `edge` at the radius in a
+  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
+  (`Damage::knock`) falls off the same way and points away from the middle, so a
+  `KnockOnHit` on a target throws it outwards. It is applied once and its entity
+  despawned, or again and again (`Blast::burning(every, life)`: a patch of fire). The
+  owner and its `Team` are spared unless told otherwise; a body of `Hurtbox` parts
+  counts once, by the part that takes most; with `.blocked_by_walls()`
+  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
+  middle to it. Each target gets the usual `HitLanded`, so `Health` and every reaction
+  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
+  share; each application sends a `Blasted` (the place for the flash and the sound).
+  Two components set a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a
+  `Projectile` or a `Shoot`, at the point of each hit and where a projectile ends, in
+  the frame of the contact (a burning blade is the plain blade plus this one
+  component; a rocket is a projectile plus it), and **`BlastOnDeath`** on something
+  with `Health`, in the frame after it died, so a row of barrels goes up one frame a
+  link. From Blender: the properties `Blast`, `BlastOnHit` and `BlastOnDeath` (the
+  radius) with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
+  `BlastFalloff`, `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and
+  `BlastLife` beside them. With the `debug` feature, `draw_blasts` and
+  `DebugDraw::blast` show them. The jobs are enlisted by the first component of each
+  kind: a game without one has none of the code (`hello`, `quads` and `rally` are byte
+  for byte as they were, on the console and the web). The first blast adds 68 KiB to
+  a console program that already has hit areas and health, 87 KiB to one with neither
+  (measured in `hitboxes` and `quads`); about half of it is Bevy's code for making
+  three messages known. `BlastOnDeath` alone adds 61 KiB, `BlastOnHit` alone 70, all
+  three together 103; walls add 0.5 to 5.
+  ([Blasts](docs/blast.md).) **Not run on a console yet.**
+- **Kinds of damage, and resistance.** `Damage::PHYSICAL` (0, what a `Damage` is
+  unless told otherwise), `Damage::FIRE` (1) and `Damage::OWN` (4, the first number
+  that is a game's to name) for `Damage::kind`, and `Resistance` on a target: the
+  share it takes of each of eight kinds (`Resistance::NONE.taking(Damage::FIRE,
+  0.5)`), applied to every hit's amount before `Health` takes it, whatever sent the
+  hit. From Blender: `Resistance` (the share) with `ResistanceKind`. A game without a
+  `Resistance` has none of the code and its hits are untouched; the first one adds
+  6 KiB to a console program. ([Kinds of damage](docs/blast.md#kinds-of-damage).)
+  **Not run on a console yet.**
+- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7
+  metres away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is
+  sheltered; one is pushed 15 cm straight away; the owner is not hurt), a patch that
+  burns five times where it went off, a burning blade beside a plain one (10 and 12
+  of fire on the one it touches, 7.4 on the one beside, half on one with a
+  `Resistance`), a rocket that bursts on a dummy and one at a wall, and three barrels
+  made by Blender properties that go up a frame apart. Twenty-six checks, on a PC and
+  the web. **Not run on a console yet.**
 - **Occluders: what stands behind a large solid thing is not drawn.** `Occluder` on an
   entity is a box, in the entity's own space, that nothing can be seen through from any
   side: the box of the entity's mesh (`Occluder::from_mesh()`, with `.margin(metres)`

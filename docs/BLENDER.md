@@ -314,6 +314,10 @@ component from another crate, or one made two ways from two properties.
 | `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
 | `KnockOnHit` = 1.0, `KnockDrag` = 4 | `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
 | `DespawnOnDeath` = 0.5 | `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath::after(0.5)` |
+| `BlastOnDeath` = 2.5 (metres), with `BlastDamage` = 30, `BlastKind` = 1, `BlastKnock` = 4 beside it | `.property::<BlastOnDeath>("BlastOnDeath")` | `BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0).of_kind(Damage::FIRE).with_knock(4.0)))`: it bursts when its `Health` runs out ([Blasts](blast.md#from-blender)) |
+| `BlastOnHit` = 2.5 on an object with `Hitbox`, with the same `Blast…` properties | `.property::<BlastOnHit>("BlastOnHit")` | `BlastOnHit::new(Blast::new(2.5, ..))`: each hit of the blade sets a blast off at the point of contact |
+| `Blast` = 1.6, `BlastEvery` = 0.5, `BlastFalloff` = `none` | `.property::<Blast>("Blast")` | a `Blast` that is applied every half second: a patch that burns |
+| `Resistance` = 0.5, `ResistanceKind` = 1 | `.property::<Resistance>("Resistance")` | `Resistance::NONE.taking(Damage::FIRE, 0.5)`: it takes half of fire |
 | `Character` = on, `Height` = 1.2 | `.property::<Character>("Character")` | a `Character` 1.2 m tall ([Collision](collision.md#moving-by-intent-components)) |
 | `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
 | `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
@@ -508,7 +512,7 @@ on a collection, a mesh or a material is not carried over.
 | `Hitbox` | an empty under a blade or a bone, when the game registers it | a number: the radius in metres | (no hit area) | A hit area from the empty along its −z (Blender's +Y), switched off until a window or the game switches it on | [`Hitbox`](reference.md#hitbox), with `.property::<Hitbox>("Hitbox")` | `Hitbox` = `0.08` |
 | `HitLength` | an object with `Hitbox` | a number: metres | 0 (a ball) | How long the hit area is | The capsule's far end | `HitLength` = `1.2` |
 | `Damage` | an object with `Hitbox` | a number | 1 | How much health each hit takes | `Damage::amount` | `Damage` = `10` |
-| `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: the game gives the number its meaning | `Damage::kind` | `DamageKind` = `1` |
+| `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: 0 physical, 1 fire, 4 and up the game's own | `Damage::kind` | `DamageKind` = `1` |
 | `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
 | `HitHalf` | an object with `Hitbox` | three numbers: metres each way | (a capsule) | The hit area is a box round the empty instead; the radius and `HitLength` are then not used | `HitShape::Box` | `HitHalf` = `0.5, 1, 0.25` |
 | `HitOwner` | an object with `Hitbox`, when the game registers `Hitbox` with `.property_in_scene::<Hitbox>("Hitbox")` | another object (its name) | (its own entity attacks) | The character the hit area attacks for; it is never hit by it, and its `Team` is the one looked at | `Hitbox::owner` | `HitOwner` = `Guard` |
@@ -520,6 +524,22 @@ on a collection, a mesh or a material is not carried over.
 | `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
 | `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
 | `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
+| `BlastOnDeath` | an object with `Health`, when the game registers it | a number: the radius in metres | (does not burst) | It bursts when it dies: everything in reach is hurt by its distance | [`BlastOnDeath`](reference.md#blastondeath), with `.property::<BlastOnDeath>("BlastOnDeath")` | `BlastOnDeath` = `2.5` |
+| `BlastOnHit` | an object with `Hitbox`, when the game registers it | a number: the radius in metres | (no blast) | Each hit of the hit area sets a blast off at the point of contact | [`BlastOnHit`](reference.md#blastonhit), with `.property::<BlastOnHit>("BlastOnHit")` | `BlastOnHit` = `2.5` |
+| `Blast` | an empty, when the game registers it | a number: the radius in metres | (no blast) | A blast at the object from the moment it is spawned: with `BlastEvery`, an area that goes on hurting | [`Blast`](reference.md#blast), with `.property::<Blast>("Blast")` | `Blast` = `1.6` |
+| `BlastDamage` | an object with `Blast`, `BlastOnHit` or `BlastOnDeath` | a number | 1 | The damage at the middle | `Blast::damage.amount` | `BlastDamage` = `30` |
+| `BlastKind` | the same | a whole number, 0 to 255 | 0 | Which kind of damage: 0 physical, 1 fire, 4 and up the game's own | `Blast::damage.kind` | `BlastKind` = `1` |
+| `BlastKnock` | the same | a number: metres a second | 0 | The push at the middle, away from it | `Blast::damage.knock` | `BlastKnock` = `4` |
+| `BlastInner` | the same | a number: metres | 0 | Within this the damage is whole | `Blast::inner` | `BlastInner` = `1` |
+| `BlastEdge` | the same | a number, 0 to 1 | 0 | The share of the damage left at the edge | `Blast::edge` | `BlastEdge` = `0.25` |
+| `BlastFalloff` | the same | text: `none`, `linear` or `smooth` | `linear` | How the damage goes down from the inner radius to the edge | `Blast::falloff` | `BlastFalloff` = `smooth` |
+| `BlastMask` | the same | a whole number: collider layers | (every layer) | Which colliders it hits | `Blast::filter` | `BlastMask` = `6` |
+| `BlastWalls` | the same | on or off | off | The level's walls shelter from it | `Blast::walls` | `BlastWalls` = on |
+| `BlastSpareHit` | an object with `BlastOnHit` | on or off | off | The one the blade hit is left out of the blast | `BlastOnHit::spare_hit` | `BlastSpareHit` = on |
+| `BlastEvery` | an object with `Blast` | a number: seconds | 0 (once) | It is applied again every so often | `Blast::every` | `BlastEvery` = `0.5` |
+| `BlastLife` | an object with `Blast` and `BlastEvery` | a number: seconds | (without end) | For how long it goes on | `Blast::life` | `BlastLife` = `2` |
+| `Resistance` | an object with `Health`, when the game registers it | a number: the share taken, 1 as it comes, 0 none | (takes everything) | It takes that share of one kind of damage | [`Resistance`](reference.md#resistance), with `.property::<Resistance>("Resistance")` | `Resistance` = `0.5` |
+| `ResistanceKind` | an object with `Resistance` | a whole number, 0 to 7 | 1 (fire) | Which kind of damage | the kind in `Resistance::taking` | `ResistanceKind` = `1` |
 | `Hurtbox` | an object with a collider that is a part of something else, when the game registers it | another object (its name): the owner | (the object itself is hit) | A hit on this collider is a hit on the owner: a head, a shield | [`Hurtbox`](reference.md#hurtbox), with `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox` = `Guard` |
 | `HurtScale` | an object with `Hurtbox` | a number | 1 | What the damage is multiplied by | `Hurtbox::scale` | `HurtScale` = `2` |
 | `SoundOnHit`, `SoundOnDeath`, `SoundOnEnter` | an object with a collider (with `Health` for the death), when the game registers each | a sound file of the game's assets, without `.wav` | (no sound) | The sound is played at every hit on the object, when it dies, each time something begins to overlap its collider | [`SoundOnHit`](reference.md#soundonhit) and the others, with `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | `SoundOnHit` = `sounds/clang` |

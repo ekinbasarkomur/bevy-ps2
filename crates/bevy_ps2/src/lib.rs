@@ -106,6 +106,7 @@ mod attach;
 mod audio;
 mod autosave;
 mod billboard;
+mod blast;
 mod camera;
 mod climb;
 mod collide;
@@ -149,6 +150,7 @@ mod reactions;
 mod record;
 mod render;
 mod render3d;
+mod resist;
 mod rope;
 mod runner;
 mod savedata;
@@ -184,6 +186,7 @@ pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
 pub use billboard::Billboard;
+pub use blast::{Blast, BlastHit, BlastOnDeath, BlastOnHit, BlastWalls, Blasted, Falloff};
 pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
@@ -196,7 +199,7 @@ pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
-    draw_hit_areas,
+    draw_blasts, draw_hit_areas,
 };
 pub use fields::{Asset, Field, FieldType, Fields, KindInfo, KindShape, Unit};
 pub use follow::{Follow2d, SpringFollow, spring_toward};
@@ -251,6 +254,7 @@ pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
     Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
+pub use resist::Resistance;
 pub use rope::{Rope, RopeCollide, RopePin, RopePoints};
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};

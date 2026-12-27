@@ -122,8 +122,11 @@ run between the first and the second.
 | | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik); and [`Rope`](#rope)s, whose pins are then where this frame put them |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
-| | last but one | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
-| | last | An [`Occlusion`](#occlusion) takes out what stands wholly behind an [`Occluder`](#occluder), from where the camera is this frame |
+| | then | What a hit sets off in its own frame: every [`Blast`](#blast) that is due, and the blasts of [`BlastOnHit`](#blastonhit) |
+| | then | [`Resistance`](#resistance) scales the frame's hits |
+| | then, last of what hits do | [`Health`](#health) takes the frame's hits |
+| | last but one of what is drawn | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
+| | last of what is drawn | An [`Occlusion`](#occlusion) takes out what stands wholly behind an [`Occluder`](#occluder), from where the camera is this frame |
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
@@ -3925,7 +3928,7 @@ What a hit does, carried by a [`Hitbox`](#hitbox), a [`Projectile`](#projectile)
 | Field | Default | |
 |---|---|---|
 | `amount` | | How much [`Health`](#health) it takes |
-| `kind: u8` | 0 | Which kind of damage: a number the game gives meaning to |
+| `kind: u8` | 0 | Which kind of damage: `Damage::PHYSICAL` (0), `Damage::FIRE` (1), or a number of the game's own from `Damage::OWN` (4) on. A [`Resistance`](#resistance) on the target scales by it |
 | `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply |
 
 `Damage::new(amount)`, `.of_kind(kind)`, `.with_knock(knock)`; all `const`.
@@ -4373,6 +4376,168 @@ commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::soun
 Trait: `fn finished(&self) -> bool`, for a component that plays once and is then over.
 Implemented for `SoundEmitter`, `Emitter`, `SpriteAnimation` and `Delay`; implement it
 for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenfinished).
+
+### Blasts and kinds of damage
+
+Damage over an area that falls off with distance, what sets one off, and a target's
+resistance to kinds of damage. The guide is [Blasts](blast.md); `examples/blast` uses
+all of them. A game that uses none has none of their code. Not run on a console yet.
+
+#### `Blast`
+
+Component, on an entity with a `Transform`: after the frame's `Update`, every
+[`Collider`](#collider) its `filter` sees within `radius` of the entity's place is hit
+once, by `damage × share` for its distance (to the nearest point of its shape), and the
+entity is despawned. Each target gets a [`HitLanded`](#hitlanded) and a
+[`BlastHit`](#blasthit); each application sends a [`Blasted`](#blasted).
+
+| Field | Default | |
+|---|---|---|
+| `radius` | | How far it reaches, metres |
+| `damage: Damage` | | What it does at the middle: the amount and the knock fall off, the kind is kept |
+| `falloff: Falloff` | `Linear` | How it goes down from `inner` to `radius` |
+| `inner` | 0.0 | Within this many metres the damage is whole |
+| `edge` | 0.0 | The share left at `radius`, 0 to 1 |
+| `filter: HitFilter` | `ALL` | Which colliders it hits |
+| `owner: Option<Entity>` | `None` | Who attacks; it and its [`Team`](#team) are not hurt. Without: the blast's own entity |
+| `hurts_owner` | `false` | Whether the owner is hurt too |
+| `spare: Option<Entity>` | `None` | One target that is not hurt |
+| `walls: BlastWalls` | `OFF` | Whether the level's walls shelter |
+| `every` | 0.0 | Seconds between two applications; 0: applied once |
+| `life` | without end | With `every`: for how many seconds it goes on |
+| `despawn` | `true` | Whether the entity is despawned when it is over; off: only the component goes |
+
+| Method | |
+|---|---|
+| `Blast::new(radius, damage)` | Applied once, falling in a straight line to nothing at the edge |
+| `.with_falloff(falloff)`, `.with_inner(metres)`, `.with_edge(share)` | The shape of the way down |
+| `.with_filter(filter)`, `.owned_by(entity)`, `.hurting_owner()`, `.sparing(entity)` | Whom it hurts |
+| `.blocked_by_walls()` | Sets `walls` to `BlastWalls::LEVEL` |
+| `.burning(every, life)` | Applied at once and then every `every` seconds while no more than `life` have passed |
+| `.kept()` | The entity stays when it is over |
+| `share_at(distance) -> Option<f32>` | The share at that distance: 1 up to `inner`, down to `edge` at `radius`, `None` further out |
+| `targets(centre, source, &overlaps, &sides, level, &mut out)` | What the jobs do: the [`BlastHit`](#blasthit)s of a blast with its middle at `centre`, without sending anything |
+
+All the builders are `const`: a blast can be a constant of the game.
+
+```rust
+commands.spawn((
+    Blast::new(6.0, Damage::new(60.0).of_kind(Damage::FIRE).with_knock(6.0)).with_inner(1.0).owned_by(thrower),
+    Transform::from_translation(place),
+));
+```
+
+From Blender: `app.property::<Blast>("Blast")` makes one from the property `Blast` (the
+radius), with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
+`BlastFalloff` (`none`, `linear`, `smooth`), `BlastMask`, `BlastWalls`, `BlastEvery` and
+`BlastLife` beside it; the object stays when the blast is over.
+
+#### `Falloff`
+
+How a [`Blast`](#blast)'s damage goes down between `inner` and `radius`: `None` (it
+does not), `Linear` (a straight line; the default) or `Smooth` (an S, flat at both
+ends: 3t² − 2t³).
+
+#### `BlastWalls`
+
+Whether a level's walls shelter from a [`Blast`](#blast): `BlastWalls::OFF` (the
+default) or `BlastWalls::LEVEL`: a target is spared when the level's collision is in
+the line from the blast's middle to the middle of the target's collider. The level is
+the [`InLevel`](#inlevel) of the blast's entity, or the one [`Levels`](#levels) has in
+play, or the one loaded scene with collision. `is_on()`. A value of its own and not a
+`bool`, so that the code that asks the level is in a game only if the game names
+`LEVEL` (`.blocked_by_walls()` does).
+
+#### `BlastOnHit`
+
+Component, beside a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a
+[`Shoot`](#shoot): each [`HitLanded`](#hitlanded) whose `source` is this entity sets
+`blast` off at the hit's point, in the same frame; a projectile also where it ends
+([`ProjectileStopped`](#projectilestopped)), once, despawned or not.
+
+| Field | Default | |
+|---|---|---|
+| `blast: Blast` | | The blast, applied once (`every`, `life` and `despawn` are not looked at). Without an owner of its own it attacks for the hit's attacker |
+| `spare_hit` | `false` | Whether the target of the contact is left out of the blast |
+| `when_time_is_up` | `true` | Whether a projectile whose time runs out bursts there |
+
+`BlastOnHit::new(blast)`, `.sparing_the_one_hit()`, `.only_on_contact()`.
+
+```rust
+commands.entity(blade_edge).insert(BlastOnHit::new(Blast::new(2.5, Damage::new(12.0).of_kind(Damage::FIRE))));
+```
+
+From Blender: `app.property::<BlastOnHit>("BlastOnHit")` makes one from the property
+`BlastOnHit` (the radius), with the `Blast…` properties and `BlastSpareHit` beside it.
+
+#### `BlastOnDeath`
+
+Component, on an entity with a [`Health`](#health): when it dies ([`Died`](#died)) it
+sets `blast` off at its place, in the frame after, before a
+[`DespawnOnDeath`](#despawnondeath) removes it. Without an owner of its own the blast
+attacks for the entity itself: every side is hurt.
+
+`BlastOnDeath::new(blast)`, `.with_offset(offset)` (the blast's middle from the
+entity's place).
+
+```rust
+commands.spawn((Health::new(10.0), Collider::sphere(0.45), BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0))), Transform::from_translation(place)));
+```
+
+From Blender: `app.property::<BlastOnDeath>("BlastOnDeath")` makes one from the property
+`BlastOnDeath` (the radius), with the `Blast…` properties beside it.
+
+#### `BlastHit`
+
+Message: a [`Blast`](#blast) hit a target. Sent beside the [`HitLanded`](#hitlanded) of
+the same hit.
+
+| Field | |
+|---|---|
+| `source` | The entity with the `Blast`, or the one whose `BlastOnHit` or `BlastOnDeath` set it off |
+| `attacker` | The blast's owner, or `source` |
+| `target`, `collider` | Who was hit, and the entity whose collider was in the area |
+| `damage` | The blast's damage times `share` (and the hurtbox's scale) |
+| `point` | The point of the target's collider nearest to the middle |
+| `normal` | From the target's middle towards the blast's, length 1: the push is the other way |
+| `centre` | The blast's middle |
+| `distance` | Metres from the middle to `point` |
+| `share` | The share of the damage for that distance, 0 to 1 |
+
+`landed()` is the `HitLanded` sent for it.
+
+#### `Blasted`
+
+Message: a [`Blast`](#blast) was applied, also when nothing was in it. `source`,
+`attacker`, `centre`, `radius`, `damage` (at the middle) and `hit` (how many targets).
+The place for the flash, the smoke and the sound.
+
+#### `Resistance`
+
+Component, on a target: the share it takes of each kind of damage. Each
+[`HitLanded`](#hitlanded) on the entity has its `damage.amount` multiplied by the share
+for its `damage.kind` before [`Health`](#health) takes it; [`Hurt`](#hurt) carries the
+result. The knock is not scaled. Looked for on the hit's `target` (a
+[`Hurtbox`](#hurtbox)'s owner, not the part).
+
+| | |
+|---|---|
+| `shares: [f32; 8]` | The share of each of kinds 0 to 7: 1 as it comes, 0 none, 2 twice. A kind past them is taken as it comes |
+| `Resistance::NONE` | Everything as it comes; the default |
+| `.taking(kind, share)` | The same with that share of that kind (`const`) |
+| `share_of(kind)` | The share taken of a kind |
+| `Resistance::KINDS` | 8 |
+
+The kinds are numbers in [`Damage::kind`](#damage): `Damage::PHYSICAL` (0, what a
+`Damage` is unless told otherwise), `Damage::FIRE` (1), and a game's own from
+`Damage::OWN` (4) on.
+
+```rust
+commands.entity(salamander).insert(Resistance::NONE.taking(Damage::FIRE, 0.5).taking(ICE, 2.0));
+```
+
+From Blender: `app.property::<Resistance>("Resistance")` makes one from the property
+`Resistance` (the share), with `ResistanceKind` beside it (1, fire, unless set).
 
 ### `OverlapStarted`
 
@@ -6401,6 +6566,17 @@ draws one box. Guide: [Occluders](occluders.md#6-seeing-what-it-does).
 
 ```rust
 app.add_systems(Update, bevy_ps2::draw_occluders);
+```
+
+#### `draw_blasts`
+
+A system (with the `debug` feature): draws every [`Blast`](#blast) that goes on as an
+orange ball of lines with its inner radius inside, and every blast that was applied
+([`Blasted`](#blasted)) for a third of a second, yellow and fading.
+`debug.blast(&blast, centre, color)` draws one.
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_blasts);
 ```
 
 ### `DebugOverlay`

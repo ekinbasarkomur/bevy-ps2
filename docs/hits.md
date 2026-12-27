@@ -17,6 +17,8 @@ in the browser, and it compiles and links for the console
 | A ball or an arrow that flies | [`Projectile`](reference.md#projectile), or a [`Launch`](reference.md#launch) on the muzzle | `HitLanded`, `ProjectileStopped` |
 | A bullet that arrives at once | [`Shoot`](reference.md#shoot) on the muzzle | `HitLanded`, `Shot` |
 | What is under the crosshair | [`AimProbe`](reference.md#aimprobe) on the camera | the component `Aimed` |
+| A bomb, a burning blade, a rocket, a barrel: damage over an area | [`Blast`](reference.md#blast), or [`BlastOnHit`](reference.md#blastonhit) beside a hit area or projectile, or [`BlastOnDeath`](reference.md#blastondeath) | `HitLanded`, `BlastHit`, `Blasted`: [Blasts](blast.md) |
+| Fire that hurts some things less | [`Resistance`](reference.md#resistance) on the target | nothing to read: [Kinds of damage](blast.md#kinds-of-damage) |
 | A sound, sparks, a blink or a push when it is hit; gone after it dies | [`SoundOnHit`](reference.md#soundonhit), [`BurstOnHit`](reference.md#burstonhit), [`FlashOnHit`](reference.md#flashonhit), [`KnockOnHit`](reference.md#knockonhit), [`DespawnOnDeath`](reference.md#despawnondeath) | nothing to read: [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component) |
 
 The two examples are `examples/hitboxes` (a figure whose blade hurts only during the cut
@@ -24,6 +26,10 @@ of its attack animation) and `examples/projectiles` (six lanes of balls and shot
 check themselves: `./x pc hitboxes --release --test`. A third, `examples/reactions`, is
 for [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component): what things do
 when they are hit.
+
+What a hit sets off round the point of contact (a burning sword that hurts more than
+the blade touches, a rocket's burst) has a page of its own, with the kinds of damage:
+[Blasts](blast.md). Its example is `examples/blast`.
 
 If you have not met colliders and layers yet, read
 [Collision, section 3](collision.md#3-colliders-and-layers) first: a target's shape is
@@ -51,9 +57,15 @@ Whatever hits carries a `Damage`: how much, of which kind, and how hard it pushe
 ```rust
 use bevy_ps2::Damage;
 
-const BLADE: u8 = 1; // a kind: a number you give meaning to
-const SLASH: Damage = Damage::new(10.0).of_kind(BLADE).with_knock(3.0);
+const SLASH: Damage = Damage::new(10.0).with_knock(3.0);
+const BURN: Damage = Damage::new(4.0).of_kind(Damage::FIRE);
 ```
+
+The kind is a number. The engine names two, `Damage::PHYSICAL` (0, what a `Damage` is
+unless told otherwise) and `Damage::FIRE` (1); your game's own start at `Damage::OWN`
+(`const ICE: u8 = Damage::OWN;`). A target with a
+[`Resistance`](reference.md#resistance) takes a share of each kind
+([Kinds of damage](blast.md#kinds-of-damage)).
 
 When something meets the target, three things happen in this order:
 
@@ -407,7 +419,11 @@ first `Hitbox`, `Projectile` or `Shoot`; `ProjectileStopped` with the first
 3. Every entity's place in the world is worked out.
 4. Hit areas are tested where they now are; `Launch` and `Shoot` fire; the aim probe
    looks.
-5. `Health` takes the frame's hits and sends `Hurt` and `Died`.
+5. In a game with blasts: every `Blast` that is due is applied, and each `BlastOnHit`
+   answers the hits of step 2 and step 4 with its blast
+   ([Blasts](blast.md#when-things-happen-in-a-frame)).
+6. In a game with a `Resistance`: each hit of the frame is scaled for its target.
+7. `Health` takes the frame's hits and sends `Hurt` and `Died`.
 
 So a cut that reaches a target this frame lowers its health this frame, and the game
 sees the messages in the next frame's `Update`.
@@ -514,6 +530,8 @@ fn begin_attack(attack: &Attack, scene: SceneId, scenes: &Scenes,
 - **A projectile costs** one ball sweep through the level and one through the
   colliders each frame; a fast one crosses more of the level's cells
   ([Collision: sweeps](collision.md#2b-sweeps-things-that-move)).
+- **Blasts and resistance are jobs of their own**, in a game only if it uses them:
+  [Blasts: what it costs](blast.md#what-it-costs).
 - A piercing projectile remembers the last four targets it went through.
 - A box hit area between two frames is tested as a ball that fits inside it, along the
   path of its middle.

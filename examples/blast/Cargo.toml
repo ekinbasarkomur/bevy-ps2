@@ -1,0 +1,23 @@
+[package]
+name = "blast"
+description = "Damage over an area by components: a bomb on a fuse among dummies at measured distances (the falloff as numbers), a wall that shelters one and an owner it spares, the patch it leaves burning, a burning blade beside a plain one, a rocket that bursts on a dummy and one on a wall, and three barrels set up in Blender that set each other off a frame apart."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# Every blast drawn as a ball of lines for a third of a second, and the blades' hit
+# areas (`draw_blasts`, `draw_hit_areas`). Built without it (`--no-default-features`)
+# the example is the same, without the lines.
+debug = ["bevy_ps2/debug"]
