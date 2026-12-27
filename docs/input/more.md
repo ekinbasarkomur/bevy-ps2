@@ -663,7 +663,7 @@ words looked for are the ones in this sentence):
 | [`aim-targets`](../aim.md#the-aim-targets-example) | `self_play` at `examples/aim-targets/src/lib.rs` line 221 | A script sets the view for each test; the checks run only then |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `self_play` at `examples/auto-lod/src/lib.rs` line 189 | The camera's ride and the checks run only in self-play |
 | [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 242 | A script serves and keeps the bat under the ball |
-| [`bumps`](../collision.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 376 | A script walks a path and jumps where the floor ends |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 376 | A script walks a path and jumps where the floor ends |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 316; `self_play` at line 313 | A script walks; a recording holds the right stick to turn the camera |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
@@ -692,7 +692,7 @@ words looked for are the ones in this sentence):
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
 | [`stress`](../measuring.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
-| [`sweeps`](../collision.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
+| [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
 | [`targets`](../aim.md#the-targets-example) | `self_play` at `examples/targets/src/lib.rs` line 353 | A script sets the aim at each test's start and leaves the rest to the assist |
 | [`tiles`](../examples/tiles.md) | `self_play` at `examples/tiles/src/lib.rs` line 405 | A script walks the chick right and back; the clock steps a fixed 20 ms in self-play |
 | [`tweens`](../time.md#the-tweens-example) | `self_play` at `examples/tweens/src/lib.rs` line 310 | ✕ counts as held until the checks are done |

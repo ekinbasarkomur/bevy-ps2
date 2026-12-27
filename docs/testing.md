@@ -412,7 +412,7 @@ sentence):
 | [`bilin`](measuring.md#the-bilin-example) | `Checks` at `examples/bilin/src/lib.rs` line 854 |  |
 | [`blends`](measuring.md#the-blends-example) | `Checks` at `examples/blends/src/lib.rs` line 328 |  |
 | [`bricks`](examples/bricks.md) | `Checks` at `examples/bricks/src/lib.rs` line 413 |  |
-| [`bumps`](collision.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 646 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 646 |  |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 659 |  |
 | [`climb`](climbing/climb.md#the-climb-example) | `Checks` at `examples/climb/src/lib.rs` line 596 |  |
 | [`cubes`](models.md#the-cubes-example) | `Checks` at `examples/cubes/src/lib.rs` line 104 |  |
@@ -461,7 +461,7 @@ sentence):
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 |  |
 | [`stress`](measuring.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 |  |
 | [`surfaces`](effects.md#the-surfaces-example) | `Checks` at `examples/surfaces/src/lib.rs` line 102 |  |
-| [`sweeps`](collision.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 |  |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 |  |
 | [`targets`](aim.md#the-targets-example) | `Checks` at `examples/targets/src/lib.rs` line 618 |  |
 | [`texels`](measuring.md#the-texels-example) | `Checks` at `examples/texels/src/lib.rs` line 293 |  |
 | [`tiles`](examples/tiles.md) | `Checks` at `examples/tiles/src/lib.rs` line 747 |  |

@@ -80,8 +80,8 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`bumps`](../collision.md#the-bumps-example) | What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays | <img src="../images/examples/bumps.png" width="128" alt="bumps"> |
-| [`sweeps`](../collision.md#the-sweeps-example) | Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so that it never passes through | <img src="../images/examples/sweeps.png" width="128" alt="sweeps"> |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays | <img src="../images/examples/bumps.png" width="128" alt="bumps"> |
+| [`sweeps`](../collision/sweeps.md#the-sweeps-example) | Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so that it never passes through | <img src="../images/examples/sweeps.png" width="128" alt="sweeps"> |
 | [`walker`](../characters.md#the-walker-example) | A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head | <img src="../images/examples/walker.png" width="128" alt="walker"> |
 | [`motor`](../characters.md#the-motor-example) | Movement by components: a player and a scripted walker are both moved only by `MoveIntent` |  |
 | [`ledges`](../climbing.md#the-ledges-example) | Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs a high one, hangs and pulls itself up | <img src="../images/examples/ledges.png" width="128" alt="ledges"> |

@@ -1182,7 +1182,7 @@ put the file back with `git checkout examples/cameras`.
 | [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 211 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200 |
 | [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 589 |
-| [Sweeps: things that move](../collision.md#sweeps-things-that-move) | `.nearest` at `src/lib.rs` line 530 |
+| [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.nearest` at `src/lib.rs` line 530 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 306 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 307; `GamepadButton` at line 324 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 226 |

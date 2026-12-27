@@ -1461,7 +1461,7 @@ Resource. Every scene that is loaded.
 | `collision(level) -> Option<&Collision>` | What to collide with in a level loaded by `load_level` |
 | `add_collision(collision) -> SceneId` | Hands over the [`Collision`](#collision) of a level made in code, so that it has a `SceneId` like a loaded one: for [`FollowCamera::walls`](#followcamera), and for [`BlobShadow`](#blobshadow)s, which then find its floor |
 | `set_collision(level, collision)` | Puts new collision in the place of a level's (a door that opened) |
-| `use_converter_cells(on)` | Levels loaded from then on build their collision with the lookup cell the asset converter chose for their `COL_` file, instead of 4 m. Off unless switched on; see [Choosing the cell size](collision.md#choosing-the-cell-size) |
+| `use_converter_cells(on)` | Levels loaded from then on build their collision with the lookup cell the asset converter chose for their `COL_` file, instead of 4 m. Off unless switched on; see [Choosing the cell size](collision/costs.md#choosing-the-cell-size) |
 | `objects(scene)` | The scene's objects as they are in the file: name, `Transform` relative to the parent, [`Properties`](#properties). For reading what a level says without spawning it |
 | `object_count(scene) -> usize` | |
 | `animations(scene)` | The names of its animations, in file order |
@@ -1579,7 +1579,7 @@ What to collide with in a level: the triangles of its `COL_` collection and of i
 | `overlap_ball(centre, radius) -> bool`, `overlap_capsule(centre, radius, half_height) -> bool` | Whether the shape overlaps any surface (touching does not count): "is there room to stand up here?" |
 | `overlap_ball_into(centre, radius, &mut Vec<usize>)` | The numbers of the triangles a ball overlaps, into a list that is emptied first; nothing is allocated while it has room |
 | `triangle(index) -> Option<[Vec3; 3]>` | The corners of a triangle, by the number a sweep or an overlap gave |
-| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres (0.5 to 32) instead of 4. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision.md#choosing-the-cell-size) |
+| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres (0.5 to 32) instead of 4. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision/costs.md#choosing-the-cell-size) |
 | `Collision::suggested_cell(&triangles) -> f32` | The cell the asset converter would choose for these triangles. Allocates |
 | `cell_size() -> f32` | This collision's lookup cell, in metres |
 | `len()`, `is_empty()` | The number of collision triangles |
@@ -2090,7 +2090,7 @@ has been run on a console yet.
 
 Where a ray or a segment first meets a level's [`Collision`](#collision).
 
-Guide: [Collision and movement: Rays](collision.md#2-rays).
+Guide: [Collision and movement: Rays](collision.md#rays).
 
 | Field | |
 |---|---|
@@ -2113,7 +2113,7 @@ These rays see the level's triangles only; [hit queries](#hit-queries) see
 Where a moving ball or capsule first touches a level's [`Collision`](#collision), from
 `sweep_ball` and `sweep_capsule`.
 
-Guide: [Collision and movement: Sweeps: things that move](collision.md#2b-sweeps-things-that-move).
+Guide: [Collision and movement: Sweeps: things that move](collision/sweeps.md#sweeps-things-that-move).
 
 | Field | |
 |---|---|
@@ -2424,7 +2424,7 @@ Component: a ball or a box on an entity with a `Transform`, for asking what touc
 what. Colliders stop nothing: they are listed in [`Overlaps`](#overlaps) when they
 overlap.
 
-Guide: [Collision and movement: Colliders and layers](collision.md#3-colliders-and-layers).
+Guide: [Collision and movement: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
 
 | Field | Default | |
 |---|---|---|
@@ -2473,7 +2473,7 @@ Guide: [Collision and movement](collision.md).
 Resource: every pair of [`Collider`](#collider)s that overlapped at the end of the last
 frame (after `Update`, once transforms have been passed down).
 
-Guide: [Collision and movement: Rays](collision.md#2-rays).
+Guide: [Collision and movement: Rays](collision.md#rays).
 
 | Method | |
 |---|---|
@@ -2717,7 +2717,7 @@ fn plates(mut started: MessageReader<OverlapStarted>, players: Query<(), With<Pl
 Message: `OverlapEnded { a, b }`, the two overlap no longer. It also comes when one of
 them is despawned or loses its `Collider`, so an entity it names may be gone.
 
-Guide: [Collision and movement: Colliders and layers](collision.md#3-colliders-and-layers).
+Guide: [Collision and movement: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
 
 ### `Character`
 

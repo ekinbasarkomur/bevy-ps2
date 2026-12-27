@@ -187,10 +187,10 @@ trigger's size.
 - `Trigger` = `sphere` (text) makes a ball instead: its radius is the largest of the
   box's three half sizes.
 - `Layers` and `Mask` (whole numbers, 1 if left out) say what it is and what it
-  notices; see [Collision and movement](collision.md#3-colliders-and-layers).
+  notices; see [Collision and movement](collision/colliders-and-triggers.md#colliders-and-layers).
 - What the trigger *does* is your game's: give it properties of your own (`Opens` =
   `Door`) and read them when the message arrives
-  ([Triggers from Blender](collision.md#4-triggers-from-blender)).
+  ([Triggers from Blender](collision/colliders-and-triggers.md#trigger-zones)).
 
 Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
 spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*
@@ -241,8 +241,8 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 - [`Rotate`](#the-rotate-property): the object turns about its own up axis.
 - [`ColliderMarker`](collision.md#the-collidermarker-property): collision that is not drawn.
 - [`PropSpawn`](levels/placing.md#the-propspawn-property): a prop appears there as the object's child.
-- [`Trigger`](collision.md#the-trigger-property), with [`Layers`](collision.md#the-layers-property) and
-  [`Mask`](collision.md#the-mask-property): a trigger zone as large as the object.
+- [`Trigger`](collision/colliders-and-triggers.md#the-trigger-property), with [`Layers`](collision/colliders-and-triggers.md#the-layers-property) and
+  [`Mask`](collision/colliders-and-triggers.md#the-mask-property): a trigger zone as large as the object.
 - [`Blend`](effects/blend-modes.md#the-blend-property), [`ScrollU`](effects/moving-textures.md#the-scrollu-property),
   [`ScrollV`](effects/moving-textures.md#the-scrollv-property), [`NoFog`](effects/fog.md#the-nofog-property): how the
   object is drawn.
@@ -266,7 +266,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 |  |
-| [`bumps`](collision.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464; `Rotate` at line 340 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464; `Rotate` at line 340 |  |
 | [`gallery`](examples/gallery.md) | `Rotate` at `examples/gallery/src/lib.rs` line 156 |  |
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 |  |
 | [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211; `Rotate` at line 376; `PropSpawn` at line 211 |  |
@@ -290,7 +290,7 @@ asset files; the words looked for are the ones in this sentence):
   [`Rotate`](reference.md#rotate), [`ColliderMarker`](reference.md#collidermarker),
   [`PropSpawn`](reference.md#propspawn)
 - Related features: [Properties that become components](#properties-that-become-components),
-  [Spawn points](levels/placing.md#spawn-points), [Trigger zones](collision.md#trigger-zones)
+  [Spawn points](levels/placing.md#spawn-points), [Trigger zones](collision/colliders-and-triggers.md#trigger-zones)
 
 ### Properties that become components
 
@@ -518,7 +518,7 @@ app.property::<Points>("Points")
 - [`hopper`](examples/hopper.md): `Pickup` on each gem's empty and `Goal` on the end;
   [`gleamway`](examples/gleamway.md) reads the same `Pickup`.
   [`gallery`](examples/gallery.md): `Stand` says where the props are shown.
-- [`bumps`](collision.md#the-bumps-example): `Opens` = `Door` on a trigger says what it opens.
+- [`bumps`](collision/colliders-and-triggers.md#the-bumps-example): `Opens` = `Door` on a trigger says what it opens.
 
 #### Used in
 
@@ -529,7 +529,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 |  |
-| [`bumps`](collision.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464 |  |
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 |  |
 | [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211 |  |
 

@@ -557,7 +557,7 @@ None: it runs by itself.
 |---|---|
 | [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 94 |
 | [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 765 |
-| [Colliders and layers](collision.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 90 |
+| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 90 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 854 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.

@@ -54,7 +54,7 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 99 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Circuit.glb` |
-| [Sweeps: things that move](../collision.md#sweeps-things-that-move) | `.nearest` at `src/car.rs` line 131 |
+| [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.nearest` at `src/car.rs` line 131 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 531 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 92 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 267; `GamepadButton` at line 275 |

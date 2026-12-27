@@ -180,7 +180,7 @@ this sentence):
 | [`aim-targets`](aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
 | [`assets`](#the-assets-example) | the file `examples/assets/assets/chime.wav` |  |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | the file `examples/auto-lod/assets/lod.toml` |  |
-| [`bumps`](collision.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
 | [`climb`](climbing/climb.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
 | [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
 | [`echoes`](audio.md#the-echoes-example) | the file `examples/echoes/assets/day.wav` |  |

@@ -400,7 +400,7 @@ What else it found, besides the numbers:
   web exactly and the console with tolerances (as above).
 
 Which structure to keep a level's triangles in (a grid or a tree) was counted the same
-way: [Collision and movement](collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
+way: [Collision and movement](collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
 How the techniques of a physics engine fit this console, one by one, is in the
 [optimisation catalog](optimise/physics.md).
 
@@ -555,7 +555,7 @@ Four at each of 10, 25 and 50 bodies (`./x pc trial-bullet --test`).
 
 | Feature or property | Where in this example |
 |---|---|
-| [Colliders and layers](collision.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 50 |
+| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 50 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
   [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),

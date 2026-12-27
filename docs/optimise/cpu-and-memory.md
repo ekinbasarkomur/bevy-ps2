@@ -420,7 +420,7 @@ while the game plays.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** (the rule, and the engine's fixed-size parts) |
-| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision.md#6-costs-and-limits)), `DebugDraw`, particle emitters ([Effects](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
+| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw`, particle emitters ([Effects](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
 | Reach for it | "now and then a long frame" (the worst frame); a heap that fills over a long session: `ps2_rt::heap::used()` and `peak()` ([`heap.rs`](../../crates/ps2-rt/src/heap.rs)), shown by the overlay |
 
 **How it works.** Allocating (`Vec::new`, `format!`, `Box::new`) walks the allocator's
@@ -592,7 +592,7 @@ so.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built** |
-| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision.md#6-costs-and-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Effects](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
+| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Effects](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
 | Reach for it | a scene that grows slower without anyone noticing why |
 
 **How it works.** When full, the system does not take the new one, and adds one to a

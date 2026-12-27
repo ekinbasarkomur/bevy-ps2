@@ -84,7 +84,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](../collision.md#the-bumps-example) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 311 | Reads the start from its hand-written level's objects by the property's name; a check counts one `SpawnPoint` component |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 311 | Reads the start from its hand-written level's objects by the property's name; a check counts one `SpawnPoint` component |
 | [`gleamway`](../examples/gleamway.md) | `.spawn_point` at `examples/gleamway/src/world.rs` line 300 | Asks each level for `Start` when it arrives, and falls back to the middle of the world |
 | [`hopper`](../examples/hopper.md) | `SpawnPoint` at `examples/hopper/src/lib.rs` line 157 | Reads the start from the level's objects by the property's name, before any entity exists |
 | [`levels`](example.md#the-levels-example) | `.spawn_point` at `examples/levels/src/lib.rs` line 337 | Puts the character on each level's `Start` when the level arrives |
@@ -212,7 +212,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](../collision.md#the-bumps-example) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Start` in its hand-written level; found among `scenes.objects(level)` with `properties.has("SpawnPoint")` |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Start` in its hand-written level; found among `scenes.objects(level)` with `properties.has("SpawnPoint")` |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `"SpawnPoint"` in `examples/dusk/assets/levels/LVL_Yard.glb` | Its level has a `Start` with the property; the example's code does not ask for it |
 | [`gleamway`](../examples/gleamway.md) | `"SpawnPoint"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | Each level has a `Start`, asked for with `scenes.spawn_point(level, "Start")` |
 | [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` | Where the hopper starts, and returns to after a splash; found among `scenes.objects(level)` |

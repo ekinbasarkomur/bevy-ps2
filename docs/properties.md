@@ -21,7 +21,7 @@ Plain names in Blender and in `assets/`, not properties: the prefix of a collect
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | A collection whose name starts with `LVL_` is the part of a level you see: the ground, the walls, the camera, the sun, and the empties that say where things go | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md), [`dusk`](lighting/examples.md#the-dusk-example), [`gallery`](examples/gallery.md), [`puppet`](animation.md#the-puppet-example), [`aim-targets`](aim.md#the-aim-targets-example), [`bumps`](collision.md#the-bumps-example) |
+| [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | A collection whose name starts with `LVL_` is the part of a level you see: the ground, the walls, the camera, the sun, and the empties that say where things go | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md), [`dusk`](lighting/examples.md#the-dusk-example), [`gallery`](examples/gallery.md), [`puppet`](animation.md#the-puppet-example), [`aim-targets`](aim.md#the-aim-targets-example), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) |
 | [`COL_<Name>` collections](BLENDER.md#col_name-collections) | A collection whose name starts with `COL_` holds the surfaces of a level that things collide with: floors, walls, ramps | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`dusk`](lighting/examples.md#the-dusk-example), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [`PROP_<Name>` collections](BLENDER.md#prop_name-collections) | A collection whose name starts with `PROP_` is a thing used on its own, any number of times: a lantern, a gem, a crate, an enemy | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gallery`](examples/gallery.md), [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example), [`gleamway`](examples/gleamway.md) |
 | [`CH_<Name>` collections](BLENDER.md#ch_name-collections) | A collection whose name starts with `CH_` is a character: its meshes, its armature if it has one, and its animations | [`scene`](examples/scene.md), [`puppet`](animation.md#the-puppet-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md), [`climb`](climbing/climb.md#the-climb-example), [`feet`](ik.md#the-feet-example), [`layers`](animation.md#the-layers-example) |
@@ -38,7 +38,7 @@ Where things start and what appears where.
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [`SpawnPoint`](levels/placing.md#the-spawnpoint-property) | Marks where the player starts | [`scene`](examples/scene.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md), [`bumps`](collision.md#the-bumps-example), [`dusk`](lighting/examples.md#the-dusk-example) |
+| [`SpawnPoint`](levels/placing.md#the-spawnpoint-property) | Marks where the player starts | [`scene`](examples/scene.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`dusk`](lighting/examples.md#the-dusk-example) |
 | [`PropSpawn`](levels/placing.md#the-propspawn-property) | A prop appears at the object: the level itself says which prop goes where, with no code | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [`Rotate`](blender-properties.md#the-rotate-property) | The object turns about its own up axis, all the time: a windmill's hub, a sign, a gem that should catch the eye | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 
@@ -49,9 +49,9 @@ What is solid, what notices being walked into, and which edges can be grabbed.
 | Property or name | What it does | Shown by |
 |---|---|---|
 | [`ColliderMarker`](collision.md#the-collidermarker-property) | Makes an object of a level part of the level's collision, and stops it being drawn | [`scene`](examples/scene.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
-| [`Trigger`](collision.md#the-trigger-property) | Makes the object a place that tells the game when something enters or leaves it: a pressure plate, a door zone, a finish line | [`bumps`](collision.md#the-bumps-example) |
-| [`Layers`](collision.md#the-layers-property) | Says what a trigger **is**, one bit per kind of thing | [`bumps`](collision.md#the-bumps-example) |
-| [`Mask`](collision.md#the-mask-property) | Says what a trigger **notices**: the kinds of thing, one bit each, that it makes pairs with | [`bumps`](collision.md#the-bumps-example) |
+| [`Trigger`](collision/colliders-and-triggers.md#the-trigger-property) | Makes the object a place that tells the game when something enters or leaves it: a pressure plate, a door zone, a finish line | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) |
+| [`Layers`](collision/colliders-and-triggers.md#the-layers-property) | Says what a trigger **is**, one bit per kind of thing | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) |
+| [`Mask`](collision/colliders-and-triggers.md#the-mask-property) | Says what a trigger **notices**: the kinds of thing, one bit each, that it makes pairs with | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) |
 | [`NoGrab`](climbing.md#the-nograb-property) | None of the object's edges are grab points (ledges) | none yet |
 | [`Ledge`](climbing.md#the-ledge-property) | The open edges of the object's floors are grab points (ledges) too | none yet |
 
@@ -105,4 +105,4 @@ Any other name is your game's own.
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [Your own properties](blender-properties.md#your-own-properties) | Any custom property the engine does not know is yours: `Health`, `Opens`, `Waypoint` | [`aim-targets`](aim.md#the-aim-targets-example), [`rally`](examples/rally.md), [`hopper`](examples/hopper.md), [`gleamway`](examples/gleamway.md), [`gallery`](examples/gallery.md), [`bumps`](collision.md#the-bumps-example) |
+| [Your own properties](blender-properties.md#your-own-properties) | Any custom property the engine does not know is yours: `Health`, `Opens`, `Waypoint` | [`aim-targets`](aim.md#the-aim-targets-example), [`rally`](examples/rally.md), [`hopper`](examples/hopper.md), [`gleamway`](examples/gleamway.md), [`gallery`](examples/gallery.md), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) |

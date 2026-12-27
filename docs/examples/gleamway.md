@@ -98,8 +98,8 @@ Without a controller it plays itself.
 | [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/world.rs` line 290 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 241; `.push_out` at line 640 |
 | [Rays](../collision.md#rays) | `.ray` at `src/demo.rs` line 436 |
-| [Colliders and layers](../collision.md#colliders-and-layers) | `Collider` at `src/world.rs` line 325; `Overlaps` at line 677; `OverlapStarted` at line 761 |
-| [Trigger zones](../collision.md#trigger-zones) | `OverlapStarted` at `src/world.rs` line 761 |
+| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/world.rs` line 325; `Overlaps` at line 677; `OverlapStarted` at line 761 |
+| [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `OverlapStarted` at `src/world.rs` line 761 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/demo.rs` line 533 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 197; `GamepadButton` at line 76 |

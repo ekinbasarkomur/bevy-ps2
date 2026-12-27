@@ -71,17 +71,17 @@ pages it links to. A word missing here is likely explained where it is first use
 
 | Term | Meaning | Explained in |
 |---|---|---|
-| Ray, raycast | A line from a point in a direction; what does it hit first | [Collision and movement](collision.md#2-rays) |
+| Ray, raycast | A line from a point in a direction; what does it hit first | [Collision and movement](collision.md#rays) |
 | Sweep (shape cast) | Sliding a shape along a path to find where it first touches | [Collision and queries](optimise/collision.md#sphere-and-capsule-sweep) |
 | Grid | A search structure that cuts the world into equal squares | [Collision and queries](optimise/collision.md#grid-for-level-collision) |
-| Cell | One square of a grid | [Collision and movement](collision.md#6-costs-and-limits) |
+| Cell | One square of a grid | [Collision and movement](collision/costs.md#what-collision-costs-and-its-limits) |
 | Bounding volume hierarchy (BVH) | A search structure of boxes inside boxes | [Collision and queries](optimise/collision.md#quantised-bounding-volume-tree) |
 | Quantise | Keep a number in fewer bits | [Vector unit 1](optimise/vu1.md#smaller-vertex-data) |
 | Height field | Ground kept as a grid of heights | [Collision and queries](optimise/collision.md#height-map) |
 | Internal edge | The shared edge of two triangles on a flat surface; can make things catch | [Collision and queries](optimise/collision.md#internal-edge-fix) |
 | Character controller | Code that moves the player by hand, outside physics | [Collision and movement](characters.md#the-character-controller) |
-| Trigger volume | A space that stops nothing and reports what enters | [Collision and movement](collision.md#4-triggers-from-blender) |
-| Layer, mask | Bits that choose what collides with what | [Collision and movement](collision.md#3-colliders-and-layers) |
+| Trigger volume | A space that stops nothing and reports what enters | [Collision and movement](collision/colliders-and-triggers.md#trigger-zones) |
+| Layer, mask | Bits that choose what collides with what | [Collision and movement](collision/colliders-and-triggers.md#colliders-and-layers) |
 | Contact | A point where two bodies touch | [The physics trial](physics-trial.md) |
 | Solver | The loop that makes contacts keep their rules | [Physics](optimise/physics.md#sequential-impulses-how-the-solver-works) |
 | Iteration | One pass of the solver over all contacts | [The physics trial](physics-trial.md) |

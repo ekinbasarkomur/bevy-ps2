@@ -363,7 +363,7 @@ None: this is set in code.
 #### Example program
 
 - [`debugs`](#the-debugs-example): every tool on a small level, worked by a recording.
-- [`sweeps`](collision.md#the-sweeps-example), [`ledges`](climbing.md#the-ledges-example),
+- [`sweeps`](collision/sweeps.md#the-sweeps-example), [`ledges`](climbing.md#the-ledges-example),
   [`targets`](aim.md#the-targets-example): draw what their queries found with `DebugDraw`.
 
 #### Used in
@@ -377,7 +377,7 @@ in this sentence):
 |---|---|---|
 | [`debugs`](#the-debugs-example) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 |  |
-| [`sweeps`](collision.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |  |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |  |
 | [`targets`](aim.md#the-targets-example) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 |  |
 
 #### Cost and limits
@@ -399,7 +399,7 @@ in this sentence):
   [`DebugDraw`](reference.md#debugdraw), [`DebugOverlay`](reference.md#debugoverlay),
   [`OverlayReadout`](reference.md#overlayreadout), [`FlyCamera`](reference.md#flycamera),
   [`DebugTime`](reference.md#debugtime), [`DebugKeys`](reference.md#debugkeys)
-- Related features: [Frame counters](#frame-counters), [Colliders and layers](collision.md#colliders-and-layers),
+- Related features: [Frame counters](#frame-counters), [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers),
   [Pause](ui.md#pause)
 
 ### Frame counters
@@ -469,7 +469,7 @@ words looked for are the ones in this sentence):
 | [`beep`](audio.md#the-beep-example) | `FrameStats` at `examples/beep/src/lib.rs` line 72 |  |
 | [`bigvram`](measuring.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 |  |
 | [`bricks`](examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 235 |  |
-| [`bumps`](collision.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 |  |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 |  |
 | [`climb`](climbing/climb.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 |  |
 | [`cubes`](models.md#the-cubes-example) | `FrameStats` at `examples/cubes/src/lib.rs` line 90 |  |
@@ -511,7 +511,7 @@ words looked for are the ones in this sentence):
 | [`sprites`](2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 |  |
 | [`stress`](measuring.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 |  |
 | [`surfaces`](effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 |  |
-| [`sweeps`](collision.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 |  |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 |  |
 | [`targets`](aim.md#the-targets-example) | `FrameStats` at `examples/targets/src/lib.rs` line 347 |  |
 | [`tiles`](examples/tiles.md) | `FrameStats` at `examples/tiles/src/lib.rs` line 580 |  |
 | [`tweens`](time.md#the-tweens-example) | `FrameStats` at `examples/tweens/src/lib.rs` line 309 |  |
@@ -624,7 +624,7 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 142 |
 | [Rays](collision.md#rays) | `.ray` at `src/script.rs` line 163 |
-| [Colliders and layers](collision.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 148 |
+| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 148 |
 | [Debugging tools](#debugging-tools) | `DebugPlugin` at `src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |
 | [Frame counters](#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 86 |

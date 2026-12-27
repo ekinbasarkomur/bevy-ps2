@@ -278,7 +278,7 @@ words looked for are the ones in this sentence):
 | [`beep`](../audio.md#the-beep-example) | `Text` at `examples/beep/src/lib.rs` line 54 | The title "SOUND TEST" at scale 4 |
 | [`bigvram`](../measuring.md#the-bigvram-example) | `Text` at `examples/bigvram/src/lib.rs` line 154 | How much video memory there is and how many textures fit |
 | [`bricks`](../examples/bricks.md) | `Text` at `examples/bricks/src/lib.rs` line 190 | The score, the lives and a message in the middle |
-| [`bumps`](../collision.md#the-bumps-example) | `Text` at `examples/bumps/src/lib.rs` line 361 | One read-out line at the top |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Text` at `examples/bumps/src/lib.rs` line 361 | One read-out line at the top |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Text` at `examples/cameras/src/lib.rs` line 293 | The name tag "HERO" and a read-out line |
 | [`climb`](../climbing/climb.md#the-climb-example) | `Text` at `examples/climb/src/lib.rs` line 255 | One read-out line at the top |
 | [`cubes`](../models.md#the-cubes-example) | `Text` at `examples/cubes/src/lib.rs` line 85 | The title under the 3D scene |
@@ -319,7 +319,7 @@ words looked for are the ones in this sentence):
 | [`sprites`](pictures.md#the-sprites-example) | `Text` at `examples/sprites/src/lib.rs` line 136 | Three lines at three scales and a frame counter rewritten each frame |
 | [`stress`](../measuring.md#the-stress-example) | `Text` at `examples/stress/src/lib.rs` line 119 | Small lines filled in while it runs |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Text` at `examples/surfaces/src/lib.rs` line 166 | The example's name in a corner |
-| [`sweeps`](../collision.md#the-sweeps-example) | `Text` at `examples/sweeps/src/lib.rs` line 240 | One read-out line at the top |
+| [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `Text` at `examples/sweeps/src/lib.rs` line 240 | One read-out line at the top |
 | [`targets`](../aim.md#the-targets-example) | `Text` at `examples/targets/src/lib.rs` line 320 | One read-out line at the top |
 | [`tiles`](../examples/tiles.md) | `Text` at `examples/tiles/src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 | The whole HUD: left, right and centred, wrapped, with shadow, outline and a picture font |
 | [`tweens`](../time.md#the-tweens-example) | `Text` at `examples/tweens/src/lib.rs` line 181 | Labels placed by their left end, worked out from the length of the words |

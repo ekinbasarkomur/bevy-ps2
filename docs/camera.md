@@ -363,7 +363,7 @@ which side it is on), and takes it from its place again when it is back.
 the head to the camera can pass while the camera itself is an inch from both walls, and
 the picture's near edge then cuts into them: their inside shows. With a radius the
 camera sweeps a ball that size instead
-([`Collision::sweep_ball`](collision.md#sweeps-things-that-move)), from the head to the
+([`Collision::sweep_ball`](collision/sweeps.md#sweeps-things-that-move)), from the head to the
 shoulder point when it aims and from there to the camera, and stops a hair short of the
 first touch. The lens's `near` distance, or a little more, is the right radius: `walker`
 uses the same constant for both. `margin` is not used then: the ball is the margin, and
@@ -474,7 +474,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](collision.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 | On a fixed side, swung by the right stick, kept out of the wall |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 | Always on the same side of the hopper, a little slower (`speed` 4) |

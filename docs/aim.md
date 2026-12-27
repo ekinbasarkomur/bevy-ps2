@@ -369,7 +369,7 @@ files; the words looked for are the ones in this sentence):
 - Reference: [Hit queries](reference.md#hit-queries),
   [`HitFilter`](reference.md#hitfilter), [`ColliderHit`](reference.md#colliderhit),
   [`FirstHit`](reference.md#firsthit), [`HitOnce`](reference.md#hitonce)
-- Related features: [Colliders and layers](collision.md#colliders-and-layers), [Rays](collision.md#rays),
+- Related features: [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers), [Rays](collision.md#rays),
   [Aim assist](#aim-assist-1), [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world)
 
 ### Aim assist
@@ -438,7 +438,7 @@ files; the words looked for are the ones in this sentence):
 |---|---|---|
 | [`aim`](#the-aim-example) | `Assist` at `examples/aim/src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |  |
 | [`aim-targets`](#the-aim-targets-example) | `Assist` at `examples/aim-targets/src/lib.rs` line 55; `AssistPrefer` at line 60 |  |
-| [`bumps`](collision.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 |  |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 |  |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177 |  |
@@ -774,7 +774,7 @@ The source has 15 `.check(` calls: some run more than once, or only on some plat
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 187 |
 | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.screen_to_ray` at `src/lib.rs` line 492; `View` at line 458 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 207 |
-| [Colliders and layers](collision.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 254; `Overlaps` at line 460 |
+| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 254; `Overlaps` at line 460 |
 | [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 199; `DebugDraw` at line 593 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 347 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 348; `GamepadButton` at line 392 |

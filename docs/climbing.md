@@ -702,7 +702,7 @@ more, all in `examples/ledges/src/lib.rs`, each tried with `./x pc ledges --test
 | [Grab points and vaulting](#grab-points-and-vaulting) | `Ledges` at `src/lib.rs` line 113; `vault_check` at line 329; `Vault` at line 340; `Grab` at line 353; `Climber` at line 49; `LedgeRules` at line 223 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 112; `.ground` at line 452 |
 | [Rays](collision.md#rays) | `.ray` at `src/lib.rs` line 524 |
-| [Sweeps: things that move](collision.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 442 |
+| [Sweeps: things that move](collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 442 |
 | [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 176; `DebugDraw` at line 505 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 314 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 286; `GamepadButton` at line 308 |
@@ -1386,7 +1386,7 @@ first things to try here: tick and untick, and watch the bars. Four more, in
 | [The `NoGrab` property](#the-nograb-property) | `"NoGrab"` at `make-assets.py` line 43 |
 | [The `Ledge` property](#the-ledge-property) | `"Ledge"` at `make-assets.py` line 45 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 457 |
-| [Colliders and layers](collision.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 81 |
+| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 81 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 278 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 281; `GamepadButton` at line 294 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 288 |

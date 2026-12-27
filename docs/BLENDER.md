@@ -164,9 +164,9 @@ on a collection, a mesh or a material is not carried over.
 | [`PropSpawn`](levels/placing.md#the-propspawn-property) | That prop appears there | `PropSpawn` = `Lantern` |
 | [`Rotate`](blender-properties.md#the-rotate-property) | The object turns about its own up axis | `Rotate` = `1.5` |
 | [`ColliderMarker`](collision.md#the-collidermarker-property) | Part of the level's collision, not drawn | `ColliderMarker` = `1` |
-| [`Trigger`](collision.md#the-trigger-property) | A place that tells the game when something enters or leaves it | `Trigger` = `sphere` |
-| [`Layers`](collision.md#the-layers-property) | What a trigger is | `Layers` = `2` |
-| [`Mask`](collision.md#the-mask-property) | What a trigger notices | `Mask` = `1` |
+| [`Trigger`](collision/colliders-and-triggers.md#the-trigger-property) | A place that tells the game when something enters or leaves it | `Trigger` = `sphere` |
+| [`Layers`](collision/colliders-and-triggers.md#the-layers-property) | What a trigger is | `Layers` = `2` |
+| [`Mask`](collision/colliders-and-triggers.md#the-mask-property) | What a trigger notices | `Mask` = `1` |
 | [`NoGrab`](climbing.md#the-nograb-property) | In a `COL_` collection: none of its edges are grab points | `NoGrab` = on |
 | [`Ledge`](climbing.md#the-ledge-property) | In a `COL_` collection: the open edges of its floors are grab points too | `Ledge` = on |
 | [`Blend`](effects/blend-modes.md#the-blend-property) | Added to what is behind it (a glow) or taken away from it (shade) | `Blend` = `add` |
@@ -406,7 +406,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 |  |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 |  |
-| [`bumps`](collision.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 |  |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 |  |
 | [`climb`](climbing/climb.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 |  |
 | [`debugs`](debugging.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 |  |
@@ -508,7 +508,7 @@ scenes.spawn(island, &mut commands);
   and `LVL_Tank`, levels with no `COL_` collection.
 - [`aim-targets`](aim.md#the-aim-targets-example): `LVL_Range`, written by a script as Blender
   would export it.
-- [`bumps`](collision.md#the-bumps-example): `LVL_Bumps`, a `.gltf` written by hand and loaded with
+- [`bumps`](collision/colliders-and-triggers.md#the-bumps-example): `LVL_Bumps`, a `.gltf` written by hand and loaded with
   `Scenes::load("levels/LVL_Bumps.scn", ..)`.
 
 #### Used in
@@ -520,7 +520,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
-| [`bumps`](collision.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
 | [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |  |
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
@@ -625,7 +625,7 @@ words looked for are the ones in this sentence):
 - A `COL_` file never gets automatic levels of detail.
 - [`NoGrab`](climbing.md#the-nograb-property) and [`Ledge`](climbing.md#the-ledge-property) are read only on objects of this
   collection.
-- The guide: [Level collision from Blender](collision.md#1-level-collision-from-blender).
+- The guide: [Level collision from Blender](collision.md#level-collision-from-blender).
 
 ### `PROP_<Name>` collections
 

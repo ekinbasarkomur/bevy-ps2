@@ -6,7 +6,7 @@ docs/examples/beep.md	docs/audio.md#the-beep-example
 docs/examples/bigvram.md	docs/measuring.md#the-bigvram-example
 docs/examples/bilin.md	docs/measuring.md#the-bilin-example
 docs/examples/blends.md	docs/measuring.md#the-blends-example
-docs/examples/bumps.md	docs/collision.md#the-bumps-example
+docs/examples/bumps.md	docs/collision/colliders-and-triggers.md#the-bumps-example
 docs/examples/cameras.md	docs/camera/more-cameras.md#the-cameras-example
 docs/examples/climb.md	docs/climbing/climb.md#the-climb-example
 docs/examples/cubes.md	docs/models.md#the-cubes-example
@@ -48,7 +48,7 @@ docs/examples/sparks.md	docs/particles/examples.md#the-sparks-example
 docs/examples/spin.md	docs/measuring.md#the-spin-example
 docs/examples/sprites.md	docs/2d/pictures.md#the-sprites-example
 docs/examples/stress.md	docs/measuring.md#the-stress-example
-docs/examples/sweeps.md	docs/collision.md#the-sweeps-example
+docs/examples/sweeps.md	docs/collision/sweeps.md#the-sweeps-example
 docs/examples/targets.md	docs/aim.md#the-targets-example
 docs/examples/texels.md	docs/measuring.md#the-texels-example
 docs/examples/threads.md	docs/measuring.md#the-threads-example
@@ -81,7 +81,7 @@ docs/features/camera-blends.md	docs/camera/more-cameras.md#several-cameras-and-g
 docs/features/camera-shake.md	docs/camera/more-cameras.md#camera-shake
 docs/features/character-controller.md	docs/characters.md#the-character-controller-1
 docs/features/climbing.md	docs/climbing/climb.md#climbing
-docs/features/colliders.md	docs/collision.md#colliders-and-layers
+docs/features/colliders.md	docs/collision/colliders-and-triggers.md#colliders-and-layers
 docs/features/coloured-lights.md	docs/lighting.md#coloured-lights-for-what-moves
 docs/features/crash-screens.md	docs/troubleshooting.md#crash-screens
 docs/features/custom-properties.md	docs/blender-properties.md#behaviour-from-custom-properties
@@ -143,12 +143,12 @@ docs/features/sound-effects.md	docs/audio.md#sound-effects
 docs/features/spawn-points.md	docs/levels/placing.md#spawn-points
 docs/features/sprite-animation.md	docs/2d/sheets-and-tiles.md#sprite-sheets-and-animation
 docs/features/sprites.md	docs/2d.md#sprites
-docs/features/sweeps.md	docs/collision.md#sweeps-things-that-move
+docs/features/sweeps.md	docs/collision/sweeps.md#sweeps-things-that-move
 docs/features/text-box.md	docs/ui.md#a-text-box-that-types
 docs/features/text.md	docs/2d/text.md#text
 docs/features/tile-maps.md	docs/2d/sheets-and-tiles.md#tile-maps
 docs/features/timers.md	docs/time.md#timers-delays-and-cooldowns
-docs/features/triggers.md	docs/collision.md#trigger-zones
+docs/features/triggers.md	docs/collision/colliders-and-triggers.md#trigger-zones
 docs/features/tweens.md	docs/time.md#tweens
 docs/features/volume-groups.md	docs/audio.md#volume-groups-fades-and-crossfades
 docs/features/vu0-maths.md	docs/vu0.md#vector-maths-on-vu0-1
@@ -162,7 +162,7 @@ docs/properties/DEV.md	docs/BLENDER.md#dev_name-collections
 docs/properties/Event.md	docs/animation.md#the-eventanimationname-property
 docs/properties/LOD-names.md	docs/lod.md#name_lod1-_lod2-_lod3-object-names
 docs/properties/LVL.md	docs/BLENDER.md#lvl_name-collections
-docs/properties/Layers.md	docs/collision.md#the-layers-property
+docs/properties/Layers.md	docs/collision/colliders-and-triggers.md#the-layers-property
 docs/properties/Ledge.md	docs/climbing.md#the-ledge-property
 docs/properties/LodColours.md	docs/lod/automatic.md#the-lodcolours-property
 docs/properties/LodDistance.md	docs/lod.md#the-loddistance-property
@@ -172,7 +172,7 @@ docs/properties/LodTextures.md	docs/lod/automatic.md#the-lodtextures-property
 docs/properties/LodTopTexture.md	docs/lod/automatic.md#the-lodtoptexture-property
 docs/properties/LodTopTriangles.md	docs/lod/automatic.md#the-lodtoptriangles-property
 docs/properties/LodTriangles.md	docs/lod/automatic.md#the-lodtriangles-property
-docs/properties/Mask.md	docs/collision.md#the-mask-property
+docs/properties/Mask.md	docs/collision/colliders-and-triggers.md#the-mask-property
 docs/properties/NoAutoLod.md	docs/lod/automatic.md#the-noautolod-property
 docs/properties/NoFog.md	docs/effects/fog.md#the-nofog-property
 docs/properties/NoGrab.md	docs/climbing.md#the-nograb-property
@@ -183,7 +183,7 @@ docs/properties/Rotate.md	docs/blender-properties.md#the-rotate-property
 docs/properties/ScrollU.md	docs/effects/moving-textures.md#the-scrollu-property
 docs/properties/ScrollV.md	docs/effects/moving-textures.md#the-scrollv-property
 docs/properties/SpawnPoint.md	docs/levels/placing.md#the-spawnpoint-property
-docs/properties/Trigger.md	docs/collision.md#the-trigger-property
+docs/properties/Trigger.md	docs/collision/colliders-and-triggers.md#the-trigger-property
 docs/properties/animation-names.md	docs/animation.md#animation-names-the-names-of-nla-tracks
 docs/properties/bone-names.md	docs/animation.md#bone-names
 docs/properties/full-png.md	docs/2d/pictures.md#picturefullpng-file-names

@@ -86,7 +86,7 @@ Larger, and many triangles gather in each cell and a query slows down; smaller, 
 triangle is written into many cells: more memory and little gain. Counted in the R5900
 interpreter on a ground of 4 m triangles: going from 4 m cells to 2 m ones made a steep
 ray 20 % faster for 2.6 times the memory. The tables are in
-[Collision and movement: which structure](../collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
+[Collision and movement: which structure](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
 
 **Limits.** A flat ray crosses many cells and is dear. In a level with floors above each
 other, each cell holds every floor's triangles ([several floors](#levels-with-several-floors)).
@@ -144,7 +144,7 @@ ray misses a box, everything under it is ruled out by that one test.
 half the memory. For a box query (the triangles around a body) it is better than the
 grid: it hands the body 9.7 triangles where a 4 m grid hands 62.8. For rays, a grid with
 cells the size of the triangles is faster
-([the tables](../collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter)).
+([the tables](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter)).
 
 **What the repository does differently.** The trial's tree has float nodes and is built
 at start-up; the trial's own notes say to build it in the converter and lay it out for
@@ -400,7 +400,7 @@ ends.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | `overlaps` in [`collide.rs`](../../crates/bevy_ps2/src/collide.rs): sorted on the low x, swept, 256 pairs; [Collision: costs and limits](../collision.md#6-costs-and-limits) |
+| Evidence | `overlaps` in [`collide.rs`](../../crates/bevy_ps2/src/collide.rs): sorted on the low x, swept, 256 pairs; [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits) |
 | Reach for it | `Overlaps::dropped()` and `pairs().len()`; no time counter for the pass (inside `late_micros`) |
 
 **How it works.** Take each collider's start and end along one axis (x). Sort by start.
@@ -423,7 +423,7 @@ z), all the ranges overlap and it falls back to testing every pair.
 
 **Measured on a PC** (an Apple M-series laptop): 200 colliders spread over the ground,
 11 µs; all in one row, 125 µs. Expected, not measured, on a console: 0.2 to 0.5 ms for
-200 spread colliders ([Collision: costs and limits](../collision.md#6-costs-and-limits)).
+200 spread colliders ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)).
 
 **How it could be better.** Choose the axis along which positions are most spread (the
 largest variance of the three), each frame or now and then, instead of a fixed one.
@@ -446,7 +446,7 @@ and leaving and stops nothing.
 |---|---|
 | Runs on | main CPU; set in Blender (`Trigger`, `Layers`, `Mask` properties) |
 | Our status | **built, not run on a console** |
-| Evidence | `Collider.layers`, `mask`, `trigger` ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)), tested before any geometry; started and ended by comparing sorted lists; [Collision: colliders and layers](../collision.md#3-colliders-and-layers), [triggers from Blender](../collision.md#4-triggers-from-blender) |
+| Evidence | `Collider.layers`, `mask`, `trigger` ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)), tested before any geometry; started and ended by comparing sorted lists; [Collision: colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers), [triggers from Blender](../collision/colliders-and-triggers.md#trigger-zones) |
 | Reach for it | many things of one kind that need not notice each other: twenty coins are 190 pairs |
 
 **How it works.** Each collider carries two 16-bit numbers: *layers* (what I am) and
@@ -495,7 +495,7 @@ Keep a tall building's floors from all being tested by every ground query.
 |---|---|
 | Runs on | main CPU; the converter |
 | Our status | **not built** |
-| Evidence | cells hold every floor's triangles ([`scene.rs`](../../crates/bevy_ps2/src/scene.rs)); `ground` picks the highest floor not above the point plus `step`, which is correct but tests them all; [Collision: costs and limits](../collision.md#6-costs-and-limits) |
+| Evidence | cells hold every floor's triangles ([`scene.rs`](../../crates/bevy_ps2/src/scene.rs)); `ground` picks the highest floor not above the point plus `step`, which is correct but tests them all; [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits) |
 | Reach for it | a level with many floors over each other and slow ground queries; no per-cell count to show it |
 
 **How it works**, one of three ways:

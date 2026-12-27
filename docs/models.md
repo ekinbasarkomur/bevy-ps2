@@ -462,7 +462,7 @@ words looked for are the ones in this sentence):
 | [`assets`](assets.md#the-assets-example) | `Mesh3d` at `examples/assets/src/lib.rs` line 83; `Camera3d` at line 70 | Draws a tree loaded from an OBJ file five times, textured |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Mesh3d` at `examples/auto-lod/src/lib.rs` line 116; `Camera3d` at line 107 | An unlit ground under the model; a camera that sets only `near` and `far` |
 | [`bigvram`](measuring.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |
-| [`bumps`](collision.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 278; `Camera3d` at line 352 | Boxes for the level, and a ramp made with `Mesh::new` |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 278; `Camera3d` at line 352 | Boxes for the level, and a ramp made with `Mesh::new` |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 196; `Camera3d` at line 228 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
 | [`climb`](climbing/climb.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 | Boxes for the wall and the shelf |
 | [`cubes`](#the-cubes-example) | `Mesh3d` at `examples/cubes/src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 | The whole example: seven boxes, a default camera, a light along the view |
@@ -490,7 +490,7 @@ words looked for are the ones in this sentence):
 | [`scene`](examples/scene.md) | `Mesh3d` at `examples/scene/src/lib.rs` line 250; `Camera3d` at line 106 | Asks which Blender objects have a `Mesh3d`; finds the level's own camera |
 | [`stress`](measuring.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 | Grids of turning boxes or smooth balls, to time a frame |
 | [`surfaces`](effects.md#the-surfaces-example) | `Mesh3d` at `examples/surfaces/src/lib.rs` line 203; `Camera3d` at line 157 | Reads the `Mesh3d`s of a level from Blender to check their materials |
-| [`sweeps`](collision.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 | Boxes for the small level the ball bounces in |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 | Boxes for the small level the ball bounces in |
 | [`targets`](aim.md#the-targets-example) | `Mesh3d` at `examples/targets/src/lib.rs` line 242; `Camera3d` at line 300 | Boxes for the walls and the crates that are shot at |
 | [`tweens`](time.md#the-tweens-example) | `Mesh3d` at `examples/tweens/src/lib.rs` line 290; `Camera3d` at line 285 | One red cube that a tween turns there and back |
 | [`walker`](characters.md#the-walker-example) | `Mesh3d` at `examples/walker/src/lib.rs` line 250; `Camera3d` at line 293 | Boxes for the level; a body and a head as children of the character |

@@ -86,6 +86,9 @@ it costs on the console.
 | [Spawn points, markers and templates](levels/placing.md) | Where the character starts and where copies of a prop go, marked with empties in Blender; the `SpawnPoint` and `PropSpawn` properties |
 | [A tour of the `levels` example](levels/example.md) | A tour of the example that walks between two levels behind a loading screen, and what its checks prove |
 | [Collision](collision.md) | Walls and floors from Blender, rays, sweeps, colliders and layers, trigger zones |
+| [Sweeps, the nearest surface and overlaps](collision/sweeps.md) | Questions for shapes that move: where a ball or a capsule stops, the nearest surface, whether a shape overlaps the level; the `sweeps` example |
+| [Colliders, layers and trigger zones](collision/colliders-and-triggers.md) | Things that meet each other, who meets whom, zones drawn in Blender; the `Trigger`, `Layers` and `Mask` properties; the `bumps` example |
+| [What collision costs, and its limits](collision/costs.md) | The grid and its limits, what each question costs, choosing the cell size, what colliders cost |
 
 ## Characters
 

@@ -729,7 +729,7 @@ words looked for are the ones in this sentence):
 | [`beep`](audio.md#the-beep-example) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 | Runs a sound test with only `Startup` and `Update` systems |
 | [`bigvram`](measuring.md#the-bigvram-example) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
 | [`bricks`](examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 128 | Runs a whole small 2D game; `Update` is three chained systems |
-| [`bumps`](collision.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 | Runs a small level with triggers, overlaps and a scripted character |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 | Runs a small level with triggers, overlaps and a scripted character |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 | Runs a level seen through four kinds of camera in turn |
 | [`climb`](climbing/climb.md#the-climb-example) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 | Runs a climbing figure on a scripted path |
 | [`cubes`](models.md#the-cubes-example) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 | Runs the first 3D program: lit cubes and a camera |
@@ -773,7 +773,7 @@ words looked for are the ones in this sentence):
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 | Runs textured, tinted and transparent sprites with text |
 | [`stress`](measuring.md#the-stress-example) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 | Runs a 3D load test and prints where each frame's time went |
 | [`surfaces`](effects.md#the-surfaces-example) | `Ps2Plugin` at `examples/surfaces/src/lib.rs` line 120 | Runs a level whose surfaces are set by Blender properties |
-| [`sweeps`](collision.md#the-sweeps-example) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a ball and a capsule swept through a level |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a ball and a capsule swept through a level |
 | [`targets`](aim.md#the-targets-example) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; eight systems chained in `Update` |
 | [`tiles`](examples/tiles.md) | `Ps2Plugin` at `examples/tiles/src/lib.rs` line 400 | Runs a whole small side-scrolling scene with a tile map |
 | [`tweens`](time.md#the-tweens-example) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 | Runs the time helpers; one system is in `FixedUpdate`, eight are chained in `Update` |
