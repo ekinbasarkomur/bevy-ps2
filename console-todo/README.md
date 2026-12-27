@@ -113,7 +113,7 @@ Then the rest, in any order:
 | [display.md](display.md) | PAL or NTSC by choice, the frame clock, 16:9 |
 | [vram.md](vram.md) | More video memory on PC and web only: the console must be unchanged |
 | [showcase.md](showcase.md) | Gleamway, the whole small game: its frame budget was only ever checked here. Needs no controller in port 1 for its self-play |
-| [motor.md](motor.md) | Characters moved by `MoveIntent`: the checks, the job's cost for a crowd |
+| [motor.md](motor.md) | Characters moved by `MoveIntent`: the checks, the job's cost for a crowd; the moves beside it (`MoveOverride`, `MovePush`, `Momentum`) |
 | [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |

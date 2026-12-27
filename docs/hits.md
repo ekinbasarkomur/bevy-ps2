@@ -825,3 +825,7 @@ marker and one small system that swaps the marker for the reaction.
   components once a frame (is a flash on, is it moving, is it dying).
 - Nothing is allocated for a reaction. A despawn is a command, as in any system.
 - Not measured on a console: [console-todo/reactions.md](../console-todo/reactions.md).
+For a character the engine walks by a `MoveIntent` there is no walk of your own to add
+it to: copy `knock.velocity` into a [`MovePush`](collision.md#a-velocity-on-top-movepush-and-a-hits-knock-back)
+beside it, three lines, and the engine walks the character by it.
+

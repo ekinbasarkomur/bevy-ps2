@@ -69,6 +69,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
 | [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
 | [`motor`](#motor) | One feature | Characters moved by intent: a player and a scripted walker share one component | [Moving by intent](collision.md#moving-by-intent-components) |
+| [`moves`](#moves) | One feature | A dash, a slide, a plunge, a lunge, a knock-back and momentum for characters moved by intent | [Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum) |
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
@@ -951,6 +952,19 @@ Movement by components: a player and a scripted walker are both moved only by `M
 | Console | Not run on a console yet |
 | Guide | [Moving by intent](collision.md#moving-by-intent-components) |
 | Files | `examples/motor/src/lib.rs` |
+
+### `moves`
+
+Moves that are not a walk, for characters the engine walks by a `MoveIntent`: the game gives one a velocity for a while with a component, and no system calls `Character::walk`. A player dashes, slides crouched under a beam and plunges out of a jump (`MoveOverride`); a lunger steps in and is held still for its recovery; of a pair with the same wish one has a `Momentum` and trails; a trap hits a character and a crate, and the wall stops the one whose push is carried in a `MovePush`. The engine's `CharacterState` is `Driven` exactly while an override moves a character on the ground.
+
+| | |
+|---|---|
+| Run | `./x pc moves --run` (a window), `./x web moves --run` (a browser), `./x ps2 moves --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: jump. Circle: dash. Square: slide. Triangle in the air: plunge. In a test and on a console a recording plays the first seconds. |
+| Checks | 25 on a PC (`./x pc moves --test`) |
+| Console | Not run on a console yet |
+| Guide | [Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum) |
+| Files | `examples/moves/src/lib.rs` |
 
 ### `doors`
 

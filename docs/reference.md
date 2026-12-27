@@ -32,7 +32,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Large worlds](#large-worlds) | [`Tiles`](#tiles) · [`TileCoord`](#tilecoord) · [`TileLoaded`](#tileloaded) · [`TileUnloaded`](#tileunloaded) · [`PieceSpawned`](#piecespawned) · [`PieceDespawned`](#piecedespawned) · [`TileStats`](#tilestats) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopeCollide`](#ropecollide) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopeCollide`](#ropecollide) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`MoveOverride`](#moveoverride) · [`MovePush`](#movepush) · [`Momentum`](#momentum) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`PlayerInput`](#playerinput) · [`ActionState`](#actionstate) · [`MoveFromAction`](#movefromaction) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -4306,7 +4306,8 @@ have just begun something.
 | `Rising` | In the air, going up |
 | `Falling` | In the air, going down |
 
-`airborne()` is true for the last two, `grounded()` for the first four.
+`airborne()` is true for `Rising` and `Falling`, `grounded()` for the other five. A
+`match` on the state needs an arm for `Driven` (or `_`) since 0.13.
 
 ```rust
 fn steps(changed: Query<(Entity, &CharacterState), Changed<CharacterState>>) {
@@ -4320,7 +4321,9 @@ fn steps(changed: Query<(Entity, &CharacterState), Changed<CharacterState>>) {
 
 Component, beside a [`MoveIntent`](#moveintent): `FaceMovement { turn_speed }` turns
 the entity about the upright axis until its −z points where it wants to go, at
-`turn_speed` radians a second (10.0 by default). Standing, it keeps its facing.
+`turn_speed` radians a second (10.0 by default). Standing, it keeps its facing. Under
+a [`MoveOverride`](#moveoverride) it turns the way the override moves it, unless that
+says `keep_facing()`; a [`MovePush`](#movepush) never turns it.
 
 ```rust
 commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
@@ -4347,17 +4350,112 @@ Message: `Jumped { entity }`, a character moved by a [`MoveIntent`](#moveintent)
 the ground in a jump. Written after `Update`; a system in `Update` reads it the frame
 after. This and the two below are made known when the first `MoveIntent` is added; a
 game whose reader can run before that adds them too (`app.add_message::<Jumped>()`).
+| `Driven` | On the ground and moved by a [`MoveOverride`](#moveoverride), not by its own wish: a dash, a slide, held still. The state for exactly as long as the component is on the entity. Never seen in a game without a `MoveOverride` |
 
 ### `Landed`
 
 Message: `Landed { entity, speed }`, a character moved by a
 [`MoveIntent`](#moveintent) came down on a floor from a jump or a fall. `speed` is how
-fast it was falling, in metres a second: about 7.5 after a jump on level ground.
+fast it was falling, in metres a second: about 7.5 after a jump on level ground, and
+the plunge's own speed after a [`MoveOverride::plunge`](#moveoverride).
 Walking down steps and slopes sends nothing.
 
 ```rust
 fn thud(mut landed: MessageReader<Landed>, mut shakes: Query<&mut CameraShake>) {
     for landing in landed.read() {
+### `MoveOverride`
+
+Component, beside a [`MoveIntent`](#moveintent) (it brings one if the entity has
+none): the velocity the game gives the character **in place of its wish**, for as long
+as the component is there. The engine walks the character by it on the same collision
+(walls, steps, a ledge guard as always), and removes it when it is over. Guide:
+[Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum);
+`examples/moves`.
+
+| Make one with | It is over |
+|---|---|
+| `MoveOverride::dash(velocity, seconds)` | After `seconds`: a dash, a roll, a lunge. Covers `speed × seconds` |
+| `MoveOverride::slide(velocity, slowing)` | When it stands: it loses `slowing` metres a second each second, and carries about `speed² ÷ (2 × slowing)` |
+| `MoveOverride::plunge(speed)` | When the feet are on a floor: straight down at `speed`, whatever gravity says |
+| `MoveOverride::hold(seconds)` | After `seconds`: no velocity, the character stays where it is |
+| `MoveOverride::new(velocity)` | When the game removes it |
+
+| Field | Default (`new`) | |
+|---|---|---|
+| `velocity` | | Metres a second in the world's directions. `x` and `z` along the ground; `y` counts only with `vertical` |
+| `vertical` | false | Up and down are the override's too: it rises at `velocity.y` (falls if negative, neither at 0) and gravity does not pull. `.vertical()` |
+| `seconds` | `f32::INFINITY` | Seconds left, counted down by the engine. `.for_seconds(s)` |
+| `slowing` | 0.0 | Metres a second lost each second along the ground |
+| `until_landed` | false | Over when the feet are on a floor. `.until_landed()` |
+| `turn` | true | Whether a [`FaceMovement`](#facemovement) turns the character the way it is moved. `.keep_facing()` turns it off |
+
+While it is there: the intent's `wish` and `run` are not used, its `crouch` is obeyed,
+its `jump` is taken and not made, and the [`CharacterState`](#characterstate) is
+`Driven` on the ground (`Rising` or `Falling` in the air). `Without<MoveOverride>` asks
+whether a move is over; inserting another replaces the one there. `step(seconds) ->
+bool` is what the engine calls each frame (the time counted down, the speed slowed;
+true when over).
+
+```rust
+// A roll the way it faces, on a button.
+if pad.just_pressed(GamepadButton::East) {
+    let front = at.rotation * Vec3::NEG_Z;
+    commands.entity(player).insert(MoveOverride::dash(front * 12.0, 0.2));
+}
+```
+
+A game that names neither this, [`MovePush`](#movepush) nor [`Momentum`](#momentum)
+has no code for them: its characters are walked by the job a `MoveIntent` always had.
+
+### `MovePush`
+
+Component, beside a [`MoveIntent`](#moveintent) (it brings one if the entity has
+none): `MovePush(velocity)`, metres a second **added** to the character's move along
+the ground, whatever it wishes and with or without a [`MoveOverride`](#moveoverride):
+a knock-back, a conveyor, wind. It changes neither the
+[`CharacterState`](#characterstate) nor the facing, and walls stop it. The engine
+never changes it: the game writes it, once or every frame.
+
+```rust
+// A hit's push that walls stop: the reaction keeps it, the engine walks by it.
+commands.spawn((MoveIntent::default(), MovePush::default(), KnockOnHit::new(1.0).carried()));
+
+fn carry(mut hit: Query<(&KnockOnHit, &mut MovePush)>) {
+    for (knock, mut push) in &mut hit {
+        if push.0 != knock.velocity {
+            push.0 = knock.velocity;
+        }
+    }
+}
+```
+
+### `Momentum`
+
+Component, beside a [`MoveIntent`](#moveintent) (it brings one if the entity has
+none): the character's speed along the ground changes at a rate and not at once.
+Without it a character is at full speed in the frame the stick is pushed and stands in
+the frame it is let go.
+
+| Field | Default | |
+|---|---|---|
+| `acceleration` | 20.0 | Metres a second gained each second while it wishes to go somewhere (turning at speed is the same change) |
+| `deceleration` | 30.0 | Metres a second lost each second while it wishes to stand |
+| `air` | 1.0 | What both are multiplied by while the feet are off the ground: 0 does not steer in the air at all |
+| `velocity` | zero | The velocity it has now, written by the engine. Read it for the pace of a walk; set it to zero when you put the character somewhere else |
+
+`Momentum::new(acceleration, deceleration)`, `.with_air(share)`. The
+[`CharacterState`](#characterstate) stays what the character wants: `Idle` while it
+slides to a stop. During a [`MoveOverride`](#moveoverride) `velocity` is the
+override's, so the character slows down from a dash when it is over. `towards(wished,
+grounded, seconds) -> Vec3` is the step itself.
+
+```rust
+// Half a second to reach a run of 6.5 metres a second, a quarter to stop.
+commands.spawn((MoveIntent::default(), Momentum::new(13.0, 26.0)));
+```
+
+From Blender: `app.property::<Momentum>("Momentum")` makes one from the property `Momentum`, with `Acceleration`, `Deceleration` and `AirControl` beside it.
+
         if landing.speed > 10.0 {
             shakes.iter_mut().for_each(|mut shake| shake.add(0.4));
         }
