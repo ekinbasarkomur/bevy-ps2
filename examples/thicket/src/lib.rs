@@ -367,7 +367,7 @@ struct Story {
     /// Every value the health bar was given.
     bar: Vec<f32>,
     /// What the checks of the first frame found.
-    first: Option<First_>,
+    first: Option<AtFirst>,
     /// Where the gardener was when it died, and where the frame before it came back.
     fell_at: Option<Vec3>,
     lay_at: Option<Vec3>,
@@ -377,7 +377,7 @@ struct Story {
 
 /// What the components were when the garden arrived.
 #[derive(Clone, Copy, Default)]
-struct First_ {
+struct AtFirst {
     gardener: bool,
     beetle: bool,
     mossling: bool,
@@ -436,7 +436,7 @@ fn arrive(
         }
         let gate = story.entity("Gate");
         let deathcap = story.entity("Deathcap");
-        story.first = Some(First_ {
+        story.first = Some(AtFirst {
             gardener: gardeners.iter().any(|(health, back, gate_)| {
                 (health.now, health.max, health.invulnerable) == (5.0, 5.0, 0.6)
                     && (back.after, back.at) == (1.5, Some(gate))
@@ -655,8 +655,12 @@ fn checks(
             && blows.iter().map(|blow| blow.3).eq([1.5, 1.0, 0.5, 0.0]),
     );
     t.check(
-        "what landed said 2: the hit as the hoe sent it is in HitLanded, the rule's answer in Hurt",
-        landed(beetle).len() == 6 && on_beetle.len() == 6,
+        "six hits landed on it and all six hurt, each by what its HitLanded says once the shell's rule has been at it",
+        landed(beetle)
+            .iter()
+            .map(|(frame, hit)| (*frame, hit.damage.amount, hit.damage.kind))
+            .eq(on_beetle.iter().map(|hurt| (hurt.0, hurt.1, hurt.2)))
+            && on_beetle.len() == 6,
     );
     t.check(
         "it died of the fourth blow, once, and was gone 0.3 s later",
