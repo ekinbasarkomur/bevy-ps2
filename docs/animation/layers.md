@@ -249,7 +249,7 @@ files; the words looked for are the ones in this sentence):
 
 ### What it shows
 
-Animation layers, with the proof beside them: five copies of one figure in a row at the
+Animation layers, with the proof beside them: nine copies of one figure, five in a row at the
 front, and four more behind them that lose their layer halfway through.
 
 ![Five box figures in a front row and four behind them on grass, two lines of text above them: AIM LAYER 1.00 and BREATH 1.00](../images/examples/layers.png)
