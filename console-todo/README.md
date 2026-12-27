@@ -100,7 +100,6 @@ Then the rest, in any order:
 | File | What |
 |---|---|
 | [collision.md](collision.md) | Shapes, triggers, sweeps |
-| [ragdoll.md](ragdoll.md) | Ragdolls, ropes and chains: the cost of a step |
 | [blast.md](blast.md) | Blasts (damage over an area) and kinds of damage: the example's 26 checks, the cost of an application |
 | [city.md](city.md) | The three distances in a city: frame time by draw distance and piece size, with and without fog, the cost of the distance test, level-of-detail distances, a tile arriving |
 | [camera.md](camera.md) | Camera rigs |

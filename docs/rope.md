@@ -135,6 +135,11 @@ step:
 6. draw      (Instances on the entity) one copy laid along each segment
 ```
 
+A rope never comes to rest standing on its own points. The segments keep their length, so
+two of them could hold a point up between its neighbours like two poles (`/\`), and a
+rope that fell in one upright plane would sleep so. A point that stands like that and
+hardly moves is given 0.4 m/s to the side, and falls over.
+
 A point keeps no speed of its own: its speed is the difference between where it is and
 where it was a frame ago (Verlet's method,
 [the catalog's page](optimise/physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks)
@@ -640,6 +645,10 @@ and compared with the unchanged program by `python3 tools/size-by-crate.py`
 | `extras`: uses `Instances` | +34.5 KiB | +57.7 KiB |
 | `walker`: a character that walks on a level (asks it with `sweep_capsule`) | +34.4 KiB | +46.2 KiB |
 
+(Measured before the level's triangles were gathered once a frame for the whole rope,
+which made `examples/ragdoll`, with the same code, 11 KiB larger: add about that to the
+right-hand column.)
+
 On the web the plain rope adds 35,018 bytes to `quads` and 31,963 to `rally`. A second
 rope adds no code anywhere.
 
@@ -695,14 +704,26 @@ What was looked at and left:
 counters). Nothing is allocated when a rope is added or while it moves (the job keeps
 one list of the ropes' entities, which grows to their number once). A rope the level
 stops is stepped in a copy of its points while it is awake, because the world hands
-out the level and the points one at a time: 1.7 KB copied out and back a frame, next to
-some thirty questions to the level. The rope's
+out the level and the points one at a time: 1.7 KB copied out and back a frame. The
+triangles near it are kept on the stack for that step (9 KB of room). The rope's
 `Instances` is the game's: 16 copies are 16 transforms. The whole example links to
 2,039 KiB of the console's RAM.
 
-**Time: one step a rope a frame.** Measured on a PC (one step, release build; a
-console is many times slower and has not been measured, see
-[console-todo/rope.md](../console-todo/rope.md)):
+**Time: one step a rope a frame.** On a console, a frame's work in `examples/rope` with
+some ropes awake, less the work with every rope asleep (4 050 µs; a PAL frame has
+20 000). Drawing the copies of a rope that moves is in it:
+
+| Awake | A frame |
+|---|---|
+| The trolley's rope (16 segments, `collide` on), hanging in the air | 0.6 ms |
+| The same, let go and lying on the floor before it sleeps | 0.9 ms |
+| All five: the bell's, the cable, the trolley's, and the loose one and its twin (20 segments each) falling over the crate | 3.4 ms at the most |
+
+Before the level's triangles were gathered once a frame for the whole rope (below), those
+were 0.7, 1.4 and 4.8 ms.
+
+On a PC (one step, release build; the two with `collide` were measured before that change
+and take less now):
 
 | Rope | A step | The level is asked |
 |---|---|---|
@@ -710,17 +731,19 @@ console is many times slower and has not been measured, see
 | 12 segments, 8 iterations, swinging | 2.1 µs | Never |
 | 16 segments, 8 iterations, swinging | 2.2 µs | Never |
 | 31 segments, 16 iterations, swinging | 12.0 µs | Never |
-| 16 segments, `collide` on, swinging in the air | 5.2 µs | 32 times |
-| 16 segments, `collide` on, falling and lying on a floor | 8.1 µs | 28 times |
+| 16 segments, `collide` on, swinging in the air | 5.2 µs | Once |
+| 16 segments, `collide` on, falling and lying on a floor | 8.1 µs | Once |
 
 What the work is made of:
 
 - **`segments × iterations` square roots**: 96 for the default rope, 128 for the
   trolley's, 496 for the longest at 16 iterations. This is the knob that matters.
-- **With `collide`, about two questions a free point** (`sweep_ball`), every frame the
-  rope is awake, whether or not anything is near: the trolley's rope asks 32 times a frame while it
-  swings two metres above the floor. Turn `collide` on only for ropes that can touch
-  something.
+- **With `collide`, the level round the rope, every frame it is awake**: the triangles
+  in the lookup cells under the whole rope are gone through once (one question in
+  `CollisionStats`), those that reach into the box round it are kept, and every point's
+  move is swept through them, about twice. With more than 64 of them near the rope, each
+  sweep asks the level itself, which is far dearer. Turn `collide` on only for ropes
+  that can touch something.
 - **Drawing**: one transform a segment written into the `Instances`, then what
   [`Instances`](reference.md#instances) cost to draw. The link mesh in the example is a box of
   12 triangles, so the trolley's rope is 192 triangles.
@@ -751,8 +774,8 @@ trolley that always moves) never sleeps.
 - **Frame rate.** A rope is moved one step a frame, so at 60 frames a second (NTSC) it
   gets more iterations a second than at 50 (PAL) and is a little stiffer. Scripts
   that count frames (as the example's does) see slightly different ropes on the two.
-- **Not run on a console yet.** It links for the console and passes on a PC and the
-  web; what remains to be measured there is in `console-todo/rope.md`.
+- **Run on a PAL console** (18 of 18 checks); not on an NTSC one, and nobody has yet
+  steered the trolley there by hand: `console-todo/rope.md`.
 
 Reference: [`Rope`](reference.md#rope), [`RopePin`](reference.md#ropepin),
 [`RopePoints`](reference.md#ropepoints). Back to the [index](README.md).
