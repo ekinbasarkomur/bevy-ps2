@@ -48,9 +48,9 @@ use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
     AnimateByState, AnimationBlend, AnimationLayers, AnimationPlayer, BoneMask, Camera3d,
-    ClearColor, Color, Controllers, Display, FrameStats, Mesh, Mesh3d, Meshes, Port, Ps2Plugin,
-    Recording, SceneId, Scenes, SpriteAnimByState, SpriteAnimation, SpriteSheet, StateClip,
-    StateFrames, StateKey, Text,
+    ClearColor, Clock, Color, Controllers, Display, DisplaySettings, FrameStats, Mesh, Mesh3d,
+    Meshes, Port, Ps2Plugin, Recording, SceneId, Scenes, SpriteAnimByState, SpriteAnimation,
+    SpriteSheet, StateClip, StateFrames, StateKey, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -251,6 +251,12 @@ struct Story {
 fn main() {
     println!("states");
     App::new()
+        // One TV frame per update: the fades' lengths are the same on every run, however
+        // busy the machine is.
+        .insert_resource(DisplaySettings {
+            clock: Clock::Frame,
+            ..Default::default()
+        })
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()

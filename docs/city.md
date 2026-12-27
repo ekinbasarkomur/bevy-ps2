@@ -8,7 +8,7 @@ to read its code. The guide to the distances themselves, with the measurements, 
 
 ![The same street in Blender and in the game](images/distances/city-blender-game.png)
 
-Built and checked on a PC and the web, and linked for the console (3,051 KiB of RAM
+Built and checked on a PC and the web, and linked for the console (3,003 KiB of RAM
 of 4,096). **Not run on a console yet.**
 
 ## Run it

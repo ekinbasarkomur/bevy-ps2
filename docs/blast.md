@@ -941,8 +941,8 @@ in the program only if the game names `BlastWalls::LEVEL` somewhere
 casts a ray through a level is there already.
 
 The example itself, which uses everything on this page with projectiles, shots,
-properties and text on the screen, links for the console as "program uses 2589 KiB of
-RAM" of the 4096 there are; `hitboxes`, without any of it, is 2237 KiB.
+properties and text on the screen, links for the console as "program uses 2566 KiB of
+RAM" of the 4096 there are; `hitboxes`, without any of it, is 2238 KiB.
 
 **Time**, on a PC (`cargo test -p bevy_ps2 --release -- --ignored --nocapture
 what_a_blast_costs`): finding the targets of one blast of 6 metres takes between half

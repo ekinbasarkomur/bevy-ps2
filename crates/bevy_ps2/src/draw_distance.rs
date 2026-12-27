@@ -28,7 +28,8 @@
 //!
 //! A game that uses none of this has none of its code: the two jobs are enlisted from
 //! the `on_add` of the resource and of the component (see [`crate::jobs`]), and every
-//! function here is `#[inline]` (see the top of `hits.rs` for why).
+//! function here but the hook and the job it enlists is `#[inline]` (see the top of
+//! `hits.rs` for why; the two are compiled once, see `enlist`).
 //!
 //! `docs/draw-distance.md` is the guide.
 use crate::camera::{CameraPriority, View};
@@ -330,7 +331,9 @@ fn ball_in_world(at: &GlobalTransform, (centre, radius): (Vec3, f32)) -> (Vec3A,
 
 /// The first [`DrawDistance`] or [`DrawWithin`] of a game puts the two jobs on the
 /// plugin's late list: one before the others, one after them all (but the occluders').
-#[inline]
+///
+/// (Not `#[inline]`, and neither is [`limit`]: the hook is named by two components, and
+/// marked so a game had the whole job twice, 33 KiB each.)
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late_first::<OutOfDrawRange>(&mut world, jobs::BEND, clear);
     // (One less than the last rank there is: the occluders' job, `occluders.rs`, runs
@@ -453,7 +456,6 @@ struct Lists {
 /// [`OutOfDrawRange`], and takes it out of what the renderer is handed this frame.
 /// It runs after every other late job, so the lists it thins are complete and the
 /// camera is where this frame is drawn from.
-#[inline]
 fn limit(world: &mut World, state: &mut State, _: Duration) {
     if !world.contains_resource::<DrawDistanceStats>() {
         world.insert_resource(DrawDistanceStats::default());

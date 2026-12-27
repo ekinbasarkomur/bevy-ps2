@@ -1,7 +1,7 @@
 # The three distances in a city (`examples/city`)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
-instructions, 3,051 KiB of RAM of 4,096 with nothing loaded); never run on one. The
+instructions, 3,003 KiB of RAM of 4,096 with nothing loaded); never run on one. The
 guide is `docs/distances.md`, the tour of the example `docs/city.md`.
 
 ## Run
