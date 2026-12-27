@@ -1079,6 +1079,16 @@ on a console yet**.
 
 ### Fixed
 
+- `tools/ps2-test` gives a silent program 60 s before it calls it hung, as on a PC (it was
+  20 s: the test of `streaming` says nothing for 41).
+- **`Saves::delete` and `Saves::list` tell the truth on a memory card.** Deleting a save
+  that is not there answered `Ok`, because the C library reports success for it with the
+  console's own card driver; the engine now deletes through the card's service
+  (`ps2_rt::card::remove`), which says `NotFound`. The list could come back empty: the
+  I/O processor writes each entry of a folder straight into memory, and ours shared
+  its cache lines with other variables; it now has lines of its own. `examples/slots`
+  passes its 21 checks on a console.
+
 - `./x ps2 <game> --test` tells the game to play by itself, whether or not a controller is
   plugged into the console: `gleamway` used to wait for a player there and its test never
   ended.

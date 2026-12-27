@@ -1,7 +1,10 @@
 # Console run: saves and settings (branch `feat/saves2`)
 
-Nothing of this branch has run on a console. Delete this file once the run is done and
-the docs say what was seen. Have a formatted memory card in slot 1 with 50 KB free.
+Run on a PAL console with a real card on 2026-12-27: `slots` 21 of 21, `saves` 7 of 7,
+`launches` 6 of 6, `menu` 6 of 6. Two bugs showed only there and are fixed: `list()` came
+back empty (the folder entry shared its cache lines with other variables), and deleting a
+save that is not there answered `Ok` (now `mcDelete`, whose answer is true). What is left
+of this page: the looks on the TV, and a card that is missing, unformatted or full. Have a formatted memory card in slot 1 with 50 KB free.
 
 ## Run
 
@@ -30,7 +33,7 @@ All in `crates/ps2-sys/src/lib.rs`, written from PS2SDK's headers, never linked 
 | the same, with no card | | Pull the card, run `saves`: check 1 must fail with the output `no memory card to write to` (`SaveError::NoCard`), at once and without a hang |
 | the same, unformatted card | | If one is at hand: `slots` prints `free space: Err(NotFormatted)` |
 | `fio::fioDopen` / `fioDread` / `fioDclose`, `fio::DirEntry` (300 bytes), `FIO_SO_IFDIR = 0x20` | `ps2_rt::fs::list`, `Saves::list` | `slots` prints `saves in the folder: ["slot-0", "slot-2"]` (plus `"settings"` on a second run) and the check `the folder's list has the two slots that are left` passes. `icon.sys`/`icon.icn` are left out by name; `.` and `..` must not appear (they are skipped by name and by the folder bit) |
-| `libc::unlink`, `libc::rmdir` | `ps2_rt::fs::remove`, `Saves::delete` | `a deleted slot is empty` and `deleting it again reports that there is nothing` pass. Then look at the folder `BASLUS-99012` in the console's browser or with a file manager: no empty folder named `slot-1` may be left (the ROM's file driver is known to make one when it removes a file; `rmdir` after `unlink` is there to undo it) |
+| `mc::mcDelete` | `ps2_rt::card::remove`, `Saves::delete` | `a deleted slot is empty` and `deleting it again reports that there is nothing` pass. Then look at the folder `BASLUS-99012` in the console's browser or with a file manager: no empty folder named `slot-1` may be left (the ROM's file driver is known to make one when it removes a file; `rmdir` after `unlink` is there to undo it) |
 
 ## Checks that matter most on the console
 

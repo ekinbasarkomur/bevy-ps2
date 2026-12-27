@@ -22,10 +22,9 @@ game inserts itself, because it needs to know which game it is.
 that uses them the way a game does; `examples/slots` has save slots, settings, damaged
 saves, free space and an autosave.
 
-**What has run on a console:** storing and loading a save by name (0.9.0). **Everything
-else on this page is newer and has NOT been run on a console yet**: typed saves, slots,
-deleting and listing, free space and the card's errors, settings, the autosave. It
-passes on a PC and on the web and compiles for the console.
+**All of it has run on a console** with a real memory card. The card's errors were
+pretended there (`pretend_card`): no run was made without a card, or with an unformatted
+or full one.
 
 ## The game ID and the title
 
@@ -347,16 +346,11 @@ from "remove" by whether the game gives an address with it.
 
 ## What is verified, and what is not
 
-`examples/saves` (7 checks) passes on a console, a PC and the web: a save is written to
-a real memory card and read back byte for byte. That run was before the work described
-in steps 1 to 5.
+On a console with a real memory card, on a PC and on the web: `examples/saves` (7
+checks), `examples/slots` (21) and `examples/launches` (6).
 
-**Not run on a console yet:** `examples/slots` (21 checks on a PC and the web) and the
-new `examples/launches`. Three things in particular are written from PS2SDK's headers
-and have never been linked or run: asking the card for its state and free room
-(`mcGetInfo`), reading a folder (`fioDopen`, `fioDread`) and removing a file
-(`unlink`). `store` now asks the card first, so `examples/saves` has to be run again
-too.
+Not tried on a console: a missing, unformatted or really full card (only pretended), and
+a card pulled out during a write.
 
 Not done, and on the [roadmap](ROADMAP.md): how the save looks in the console's own
 browser, a loader's virtual memory card, a date on a save, an icon of your own, the

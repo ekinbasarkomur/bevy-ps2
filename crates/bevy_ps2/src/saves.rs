@@ -393,38 +393,14 @@ impl Saves {
 }
 
 /// Asks the memory card in slot 1 how it is.
-///
-/// NOT YET RUN ON A CONSOLE.
 #[cfg(target_arch = "mips64")]
 fn ask_card() -> Card {
-    use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
-    use ps2_sys::mc;
-    static ASKED: AtomicBool = AtomicBool::new(false);
-    static CONNECTED: AtomicBool = AtomicBool::new(false);
-    load_card_driver();
-    unsafe {
-        if !ASKED.load(Relaxed) {
-            ASKED.store(true, Relaxed);
-            CONNECTED.store(mc::mcInit(mc::MC_TYPE_MC) >= 0, Relaxed);
-        }
-        if !CONNECTED.load(Relaxed) {
-            return Card::Unknown;
-        }
-        let (mut kind, mut free, mut format) = (0, 0, 0);
-        if mc::mcGetInfo(0, 0, &mut kind, &mut free, &mut format) < 0 {
-            return Card::Unknown;
-        }
-        // The answers above are filled in while this waits.
-        let mut result = 0;
-        if mc::mcSync(0, core::ptr::null_mut(), &mut result) < 0 {
-            return Card::Unknown;
-        }
-        match result {
-            // 0: the card that was there before; -1: one put in since the last question.
-            0 | -1 => Card::Ready(free.max(0) as u32 * CLUSTER),
-            mc::MC_UNFORMATTED => Card::Unformatted,
-            _ => Card::Missing,
-        }
+    use ps2_rt::card::{State, info};
+    match info() {
+        State::Ready(free) => Card::Ready(free),
+        State::Unformatted => Card::Unformatted,
+        State::Missing => Card::Missing,
+        State::Unknown => Card::Unknown,
     }
 }
 
@@ -434,22 +410,10 @@ fn ask_card() -> Card {
     Card::Ready(PLENTY)
 }
 
-/// Console: makes sure the memory-card driver is in place. Loaders such as ps2link and OPL
-/// have usually loaded it already, and loading it again does no harm.
+/// Console: makes sure the memory-card driver is in place.
 fn load_card_driver() {
     #[cfg(target_arch = "mips64")]
-    unsafe {
-        use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
-        static DONE: AtomicBool = AtomicBool::new(false);
-        // (Load, then store: the PS2's CPU has no atomic swap, and one thread runs games.)
-        if !DONE.load(Relaxed) {
-            DONE.store(true, Relaxed);
-            ps2_sys::sif::SifInitRpc(0);
-            for module in [c"rom0:SIO2MAN", c"rom0:MCMAN", c"rom0:MCSERV"] {
-                ps2_sys::sif::SifLoadModule(module.as_ptr(), 0, core::ptr::null());
-            }
-        }
-    }
+    ps2_rt::card::load_driver();
 }
 
 /// `icon.sys`: 964 bytes that tell the console's browser the save's title, the colours

@@ -41,7 +41,7 @@ and exit with N. Other results:
 | 1 to 100 | That many checks failed |
 | 101 | The program panicked (the message is in the output, and on the TV) |
 | 102 | A CPU fault on the console: a read or write at an address that does not exist, and the like |
-| 124 | No result: the program hung or crashed before the line (after 60 s on a PC, 3000 frames on the web unless the game asks for more (see [a longer self-test](#a-longer-self-test-on-the-web)), 20 s without output on a console) |
+| 124 | No result: the program hung or crashed before the line (after 60 s on a PC, 3000 frames on the web unless the game asks for more (see [a longer self-test](#a-longer-self-test-on-the-web)), 60 s without output on a console) |
 | 69 | The console did not answer (is ps2link running? is `PS2HOSTNAME` right?) |
 | 75 | Another console test is running |
 
