@@ -166,7 +166,7 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 | Change | What happens |
 |---|---|
 | Run with `PS2_REGION=ntsc` | All 35 checks pass. A frame of `Time` is 16.666666 ms; the half-second timer rings in frame 52 instead of 46 |
-| Run with `PS2_CLOCK=real` | The game plays the same, but 8 checks that name frames fail: `FixedUpdate` now runs 64 times a second (twice in frames 4, 7, 11, 14 and so on), and the first step of `Time` was 22.15 ms and not 20 ms. This is why checks use the frame clock |
+| Run with `PS2_CLOCK=real` | The game plays the same, but 7 or 8 of the checks that name frames fail (it differs from run to run): `FixedUpdate` now runs 64 times a second (twice in frames 4, 7, 11, 14 and so on), and the first step of `Time` was 22.15 ms and not 20 ms. This is why checks use the frame clock |
 | `clock.set_relative_speed(0.5)` in `load` | `Time` moves 10 ms a frame while `Time<Real>` moves 20 ms; `FixedUpdate` runs every second frame (2, 4, 6 and so on); the square slides at half speed; the half-second timer does not ring before the checks at frame 80 |
 | Take `clock.pause()` out of `pause_clock` | `Time` moves 20 ms in every frame of the pause, `FixedUpdate` runs in all 79 frames, the square slides on. The timer rings in frame 45: its system does not run while paused, but the frame of the resume now has time in it |
 | Take the `tick` out of `half_seconds` | The timer never rings. A `Timer` is not moved by the engine; use a `Delay` component for one that is ([Time: delays](../time.md#delays)) |

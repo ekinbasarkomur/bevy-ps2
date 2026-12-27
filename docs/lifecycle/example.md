@@ -321,7 +321,13 @@ choose) and "every line fits a column of the screen".
 Each page of the chapter has a "Try changing" table of edits to this example; these are
 about the example as a program.
 
-IDEAS
+| Change | What happens |
+|---|---|
+| The sets `(Order::Input, Order::Rules)` without `.run_if(in_state(Play::Running))` | The rules run on the title, in the pause and at the end too: the round is over with the first press meant for the menu, and every list after that is another. 11 checks fail |
+| The stars without `DespawnOnExit(Game::Playing)` | They are still on the screen, and counted, after the round. 1 check fails |
+| `whisper` on frames 33 and 39 → 3 and 9 | The whispers are written on the title, where the system that hears them does not run: nobody hears either. 1 check fails |
+| Run it with `PS2_CLOCK=real ./x pc lifecycle --release --test` | The clock of the machine in place of one TV frame a frame: every check that counts seconds in frames fails, which is why the example asks for the frame clock. 7 checks fail |
+| In `half_seconds`: `half.0.tick(time.delta()).just_finished()` → `half.0.just_finished()` | A `Timer` nobody ticks never rings. 1 check fails |
 
 When a check fails, read the lines under "frame N ran:" that the program prints: they
 are the frame as your change made it, ready to compare with the list in the source.
