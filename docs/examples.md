@@ -441,7 +441,7 @@ Collision for things that move: a ball bounced round a small level and a capsule
 
 ![The example walker on screen](images/examples/walker.png)
 
-A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head.
+A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head. The game calls `Character::crouch` and `Character::walk` itself, on purpose: this is the example of those calls. [`motor`](#motor) walks the same way by a `MoveIntent` component, with no system of the game.
 
 | | |
 |---|---|
