@@ -378,7 +378,11 @@ Edits of `examples/platformer/src/lib.rs`, each run with
 
 | Change | What you see | What the checks report |
 |---|---|---|
-PLATROWS
+| The hero: `Move2d::default().variable()` → without `.variable()` | A tap on the button jumps as high as holding it | 22 passed, 1 failed: "a jump is as high as the button is held: a tap ..." |
+| The hero: `Move2d::default().forgiving(0.0, 0.0).variable()` | No help at the edges: the jump pressed four frames after the pit's edge is not made, nor the one pressed just before landing. The hero falls into the pit | 16 passed, 7 failed: "a jump pressed four frames after the edge is still made (coyote time)", "and carries it over the pit", "in the air again, coming down, the button is pressed before it lands", "and the jump is made when it lands (buffered)" and 3 more |
+| `TileBody::new(HERO)` → `TileBody::new(HERO).falling(600.0, 900.0)` | Half the usual pull (1,200): the jumps last so long that the script presses the next button in the air, and the hero never gets as far as the ladder | 12 passed, 11 failed: "a plank is passed from below and stood on from above", "a jump is as high as the button is held: a tap ...", "with down and the button it drops through the plank to the ground", "it has walked off the edge of the pit and is falling" and 7 more |
+| `.one_way(&[PLANK, LADDER_TOP])` → `.one_way(&[PLANK])` | There is nothing to stand on at the top of the ladder: the hero climbs out and falls back into it | 22 passed, 1 failed: "it stands on the ladder's top, which was no jump and no landing" |
+| `.with_solid(&[GRASS, EARTH, STONE])` without `STONE` | The posts are only painted: the dart, the enemy and the hero go through them | 20 passed, 3 failed: "a dart at 600 pixels a frame does not pass through a ...", "off the planks' end it lands hard on the ground and is ...", "the enemy, by the same component, turned at the post and at the pit's edge" |
 
 ### Common mistakes
 
@@ -409,6 +413,9 @@ One screen of tiles with a pit, two heights of planks and a ladder. A yellow her
 yours; a red enemy walks to and fro; a crate falls, a stone and a dart arrive at 800 and
 600 pixels a frame and stop at the tiles; and a green bug goes round a room seen from
 above, which is a second tile map. No system asks the map whether a place is free.
+
+![The example on screen: the red enemy and the yellow hero stand by a pit; right of it a ladder to a plank, and a crate; at the top left a room seen from above with a green bug; the text says STANDING, JUMPS 3, LANDINGS 4](../images/examples/platformer.png)
+*Frame 235 of the game that plays itself.*
 
 ### Run it
 
@@ -524,7 +531,10 @@ components; and that `TileContact` changes only when something begins or ends.
 
 | Change | What happens |
 |---|---|
-PLATIDEAS
+| The enemy: `if wall || ledge {` → `if wall {` | It no longer turns at the pit's edge, and falls in. 2 checks fail |
+| The bug: `TileBody::top_down(BUG).on(room)` → without `.on(room)` | The bug keeps going round its room: it now moves on both maps, and the other has nothing in its way there. All checks pass |
+| The bug: `TileBody::top_down(BUG)` → `TileBody::new(BUG)` | With gravity it lies on the floor of its room, and only goes to and fro. 2 checks fail |
+| The hero: `Move2d::default().speeds(150.0, 600.0).variable()` | It jumps higher and stays in the air longer: every later step of the script meets it somewhere else. 5 checks fail |
 
 ### Uses
 

@@ -454,7 +454,7 @@ object's label on screen (`NOFOG` or `FOGGED`) is made from the component it rea
 | Change | What you see | What the checks report |
 |---|---|---|
 | Missing: `{"NoFog": NO_FOG_OF_BEACON}` becomes `{}` | `Beacon` fades exactly like `Twin`, to (193, 181, 142) instead of its own (250, 190, 40); its label reads `FOGGED` (pictures below) | 17 passed, 4 failed: "NoFog = 1: Beacon carries NoFog", "objects without the properties got none of the components", "Beacon, with NoFog, has exactly the colour it had without fog", "a hundred frames into the fog Beacon still has its colour, and Twin has not" |
-| Zero: `NO_FOG_OF_BEACON = 0` | Nothing changes: `Beacon` keeps its colour. Zero is still "there" | All 21 checks still pass |
+| Zero: `NO_FOG_OF_BEACON = 0` | Off is the same as not there: `Beacon` fades like `Twin`, as in the row above | The same 4 checks fail; 17 pass |
 | Text instead of a number: `NO_FOG_OF_BEACON = "yes"` | Nothing changes: `Beacon` keeps its colour, its label reads `NOFOG` | The checks about `NoFog` all pass |
 | A negative number | The same: any number but 0 is on | Follows from `Value::is_on` in `crates/bevy_ps2/src/scene.rs` |
 | Another spelling of the name (`nofog`, `No Fog`) | The object is fogged | The same function compares the name exactly: `key == "NoFog"` |

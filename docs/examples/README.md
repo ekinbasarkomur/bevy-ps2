@@ -56,7 +56,7 @@ Where to begin reading.
 | [`sprites`](../2d/pictures.md#the-sprites-example) | Textures and text: sprites at several sizes, tints and opacities, and the built-in font | `./x pc sprites --run` | <img src="../images/examples/sprites.png" width="128" alt="sprites"> |
 | [`pictures`](../2d/pictures.md#the-pictures-example) | Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all | `./x pc pictures --run` | <img src="../images/examples/pictures.png" width="128" alt="pictures"> |
 | [`fullcolour`](../2d/pictures.md#the-fullcolour-example) | One smooth picture twice: as `.full.png`, which keeps every colour, and as an ordinary `.png`, reduced to a palette. | `./x pc fullcolour --run` | |
-| [`platformer`](../2d/bodies.md#the-platformer-example) | A body on a tile map, moved only by components: a hero whose Move2d is written from the controller (coyote time, a buffered jump, a jump as high as the button is held, platforms passed from below and dropped through, a ladder), an enemy that turns at walls and ledges by the same component, things that fall, and a room seen from above. | `./x pc platformer --run` | |
+| [`platformer`](../2d/bodies.md#the-platformer-example) | A body on a tile map, moved only by components: a hero whose Move2d is written from the controller (coyote time, a buffered jump, a jump as high as the button is held, platforms passed from below and dropped through, a ladder), an enemy that turns at walls and ledges by the same component, things that fall, and a room seen from above. | `./x pc platformer --run` | <img src="../images/examples/platformer.png" width="128" alt="platformer"> |
 
 ## 3D and models
 
