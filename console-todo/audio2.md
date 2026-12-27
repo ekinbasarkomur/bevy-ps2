@@ -1,7 +1,11 @@
 # Console checklist: `feat/audio2` (volume groups, fades, crossfade, sounds in the world, stereo)
 
-Temporary: delete after the console run. Nothing below has run on a console. On the Mac
-`echoes` and `jukebox` were compiled for the console (not linked). No new PS2SDK symbol
+Temporary: delete once it has been listened to. `echoes` ran on a PAL console on
+2026-12-27: first 17 of 18, then 18 of 18; its `work` at frame 330 (music and a panned voice, stereo)
+was 2.2 ms. Found and fixed: the first frames ended without waiting for the TV, so some
+mixed nothing, and at 60 Hz the sound driver was never started at all (every NTSC game
+was silent on a console). Not one of them has been listened to: **listen at 60 Hz as
+well** (`reactions` is an NTSC example). No new PS2SDK symbol
 is used: the stereo path calls `audsrv_set_format` again, which was already linked.
 
 ## 1. Nothing changed for a game that pans nothing

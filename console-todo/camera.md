@@ -1,6 +1,9 @@
 # Console checklist: feat/camera (cameras, shake, blends, world to screen)
 
-Nothing here has run on a console. Delete this file after the run.
+`cameras` ran on a PAL console on 2026-12-27: 17 of 20. Found and fixed, **still to be run again**: the pad's
+right stick rested at (0.031, 0.039) and turned the first-person camera (the example has a
+dead zone now), and two checks measured angles with an arc cosine that is 0.0014 off for
+equal rotations there. The looks and the times below are still owed.
 
 ## Run
 
