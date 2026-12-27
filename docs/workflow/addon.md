@@ -547,6 +547,12 @@ It:
 `DEV_` collections and collections without a prefix are skipped. **What is exported**
 (fold it open) lists every collection with its file, and the settings.
 
+Each file is written around its collection's **Instance Offset** (Properties, the
+Collection tab, Instancing; 0, 0, 0 unless set): that point of the .blend is the zero of
+the file, and Blender draws a copy of the collection from the same point. So props can
+stand side by side in one .blend, and a level far from the middle. A `COL_` collection
+without an offset takes that of its `LVL_`. Nothing in the .blend moves.
+
 Then build the game as always: `./x pc <game>`. The add-on does not run the build.
 
 ### Mark copies

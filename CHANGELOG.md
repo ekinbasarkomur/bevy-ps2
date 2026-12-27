@@ -1169,6 +1169,22 @@ files coming through the network**, not from a disc or a USB stick.
   unit).
 
 ### Fixed
+- **A game that pushes or overrides its characters has the walking job once**
+  (`motor.rs`). `MoveOverride`, `MovePush` and `Momentum` brought a second copy of the
+  whole job beside the plain one; now the two share it, and what differs is behind three
+  function pointers. A message that two components make known is also there once. About
+  26 KiB less in such a game; a game with only `MoveIntent` is the size it was.
+- **A level may show a character with bones where its kind stands** (`tools/gltf2scene.py`).
+  An object with `InstanceOf` = `CH_...` keeps its place and its copy is dropped, but the
+  copy's armature stayed, and the build stopped with "a bone is outside the exported
+  scene". The armature and its animation events go with the copy now.
+- **The Blender add-on exports a collection around its Instance Offset**
+  (`tools/blender`). Every file was written around the middle of the .blend, and the
+  marker of a copy was moved back by the offset to make up for it: the picture was
+  right, but the object of the game (what has the kind, the collider, the place) stood
+  far from what was drawn. Now the prop's file is around the offset and the marker where
+  the copy stands. A `COL_` collection without an offset takes that of its `LVL_`. A
+  file whose collections have no offset is exported as before.
 - **`SoundOnEvent` and `BurstOnEvent` set in Blender never did anything.** They waited for
   events of their own object, and events are sent for the figure's root. Without `.of(..)`
   they now answer the events of the figure they are part of, from any object of it; what

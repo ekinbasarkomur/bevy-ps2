@@ -411,6 +411,35 @@ def main():
     bpy.ops.bevy_ps2.mark_copies()
     check("and back again", second["PropSpawn"] == "Lamp" and core.check_scene() == [])
 
+    # Things modelled away from the middle come out around their collection's own origin.
+    def places(made):
+        path = os.path.join(WORK, made.name + ".origin.glb")
+        core.export_one(made, path, {"export_format": "GLB"})
+        data = open(path, "rb").read()
+        length = struct.unpack("<I", data[12:16])[0]
+        return {node["name"]: [round(at, 3) for at in node.get("translation", (0, 0, 0))] for node in json.loads(data[20 : 20 + length])["nodes"]}
+
+    far, walls = collection("LVL_Far"), collection("COL_Far")
+    mast, sail, wall = box("Mast", far, (50.0, 10.0, 2.0)), box("Sail", far, (0.0, 0.0, 3.0)), box("Reef", walls, (51.0, 10.0, 0.0))
+    sail.parent = mast
+    check("a collection without an offset is exported where it stands", places(far)["Mast"] == [50.0, 2.0, -10.0])
+    far.instance_offset = (50.0, 10.0, 0.0)
+    check("with one, around that point; what hangs on an object stays with it", places(far) == {"Mast": [0.0, 2.0, 0.0], "Sail": [0.0, 3.0, 0.0]})
+    check("a level's collision lies where the level does", places(walls) == {"Reef": [1.0, 0.0, 0.0]})
+    check("and nothing in the .blend has moved", tuple(mast.location) == (50.0, 10.0, 2.0) and tuple(wall.location) == (51.0, 10.0, 0.0))
+    reef = collection("PROP_Reef")
+    stone = box("Stone", reef, (70.0, 0.0, 0.0))
+    reef.instance_offset = (70.0, 0.0, 0.0)
+    marker = empty("Reef.A", far, (52.0, 10.0, 0.0))
+    marker.instance_type, marker.instance_collection = "COLLECTION", reef
+    check("a prop modelled elsewhere comes out at zero", places(reef) == {"Stone": [0.0, 0.0, 0.0]})
+    check("and its copy's marker where the copy stands", places(far)["Reef.A"] == [2.0, 0.0, 0.0])
+    check("with its offset still in the .blend", tuple(reef.instance_offset) == (70.0, 0.0, 0.0))
+    for made in (far, walls, reef):
+        for thing in list(made.objects):
+            bpy.data.objects.remove(thing)
+        bpy.data.collections.remove(made)
+
     # A text field left empty is still a property of the object.
     blank = box("Door.Blank", yard, (-6.0, 3.0, 0.0))
     select(blank)
