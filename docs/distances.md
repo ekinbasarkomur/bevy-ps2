@@ -586,7 +586,9 @@ On a PC, and the same on the web page except where said.
 On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half
 the size). Every other number is the same there, and two runs on the same machine
 print the same: the example ends with one number made of all its counts,
-`0xbe9f7232` on a PC and in a browser.
+`0xbe9f7232` on a PC and in a browser, `0x414053cd` on a console (two runs: the same). The
+console's tour takes a few frames fewer and its floats differ in the last bit, so the
+camera stands a hair elsewhere and a few triangles differ: 1,233 at the corner for 1,236.
 
 ### Timed on a console
 
