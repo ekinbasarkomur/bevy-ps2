@@ -5,11 +5,10 @@ every triangle: the console's **vector unit 1** (VU1) and the path that carries 
 to it. Read it when the [frame counters](README.md#the-frame-counters) say the time goes
 to `vu1_wait_micros`, `vu1_queue_micros`, `collect_micros` or `cpu_micros`.
 
-**Status:** of the eighteen techniques here, four are in the engine and run on a
-console (batches, sending by reference, culling, clipping); two are built and only run
-on a PC and the web (levels of detail, particles); seven are partly built; five are not
-built. The [status table](status.md) has them all
-in one place.
+**Status:** of the nineteen techniques here, seven are in the engine and run on a console
+(batches, sending by reference, culling, occluders, clipping, levels of detail, particles);
+seven are partly built; five are not built. The [status table](status.md) has them all in one
+place.
 
 **Where the numbers come from.** A figure marked *(console)* was measured on a real
 PlayStation 2 and is in the [changelog](../../CHANGELOG.md) or [Performance](../performance.md).
@@ -111,12 +110,12 @@ A mesh whose bounding ball is wholly outside the view is never sent.
 
 - **Runs on:** main CPU.
 - **For:** levels and scenes larger than the view.
-- **Our status:** **built, run on a console** (the test); the converter splitting a level
-  into view-sized pieces is **not built** (`docs/ROADMAP.md`, "Static level geometry
-  merged into view-sized pieces"). The other direction is **built, not run on a
-  console**: the converter cuts a large mesh into pieces over a grid (`DrawCell`), and
-  a draw distance leaves the far pieces out before this test
-  ([Draw distance](../draw-distance.md)). Counter: `Profile::culled_meshes`.
+- **Our status:** **built, run on a console** (the test); the converter splitting a level into
+  view-sized pieces is **not built** (`docs/ROADMAP.md`, "Static level geometry merged into
+  view-sized pieces"). The other direction is **built, run on a console**: the converter cuts
+  a large mesh into pieces over a grid (`DrawCell`), and a draw distance leaves the far pieces
+  out before this test ([Draw distance](../draw-distance.md)). Counter:
+  `Profile::culled_meshes`.
 - **Used in:** Sony's 2003 talk says only "Use culling if possible" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 22); bounding balls are not described.
 
 **How it works.** When a mesh loads, a ball around it is worked out. Each frame the ball
@@ -137,7 +136,7 @@ edge of that wide band are cut, on the main CPU.
 - **Runs on:** VU1 (the test), main CPU (the cutting).
 - **For:** every mesh at the edge of the view.
 - **Our status:** **built, run on a console.** Counters: `cpu_micros`, `cpu_meshes`,
-  `cpu_reasons`. Known limits ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)):
+  `cpu_reasons`. Known limits ([Roadmap](../ROADMAP.md#the-vector-unit)):
   the cut pieces do not go back through VU1; a see-through mesh at the edge and a
   mirrored mesh are drawn on the CPU alone.
 - **Used in:** Sony's 2003 talk: test each object, then each triangle, against the guard band, and clip against the screen only what needs it ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 22).
@@ -220,7 +219,7 @@ fills the other.
 - **For:** the CPU or the data path waiting for VU1 between batches.
 - **Our status:** **not built.** Every batch goes to address 0, with no second buffer
   (`crates/ps2-gs/src/vu1.rs`). Planned "when the vector unit becomes the limit"
-  ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
+  ([Roadmap](../ROADMAP.md#the-vector-unit)).
 - **When to reach for it:** `vu1_wait_micros` above about 1 ms in a frame with many
   triangles. The counter exists.
 - **Used in:** Jak and Daxter: "Typically the VU programs have 4 buffers … both are double buffered", so loading, transforming and sending run at the same time ([OpenGOAL notes on tfrag](https://opengoal.dev/docs/porting-info/drawable_and_tfrag/porting_tfrag)).
@@ -251,7 +250,7 @@ the graphics chip draw.
 - **For:** the CPU idle while the frame is drawn.
 - **Our status:** **not built.** The engine sends the frame and waits for it inside the
   same frame (`crates/bevy_ps2/src/render3d.rs`). Planned ("Start drawing while the
-  CPU is still busy", [Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
+  CPU is still busy", [Roadmap](../ROADMAP.md#the-vector-unit)).
 - **When to reach for it:** a large `vu1_wait_micros` while the game's systems are also
   large. There is no counter for overlap across two frames.
 - **Used in:** Sony's 2003 talk asks for VU1 to "run almost 100% of the time" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 20); the frame shape of an early kick itself is not described there.
@@ -280,7 +279,7 @@ with the two before it.
 - **Our status:** **not built.** Searched for "strip" in `crates/ps2-gs/src`,
   `crates/bevy_ps2/src` and `tools/gltf2scene.py`: only the sky picture's strip of
   sprites. Planned "once art is smooth-shaded enough to gain from them"
-  ([Roadmap](../ROADMAP.md#010x--tools-that-tell-you-things)).
+  ([Roadmap](../ROADMAP.md#the-vector-unit)).
 - **Used in:** Jak and Daxter's level renderer, also used in Ratchet & Clank: "The different LOD levels are converted to triangle strips" ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/tfrag_renderer.md)).
 
 **How it works.** A hundred triangles as a list are 300 corners; as one strip, 102.
@@ -300,13 +299,13 @@ only what it needs.
 - **Runs on:** VU1.
 - **For:** a feature (fog, coloured light, bones) costing every mesh, even those without
   it.
-- **Our status:** **partly built.** Two programs are assembled and run on a console:
-  `mesh` (70 cycles a triangle) and `mesh_lit` (82). Two more, `mesh_fog` and
-  `mesh_lit_fog`, are assembled and loaded only by a game with fog
-  (`Vu1::load_fog_programs`, `crates/ps2-gs/src/vu1.rs`), not run on a console;
-  their cost is 73 and 85 cycles *(on a model of VU1, `crates/ps2-gs/src/vu1_model.rs`,
-  which gives the first two their console-verified 70 and 82)*. No counter for cycles a
-  triangle while a game runs.
+- **Our status:** **partly built.** Two programs are assembled and run on a console: `mesh`
+  (70 cycles a triangle) and `mesh_lit` (82). Two more, `mesh_fog` and `mesh_lit_fog`, are
+  assembled and loaded only by a game with fog (`Vu1::load_fog_programs`,
+  `crates/ps2-gs/src/vu1.rs`) and give on a console what their references give; their cost is
+  73 and 85 cycles *(on a model of VU1, `crates/ps2-gs/src/vu1_model.rs`, which gives the
+  first two their console-verified 70 and 82)*. No counter for cycles a triangle while a game
+  runs.
 - **Used in:** Ratchet & Clank has a separate VU1 renderer per kind of object (moby, shrub, sky, tfrag, tie) ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md)); that is per kind of object, not per material feature.
 
 **How it works.** A batch's header names the program that runs it (`Setup::lights` in
@@ -323,11 +322,10 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
 
 - **Runs on:** main CPU (level 1); VU1 (level 2).
 - **For:** many copies of the same thing: trees, crates, rocks.
-- **Our status:** **partly built.** Level 1 is built and not run on a console:
+- **Our status:** **partly built.** Level 1 is built and run on a console:
   `Scenes::spawn_prop` (`crates/bevy_ps2/src/scene.rs`), the `Instances` component
-  (`crates/bevy_ps2/src/instances.rs:38`) and `Mesh::repeated`. Level 2 is not built: it
-  "needs a vector-unit program that takes several matrices per batch"
-  ([Roadmap](../ROADMAP.md#more-for-models-unreleased-not-run-on-a-console-yet)).
+  (`crates/bevy_ps2/src/instances.rs:38`) and `Mesh::repeated`. Level 2 is not built: it needs
+  a vector-unit program that takes several matrices per batch ([Roadmap](../ROADMAP.md#next)).
   Counter: `FrameStats::instances`.
 - **Used in:** Ratchet & Clank: "Tie Renderer: Used for drawing large instanced geometry … Also inherited from Naughty Dog", each instance with its own matrix ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md), [shrubs](https://github.com/chaoticgd/wrench/blob/master/docs/shrub_renderer.md)); Jak and Daxter uploads "the actual matrix … to VU1 per instance" ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/tie/tie-h.gc`).
 
@@ -411,7 +409,7 @@ camera.
 - **Runs on:** the graphics chip (one sprite); the converter or Blender (the picture).
 - **For:** very far objects whose coarsest mesh is still too much.
 - **Our status:** **partly built.** `Billboard` (`crates/bevy_ps2/src/billboard.rs:51`),
-  a picture that faces the camera, with frames from a sheet; not run on a console.
+  a picture that faces the camera, with frames from a sheet; run on a console (`extras`).
   Pictures of a model taken from one or eight angles are not built. Counter:
   `FrameStats::billboards`. Guide: [Billboards, copies and hiding](../models/billboards-and-copies.md#billboards).
 - **Used in:** no sourced example of flat pictures for far objects.
@@ -470,7 +468,7 @@ camera.
 
 - **Runs on:** in the catalog, VU1; in the engine, the main CPU and the graphics chip.
 - **For:** smoke, sparks, fire.
-- **Our status:** **built, not run on a console.** `Emitter`
+- **Our status:** **built, run on a console.** `Emitter`
   (`crates/bevy_ps2/src/particles.rs:100`): the CPU moves each particle and sends a run of
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
@@ -487,7 +485,8 @@ array work on the CPU.
 **How the repository differs.** The engine does not use VU1 here: the CPU works out each
 particle and sends sprites straight to the graphics chip. Moving particles on VU0 was
 considered and decided against ([Vector maths on VU0](../vu0.md#where-the-engine-uses-vu0)).
-Which way is cheaper on a console is not measured.
+Which way is cheaper on a console is not measured; what the CPU's way costs is ([the
+table](../particles.md#what-particles-cost)).
 
 ## Scrolling texture coordinates
 
@@ -496,14 +495,13 @@ surface: water, lava, clouds.
 
 - **Runs on:** VU1 in a game that has fog; the main CPU on a console in a game without.
 - **For:** surfaces that should flow.
-- **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs`)
-  works on a PC and the web. The offset is in the two VU1 programs that also do fog
-  (`mesh_fog.vsm`, `mesh_lit_fog.vsm`: assembled, checked on a model of the vector
-  unit, not run on a console). Only a game's first `Fog` loads them, so on a console a
-  scrolled mesh goes to the vector unit in a game with fog and is drawn by the main CPU
-  in a game without
-  ([Textures that move](../effects/moving-textures.md#textures-that-move)). There it is counted
-  in `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
+- **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs`) works on a
+  PC and the web. The offset is in the two VU1 programs that also do fog (`mesh_fog.vsm`,
+  `mesh_lit_fog.vsm`: run on a console in `mist`). Only a game's first `Fog` loads them, so on
+  a console a scrolled mesh goes to the vector unit in a game with fog and is drawn by the
+  main CPU in a game without ([Textures that
+  move](../effects/moving-textures.md#textures-that-move)). There it is counted in
+  `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
 - **Used in:** no sourced example.
 
 **How it works.** The offset goes in the batch's header; the program adds it to each

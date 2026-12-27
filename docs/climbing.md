@@ -438,7 +438,7 @@ Two more to try, in the other examples:
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `ledges` and `climb` (27 December 2026).
 - A game that never asks pays nothing: the scene loader stops reading before the grab
   points, so they are not in memory, and none of this code is in the program. Only the
   `COL_` files are a little larger on the disc: 0 to 1.9 KB in the examples' levels,
@@ -723,7 +723,7 @@ more, all in `examples/ledges/src/lib.rs`, each tried with `./x pc ledges --test
 
 ### Console status
 
-Built for the console; not run on one yet.
+Passed on a console on 27 December 2026: 11 of 11 checks.
 
 ### Files
 
@@ -905,7 +905,8 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: grab points are built for the console, not run on one yet.
+- Console status: grab points passed on a console (`ledges`, `climb`); this property has
+  not run there: only `grabs` sets it.
 - The build prints the count of what is left, and nothing about the property itself:
   `gltf2scene:   ledges: 16 pieces, 24.0 m in all, in 4x1 squares of 4 m (548 bytes)`
   (or `ledges: none`). `./x pc <game> --report` lists it for each `COL_` file.
@@ -1052,7 +1053,8 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: grab points are built for the console, not run on one yet.
+- Console status: grab points passed on a console (`ledges`, `climb`); this property has
+  not run there: only `grabs` sets it.
 - The rest of the rule still holds for these edges: the floor faces up, the ground is
   at least 0.5 m below, there is 1.8 m of room above, and the piece is at least 0.3 m
   long.
@@ -1405,8 +1407,7 @@ first things to try here: tick and untick, and watch the bars. Four more, in
 
 ### Console status
 
-Built for the console (the program uses 2,038 KiB of the console's RAM); not run on one
-yet.
+Built for the console, not run on one yet. The program uses 2,038 KiB of the console's RAM.
 
 ### Files
 

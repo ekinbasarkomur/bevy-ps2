@@ -696,7 +696,7 @@ Three to begin with:
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 14 of 14 checks.
 
 ### Files
 

@@ -12,8 +12,8 @@ wants. This page is about the three components that do it and their example,
 ./x pc platformer --run        # A and D walk, Space jumps, W and S climb
 ```
 
-**Not run on a console yet.** Checked on PC and in a browser (`examples/platformer`, 23
-checks, and 20 unit tests); the console build compiles.
+**Passed on a console** on 27 December 2026 (`examples/platformer`, 23 checks), as on a PC and
+in a browser. Nobody has played it on a TV, and no time was taken for one body.
 
 ## In this chapter
 
@@ -567,8 +567,8 @@ components; and that `TileContact` changes only when something begins or ends.
 
 ### Console status
 
-Not run on a console yet. It links for the console; what to run and measure there is in
-[console-todo/tile-body.md](../../console-todo/tile-body.md).
+Passed on a console on 27 December 2026: 23 of 23 checks. What is still to be looked at and
+measured there is in [console-todo/tile-body.md](../../console-todo/tile-body.md).
 
 ### Files
 

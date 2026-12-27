@@ -213,7 +213,7 @@ the words looked for are the ones in this sentence):
 
 ## What it costs
 
-Console status: **built for the console, not run on one yet**; no time has been
+Console status: **passed on a console**, in `aim` (27 December 2026); no time has been
 measured (`console-todo/aim-assist.md` says what to measure).
 
 Each call walks the points once: for each, a few multiplications and one square root;
@@ -468,7 +468,7 @@ Edits to `examples/aim/src/lib.rs`, beyond those under
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 10 of 10 checks.
 
 ### Files
 

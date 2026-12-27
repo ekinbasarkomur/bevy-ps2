@@ -37,11 +37,10 @@ them is a chapter of its own, [From Blender to the PS2](BLENDER.md); this chapte
 only [what such a model is once it is loaded](#a-model-from-blender-once-it-is-loaded):
 the same `Mesh3d`s you are about to meet.
 
-**Console status of the whole chapter.** Meshes, the camera, the light and materials
-have **run on a real PlayStation 2** (`cubes` and `models` passed there). Billboards,
-`Instances`, `Mesh::repeated` and `Hidden` are **built for the console, not run on one
-yet**: they pass their checks on a PC and in a browser. Every cost below that is not
-marked as measured is worked out, not measured.
+**Console status of the whole chapter.** Meshes, the camera, the light and materials have
+**run on a real PlayStation 2** (`cubes` and `models` passed there), and since 27 December
+2026 so have billboards, `Instances` and `Mesh::repeated` (`extras`) and `Hidden` (`walker`).
+Every cost below that is not marked as measured is worked out, not measured.
 
 ## 3D meshes, a camera and a light
 
@@ -828,7 +827,8 @@ the ones in this sentence):
 ### Limits and messages
 
 - One line is printed for a file that cannot be loaded.
-- Not run on a console yet.
+- Console status: `Model` in code has passed on a console, in `workflow` and `city` (27
+  December 2026); the property has not run there.
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Related chapters

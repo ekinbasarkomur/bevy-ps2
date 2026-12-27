@@ -377,8 +377,9 @@ All in `examples/embers/src/lib.rs`. Put the file back with `git checkout exampl
 
 ### Console status
 
-Not run on a console yet. On a console it runs 33 checks: the picture's checksum is the
-software model's and is not compared there (`console-todo/particles.md`).
+Passed on a console on 27 December 2026: 33 of 33 checks. Its picture was the software model's
+(0xe2eb94a1), though the console is not held to it: that is the 34th check, on a PC and the
+web only.
 
 ### Files
 

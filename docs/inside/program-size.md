@@ -18,10 +18,10 @@ slightly faster. Optimising for size was merged as a choice, not the default: fi
 [build settings](../build-settings.md), because optimising everything for size makes a
 frame up to a fifth slower.
 
-Every size on this page was measured with the console's real toolchain and link,
-**on a Mac** unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB
-of RAM"). None of the programs on this page has been run on a console yet, unless it
-says so. In every experiment the pictures' checksums on PC and web came out unchanged.
+Every size on this page was measured with the console's real toolchain and link, **on a Mac**
+unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB of RAM"). The
+programs of today pass on a console; the experiments on this page have not run there, unless
+it says so. In every experiment the pictures' checksums on PC and web came out unchanged.
 
 ## A few words first
 
@@ -213,11 +213,11 @@ small functions out of games that do not call them, and a hook shared by several
 components and its job are the exception: look for a name that is listed twice in
 `tools/size-by-crate.py`'s symbols.
 
-**What it costs in time.** Three tests a frame of "is anything on this list", three of
-"has a method asked for its job", and a call through a pointer where a feature draws.
-Nothing per triangle. The three runners replace some twenty systems that each did
-nothing, so the frame is expected to be *faster*; that has **not been measured on a
-console yet**.
+**What it costs in time.** Three tests a frame of "is anything on this list", three of "has a
+method asked for its job", and a call through a pointer where a feature draws. Nothing per
+triangle. The three runners replace some twenty systems that each did nothing, so the frame is
+expected to be *faster*; that has **not been measured by itself**. An empty `App::update()`
+took 264 µs on a console on 27 December 2026, 297 before 0.11.
 
 ## 3. Three smaller things
 
@@ -593,13 +593,12 @@ compile-time check):
 
 With `scale` at 28, VU0 cannot load it in one instruction.
 
-**What was tried** (branch `exp/size-transform-layout`). A patched `bevy_transform`
-0.20.1 with one line, `#[repr(C)]` on `Transform`, which keeps the fields in the order
-they are declared. Each then starts on a 16-byte boundary, and the size stays 48. A
-compile-time assertion in `bevy_ps2` holds the layout on the console target, and
-`examples/selftest` checks and prints it when it runs: on a PC and the web it prints
-the same offsets the console target's assertion holds (it has not been run on a
-console with this patch yet).
+**What was tried** (branch `exp/size-transform-layout`). A patched `bevy_transform` 0.20.1
+with one line, `#[repr(C)]` on `Transform`, which keeps the fields in the order they are
+declared. Each then starts on a 16-byte boundary, and the size stays 48. A compile-time
+assertion in `bevy_ps2` holds the layout on the console target, and `examples/selftest` checks
+and prints it when it runs: on a PC, the web and a console it finds the offsets the assertion
+holds.
 
 **Results so far.** +2 KiB. Nothing used VU0 when this was tried; it prepared for it.
 Since then the engine does use VU0 (transforms passed down to children, skinning and

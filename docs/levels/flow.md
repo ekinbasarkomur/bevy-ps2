@@ -349,12 +349,12 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet** (`console-todo/level-flow.md`
-says what to look at). It is one job, in the program only if the game names `LevelExit`,
-`PlaceAtSpawn` or `LevelFlowPlugin`; `hello`, `quads` and `rally`, which name none of them,
-did not grow by it. Each frame it compares a counter, looks at the frame's new overlaps and
-at the entities that carry a `PlaceAtSpawn` (none, mostly). Nothing is allocated per frame:
-the names in the messages are copied when a level comes or goes.
+Console status: **passed on a console**, in `doors` (27 December 2026)
+(`console-todo/level-flow.md` says what to look at). It is one job, in the program only if the
+game names `LevelExit`, `PlaceAtSpawn` or `LevelFlowPlugin`; `hello`, `quads` and `rally`,
+which name none of them, did not grow by it. Each frame it compares a counter, looks at the
+frame's new overlaps and at the entities that carry a `PlaceAtSpawn` (none, mostly). Nothing
+is allocated per frame: the names in the messages are copied when a level comes or goes.
 
 ## The `LevelExit` property
 
@@ -480,7 +480,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `doors` (27 December 2026).
 - One line is printed for a wrong `SpawnAt`: `PlaceAtSpawn: the level has no spawn point
   called '..'`.
 - In a game with a [list file](../workflow/checks.md#without-a-list-file), as `doors` is, the build warns about a value that
@@ -713,8 +713,8 @@ edits to the doors. These are to the rest of the example:
 
 ### Console status
 
-Not run on a console yet. What to look at when it is run is written down in
-`console-todo/level-flow.md`.
+Passed on a console on 27 December 2026: 16 of 16 checks. What a person still has to look at
+there is written down in `console-todo/level-flow.md`.
 
 ### Files
 

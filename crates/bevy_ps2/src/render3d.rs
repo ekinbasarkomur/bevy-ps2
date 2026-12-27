@@ -37,8 +37,8 @@
 //! entity leaves its mesh out), and a [`UvScroll`] beside a [`Mesh3d`] slides its
 //! texture along, for water and the like. On a console both go to the vector unit, with
 //! two programs of their own that the fog's job loads (see `Vu1::load_fog_programs`);
-//! a moving texture in a game without fog is drawn on the main CPU there. Neither has
-//! been run on a console yet.
+//! a moving texture in a game without fog is drawn on the main CPU there. `fog`
+//! and `mist` have passed on a console.
 use crate::Color;
 use crate::render::{Blend, TextureId};
 use crate::store::{Store, StoreMark};
@@ -1337,7 +1337,7 @@ pub(crate) fn drop_hidden(objects: &mut Vec<Object>, hidden: &[Entity]) {
 /// graphics chip can address). Set `speed` to zero and write `offset` yourself to place
 /// a texture by hand.
 ///
-/// Not run on a console yet.
+/// Passed on a console, in `examples/mist` (a game with fog).
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 #[component(on_add = enlist_scroll)]
 pub struct UvScroll {

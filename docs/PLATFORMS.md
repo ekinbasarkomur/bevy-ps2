@@ -485,7 +485,7 @@ words looked for are the ones in this sentence):
 
 A game can choose its TV standard, its clock and the shape of its picture with
 [`DisplaySettings`](reference.md#displaysettings); [Display options](display.md) is the
-chapter. None of it has been run on a console yet. In short:
+chapter. Its example passed on a console at 50 Hz; nobody has watched it on a TV. In short:
 
 - **Regions.** PAL is 640x512 at 50 Hz, NTSC 640x448 at 60 Hz. Left open, the console's
   own (PC and web: PAL; `PS2_REGION=ntsc` on a PC). Chosen by the game, the same on
@@ -537,14 +537,19 @@ More rows of this kind, on a 3D example, are in
   the last bit of a texture gradient is wrong in about one triangle in twenty, and depth
   across a triangle has not been measured against a console yet. Examples with textured meshes
   therefore have tolerant checks and no reference checksum.
-- **Blend modes.** Ordinary transparency is drawn by the software chip exactly as the
-  console draws it (measured). The other two modes, `Blend::Add` and `Blend::Subtract`,
-  are drawn with arithmetic taken **from the chip's public documentation, not measured
-  on a console**: the formula `((A - B) * C >> 7) + D`, the rounding of its product,
-  and where a result above 255 or below 0 stops. A glow can therefore differ by a
-  step between a PC and a console until `examples/blends` has been run on a console
-  ([what is not confirmed](effects/blend-modes.md#what-is-not-confirmed)). A game that uses
-  neither mode is not affected.
+- **Blend modes.** Ordinary transparency is drawn by the software chip exactly as the console
+  draws it (measured). The other two modes, `Blend::Add` and `Blend::Subtract`, are drawn with
+  arithmetic taken **from the chip's public documentation**: the formula `((A - B) * C >> 7) +
+  D`, the rounding of its product, and where a result above 255 or below 0 stops. The pictures
+  of `examples/mixes` and `examples/embers` came out identical on a console, but
+  `examples/blends`, which tries every kind of value, has not run there: until it has, a glow
+  can still differ by a step ([what is not
+  confirmed](effects/blend-modes.md#what-is-not-confirmed)). A game that uses neither mode is
+  not affected.
+- **Fog.** The model's fog is **not** the console's to the last step of colour: the pictures
+  of `examples/fog` and `examples/mist` have other checksums there, though every check of a
+  colour passes within 3 steps of 255. How the chip works fog out has not been measured
+  ([what fog costs](effects/fog.md#what-fog-costs)).
 - **Smooth (bilinear) textures are not offered**, on any platform. The software chip
   holds a candidate for them that was **not measured on a console** and that nothing
   in the engine turns on; `examples/bilin` is the measurement it waits for.

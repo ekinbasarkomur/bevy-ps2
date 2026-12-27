@@ -131,17 +131,17 @@ engine's own code instead. When a Bevy release has the fix, the patch folder and
 
 Honestly, from the [roadmap](ROADMAP.md):
 
-- **Only a console can say how fast something is.** PC and web check correctness and
-  limits, never speed. Many features of 0.11.0 and later have passed on PC and web and
-  compile for the console, but have **not been run on a console yet**: tweens, cameras,
-  collision, levels, menus, particles, fog, blend modes, display options. (The size
-  work in [chapter 5](inside/program-size.md) and VU0 have been measured on one.) Each
-  has a list of what to check in `console-todo/`.
-- **Pictures are not exact everywhere.** Rectangles, sprites and colour-shaded triangles
-  come out the same on PC, web and console, bit for bit. Textured triangles differ in
-  the last bit of a gradient in about one triangle in twenty; additive and subtractive
-  blending and fog are drawn by the software model from the chip's documentation and
-  are not measured yet ([chapter 4](inside/three-platforms.md#5-what-is-not-exact-yet)).
+- **Only a console can say how fast something is.** PC and web check correctness and limits,
+  never speed. Almost every example passed its checks on a console on 27 December 2026, but
+  only some have been timed there, nobody has watched or played most of them on a TV, and none
+  has been started from a disc or a USB stick. `console-todo/` lists what is still to be
+  tried.
+- **Pictures are not exact everywhere.** Rectangles, sprites and colour-shaded triangles come
+  out the same on PC, web and console, bit for bit. Textured triangles differ in the last bit
+  of a gradient in about one triangle in twenty; additive and subtractive blending and fog are
+  drawn by the software model from the chip's documentation and are not measured yet, and a
+  picture with fog is known to differ a little ([chapter
+  4](inside/three-platforms.md#5-what-is-not-exact-yet)).
 - **Floats are not the same number everywhere.** The console's FPU is not IEEE 754, so
   game logic that compares floats exactly can come out differently on a PC.
 - **Bevy's full feature set does not fit.** Reflection, scenes, the stock renderer, UI

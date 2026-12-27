@@ -13,9 +13,9 @@
 //!
 //! On a console the fogged blocks are drawn by the vector unit, with the two programs
 //! with fog (`crates/ps2-gs/vu/mesh_fog.vsm`, `mesh_lit_fog.vsm`); on PC and web by their
-//! Rust references and the software model of the graphics chip. NOT RUN ON A CONSOLE
-//! YET: the checksum this program prints is the software model's (see
-//! `console-todo/fog.md`).
+//! Rust references and the software model of the graphics chip. It passed on a console, with
+//! another checksum (0x619d5df7) than the software model's (0x6f0844ce): see
+//! `console-todo/fog.md`.
 //!
 //! Nothing to steer. In the PC's window and on the web page the show is the same, and
 //! the checks do not look.

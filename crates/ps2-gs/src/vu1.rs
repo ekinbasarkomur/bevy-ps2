@@ -108,8 +108,8 @@ impl Setup<'_> {
 /// From the open documentation of the graphics chip (ps2tek's GS notes, PCSX2's GS
 /// sources): a triangle drawn with PRIM's FGE bit takes a fog value F per corner from
 /// XYZF2, steps it across the triangle and shows
-/// `(colour * F + FOGCOL * (0x100 - F)) >> 8`. NOT RUN ON A CONSOLE YET: neither the
-/// stepping nor the rounding of the mix has been measured.
+/// `(colour * F + FOGCOL * (0x100 - F)) >> 8`. Neither the stepping nor
+/// the rounding has been measured, and a console's picture differs a little from this.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fog {
     /// The fog's colour: red, green, blue.
@@ -663,8 +663,8 @@ fn times(a: f32, b: f32) -> f32 {
 }
 
 /// What `vu/mesh_fog.vsm` computes (one white light, fog, moving texture points), step
-/// for step. The program has not been assembled or run on a console yet: this is what
-/// it is written to do, and what PC and web draw.
+/// for step. On a console `examples/vu1test` finds the program's output equal to this,
+/// bit for bit; PC and web draw what this gives.
 pub fn reference_fog(memory: &[u128], count: usize) -> Vec<u128> {
     run(memory, count, false, true)
 }

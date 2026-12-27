@@ -5,8 +5,7 @@ Ran on a PAL console on 27 December 2026: `bumps` 19 of 19 (4.0 ms of work a fra
 
 **200 more colliders cost 1.28 ms a frame** (307 µs after `Update` without them, 1,590
 with; 25 pairs). Expected was 0.2 to 0.5 ms, and over 1 ms was to be looked into:
-`overlaps` in `crates/bevy_ps2/src/collide.rs` is the first place. docs/collision.md,
-section 6, still has the estimate.
+`overlaps` in `crates/bevy_ps2/src/collide.rs` is the first place.
 
 ## By hand
 

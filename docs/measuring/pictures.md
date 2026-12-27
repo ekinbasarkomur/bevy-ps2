@@ -428,10 +428,10 @@ resource.)
 
 ### Console status
 
-Run on a real PlayStation 2 for the two programs without fog: their output equals the
-references bit for bit, and a triangle takes 70 and 82 cycles (changelog). The part
-with the two fog programs was added later and is **not run on a console yet**
-(`console-todo/fog.md` lists it: 28 checks there). Files: `examples/vu1test/src/lib.rs`.
+Passed on a console on 27 December 2026: 28 of 28 checks. The output of all four programs
+equals the references bit for bit. A triangle takes 70 and 82 cycles in the two without fog;
+the two with fog have been timed on a model only (73 and 85). Files:
+`examples/vu1test/src/lib.rs`.
 
 ## The `shades` example
 

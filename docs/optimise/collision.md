@@ -7,19 +7,17 @@ when the level leaves Blender, so that the console only reads. How to *use* the 
 collision is in [Collision](../collision.md); this page is about what makes
 it cheap or dear.
 
-**Status:** of the 13 techniques here, 1 is built and run on a console (the level's
-grid), 4 are built but not run on a console yet, 2 are partly built and 6 are not built.
-The sweeps of a ball and a capsule, which the character and the camera need next, are
-built (0.12.0 work, not run on a console).
+**Status:** of the 13 techniques here, 6 are built and run on a console, 2 are partly built
+and 5 are not built.
 
-**Where the numbers come from.** The comparison of collision structures was **counted
-in the R5900 interpreter, not on a console**: instructions and cache misses of code
-built for the console, turned into time by a model that has come out up to 2.3 times
-too low (see [Counting without a console](cpu-and-memory.md#counting-without-a-console-the-r5900-interpreter)).
-Read those times as estimates and their ratios as likely, not certain. The colliders'
-times were measured on a PC; the console times for them are expected, not measured.
-"Used in" names only what a source was read for; the sources are
-[at the end of the page](#sources).
+**Where the numbers come from.** The comparison of collision structures was **counted in the
+R5900 interpreter, not on a console**: instructions and cache misses of code built for the
+console, turned into time by a model that has come out up to 2.3 times too low (see [Counting
+without a console](cpu-and-memory.md#counting-without-a-console-the-r5900-interpreter)). Read
+those times as estimates and their ratios as likely, not certain. The colliders were measured
+on a PC and, for one scene, on a console
+([Colliders](../collision/costs.md#what-the-colliders-cost)). "Used in" names only what a
+source was read for; the sources are [at the end of the page](#sources).
 
 ## Why a structure is needed
 
@@ -210,7 +208,7 @@ between them.
 | Runs on | the converter, then main CPU |
 | Our status | **not built** |
 | Evidence | searched `internal edge`, `edge flag`, `seam`: only the slack a ray has at a seam so it cannot slip between two triangles; `push_out` pushes sideways only and treats floors apart ([`scene.rs`](../../crates/bevy_ps2/src/scene.rs)) |
-| Reach for it | "the character catches on triangle edges": look at the contact normals with debug drawing. [`DebugDraw`](../debugging.md#2-draw-things) exists (not run on a console); contacts are not exposed |
+| Reach for it | "the character catches on triangle edges": look at the contact normals with debug drawing. [`DebugDraw`](../debugging.md#2-draw-things) exists; contacts are not exposed |
 
 **Why it happens.** A flat floor is many triangles. When a ball passes right over the
 edge two of them share, the test can find the ball touching the triangle's *edge*. A
@@ -250,7 +248,7 @@ Slide a shape from one point to another and find where it first touches.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | `Collision::sweep_ball`, `sweep_capsule`, `closest_point`, `overlap_ball`, `overlap_capsule` ([`sweep.rs`](../../crates/bevy_ps2/src/sweep.rs)); `examples/sweeps`; [Collision](../collision.md); changelog, Unreleased |
 | Reach for it | the camera and the character; a ray says a gap is passable when the body is too wide for it |
 
@@ -278,8 +276,8 @@ step: step up, move and slide, step down.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
-| Evidence | [`Character`](../characters.md#the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../characters.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
+| Our status | **built, run on a console** |
+| Evidence | [`Character`](../characters.md#the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, passed on a console in `hopper` and `scene`. Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../characters.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, passed on a console, not timed there; PC about 0.5 µs a walk against the ball's 0.1 |
 | Reach for it | a character that slides, tips over or creeps down slopes as a physics body; target 0.5 ms a frame (no counter for the controller: it is inside `update_micros`) |
 
 **How it works**, in the three stages of Bullet's controller:
@@ -320,7 +318,7 @@ Keep a third-person camera out of walls: come in at once, ease back out.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | `FollowCamera` with `walls` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs), `keep_out` with `Collision::segment`); [Cameras: keeping it out of walls](../camera.md#the-right-stick-and-keeping-out-of-walls); `console-todo/camera.md` |
 | Reach for it | the camera goes into a wall or looks from behind one |
 
@@ -402,7 +400,7 @@ ends.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | `overlaps` in [`collide.rs`](../../crates/bevy_ps2/src/collide.rs): sorted on the low x, swept, 256 pairs; [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits) |
 | Reach for it | `Overlaps::dropped()` and `pairs().len()`; no time counter for the pass (inside `late_micros`) |
 
@@ -448,7 +446,7 @@ and leaving and stops nothing.
 | | |
 |---|---|
 | Runs on | main CPU; set in Blender (`Trigger`, `Layers`, `Mask` properties) |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | `Collider.layers`, `mask`, `trigger` ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)), tested before any geometry; started and ended by comparing sorted lists; [Collision: colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers), [triggers from Blender](../collision/colliders-and-triggers.md#trigger-zones) |
 | Reach for it | many things of one kind that need not notice each other: twenty coins are 190 pairs |
 
@@ -478,7 +476,7 @@ of.
 | | |
 |---|---|
 | Runs on | main CPU; the converter for the surface type |
-| Our status | **partly built**: the colliders, not the surface type (0.12.0 work, not run on a console) |
+| Our status | **partly built**: the colliders, not the surface type (`examples/targets`, passed on a console) |
 | Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../aim.md#hit-queries-shots-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
 | Reach for it | the surface type: a game that needs to know if it hit stone, grass or something climbable; `HitStats` counts the collider questions and the shapes they test |
 

@@ -425,8 +425,8 @@ says ..." fail. Put it back with `git checkout examples/lod-props`.
   `lods_from_names` leaves such an object as it is.
 - **Boned meshes** get their top version cut down with their weights kept. Their
   coarser versions are written too, but the engine's `Lod` is not for boned meshes yet.
-- **Not run on a console.** The converter runs on the development machine, so nothing
-  about it needs a console; the examples' drawing has not been run on one.
+- The converter runs on the development machine, so nothing about it needs a console. What
+  it makes has been drawn on one in `auto-lod` (27 December 2026, 9 checks).
 
 ## The converter's settings as Blender properties
 
@@ -476,8 +476,9 @@ The loader (`parse` in `crates/bevy_ps2/src/scene.rs`) never sees a setting. It 
 the objects that came out, and `Scenes::apply_lods` makes the `Lod`s from their names
 when the game runs.
 
-**Console status** for all of them: the converter runs on the development machine; the
-examples' drawing is built for the console, not run on one yet.
+**Console status** for all of them: the converter runs on the development machine; `auto-lod`,
+which sets them in `lod.toml`, passed on a console; `lod-props`, which sets them as
+properties, has not run there.
 
 The object and file used in every "Example" below is one of the four urns of
 `examples/lod-props/make-assets.py` (the `URNS` table quoted under

@@ -8,10 +8,9 @@ times, and the picture effects a game of its time made with it. Read it when the
 see-through surfaces and particles are turned off, when video memory runs out, or when
 you want an effect and need to know what it costs.
 
-**Status:** of the eighteen techniques here, two are in the engine and run on a console
-(the 16-bit depth rule, the blob shadow), one is built and only run on a PC and the web
-(blend modes), eight are partly built and seven are not built. The
-[status table](status.md) has them all.
+**Status:** of the eighteen techniques here, four are in the engine and run on a console (the
+16-bit depth rule, the blob shadow, blend modes, fog), seven are partly built and seven are
+not built. The [status table](status.md) has them all.
 
 **Where the numbers come from.** *(console)*: measured on a PlayStation 2, from the
 [changelog](../../CHANGELOG.md) or [Performance](../performance.md). *(calculation)*:
@@ -64,7 +63,7 @@ itself.
 - **Our status:** **partly built.** 8-bit (256 colours) is the default and has run on
   consoles since early versions; a `.full.png` name keeps full colour
   ([Performance](../performance.md#2d)). 4-bit (16 colours) is not built (searched
-  `PSMT4`: none; [Roadmap](../ROADMAP.md#ongoing)). Counters:
+  `PSMT4`: none; [Roadmap](../ROADMAP.md#the-picture)). Counters:
   `Display::free_texture_kb()` and the [build report](../performance.md#the-build-report).
 - **Used in:** Sony's 2003 talk advises it: "Use palletised textures when possible …
   Good quantitiser is essential" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf),
@@ -94,8 +93,8 @@ pixels are filled.
 - **For:** video memory full; filling as the limit.
 - **Our status:** **not built.** A 512-wide buffer was "looked at with the display
   options and left out, because it is not a contained change"; what it would take is
-  written down ([Roadmap](../ROADMAP.md#010x--a-better-picture-for-free)). Half-height
-  buffers are on the ongoing list ([Roadmap](../ROADMAP.md#ongoing)). Counters:
+  written down ([Roadmap](../ROADMAP.md#the-picture)). Half-height
+  buffers are on the ongoing list ([Roadmap](../ROADMAP.md#the-picture)). Counters:
   `Display::free_texture_kb()`, the build report.
 - **Used in:** not common, by Sony's own count: of the games Sony's engineers looked at
   over two years, "95% were using full height buffers"
@@ -123,7 +122,7 @@ four nearest texture pixels for near ones.
 - **Our status:** **partly built.** For bilinear filtering, the measuring program
   (`examples/bilin`, 51 probes), a fitting script and a candidate in the software model
   that nothing can turn on are written; nothing is measured yet
-  ([Roadmap](../ROADMAP.md#010x--a-better-picture-for-free), point 5). Mipmaps are not
+  ([Roadmap](../ROADMAP.md#the-picture)). Mipmaps are not
   built (`crates/ps2-softgs/src/lib.rs:17`, "Not yet: … mipmaps"). No counter for
   shimmering.
 - **Used in:** no sourced example.
@@ -210,12 +209,13 @@ Choose how a pixel joins the colour behind it: over it, added to it, or taken fr
 
 - **Runs on:** the graphics chip.
 - **For:** light, fire and glows that look wrong as ordinary see-through surfaces.
-- **Our status:** **built, not run on a console.** `Blend::Add`, `Blend::Subtract`
-  (`crates/bevy_ps2/src/render.rs`); the arithmetic is from the chip's documentation,
-  and `examples/blends` is the console measurement still to do. Changing the mode
-  between meshes waits for VU1 to finish its queue
-  ([Roadmap](../ROADMAP.md#010x--a-better-picture-for-free), point 1). The wait is inside
-  `vu1_wait_micros`. Guide: [Blend modes: glow and shade](../effects/blend-modes.md#blend-modes-glow-and-shade).
+- **Our status:** **built, run on a console.** `Blend::Add`, `Blend::Subtract`
+  (`crates/bevy_ps2/src/render.rs`); the arithmetic is from the chip's documentation;
+  `examples/mixes` drew the same picture on a console, and `examples/blends` is the
+  measurement of every value still to do. Changing the mode between meshes waits for VU1 to
+  finish its queue ([Roadmap](../ROADMAP.md#the-vector-unit)). The wait is inside
+  `vu1_wait_micros`. Guide: [Blend modes: glow and
+  shade](../effects/blend-modes.md#blend-modes-glow-and-shade).
 - **Used in:** no sourced example.
 
 **How it works.**
@@ -240,12 +240,12 @@ full.
 - **Runs on:** VU1 (a fog value per corner) and the graphics chip (the mix per pixel, a
   fixed step: free).
 - **For:** far distance that is both dear and ugly (things popping up at the horizon).
-- **Our status:** **built, run on a console** (`examples/city`; its picture not compared). `Fog`, `NoFog`
-  (`crates/bevy_ps2/src/render3d.rs`) work on a PC and the web. On a console the
-  first frame with fog loads the two fog programs (`Vu1::load_fog_programs`,
-  `crates/ps2-gs/src/vu1.rs`) and fogged meshes go to the vector unit; the programs
-  are checked on a model of the vector unit, not on a console (`console-todo/fog.md`).
-  The chip's fog arithmetic is not measured. Guide: [Fog by distance](../effects/fog.md#fog-by-distance),
+- **Our status:** **built, run on a console** (`fog`, `mist`, `city`; the picture is not a
+  PC's to the last step of colour). `Fog`, `NoFog` (`crates/bevy_ps2/src/render3d.rs`) work on
+  a PC and the web. On a console the first frame with fog loads the two fog programs
+  (`Vu1::load_fog_programs`, `crates/ps2-gs/src/vu1.rs`) and fogged meshes go to the vector
+  unit; the programs are checked on a console too (`examples/vu1test`). The chip's fog
+  arithmetic is not measured. Guide: [Fog by distance](../effects/fog.md#fog-by-distance),
   example `examples/fog`.
 - **Used in:** the first Silent Hill (on the first PlayStation): "Konami used the
   draw-distance deficiency to chilling effect by enveloping the environment in
@@ -286,11 +286,11 @@ ground.
 - **Runs on:** main CPU (the ground query, a few triangles) and the graphics chip.
 - **For:** a character that seems to float without a shadow, where a real shadow is too
   dear.
-- **Our status:** **built, run on a console** (the flat shadow: `dusk`, two shadows,
-  4.5 ms a frame *(console)*); the fitted shadow, which bends over an edge, is **built,
-  not run on a console** (`BlobShadow::fitted()`, 9 to 25 floor look-ups).
-  `crates/bevy_ps2/src/render3d.rs`. Guide:
-  [Light, shadows and sky](../lighting/shadows-and-sky.md#blob-shadows).
+- **Our status:** **built, run on a console** (the flat shadow: `dusk`, two shadows, 4.4 ms a
+  frame *(console)*), and so is the fitted shadow, which bends over an edge
+  (`BlobShadow::fitted()`, 9 to 25 floor look-ups, `lantern`).
+  `crates/bevy_ps2/src/render3d.rs`. Guide: [Light, shadows and
+  sky](../lighting/shadows-and-sky.md#blob-shadows).
 - **Used in:** no sourced example.
 
 **How it works.** Ask the level for the ground under the character. At the hit point,
@@ -362,7 +362,7 @@ A dome or backdrop with a ready-made, seamless cloud texture that slides slowly.
 - **For:** a sky that lives, on hardware that cannot draw real clouds.
 - **Our status:** **partly built.** `Sky` (`crates/bevy_ps2/src/render3d.rs`), three
   colours that follow the horizon, runs on a console (`dusk`); `SkyPicture`
-  (`crates/bevy_ps2/src/render3d/sky_picture.rs`) is built, not run on a console. A dome
+  (`crates/bevy_ps2/src/render3d/sky_picture.rs`) runs there too (`lantern`). A dome
   with scrolling clouds and cloud textures made from noise are not built. Guide:
   [Light, shadows and sky](../lighting/shadows-and-sky.md#a-sky).
 - **Used in:** Jak and Daxter and Ratchet & Clank each have a sky renderer of their own
@@ -512,11 +512,11 @@ Sprites that share a texture are sent as one run, with the texture set once.
 - **Runs on:** the graphics chip.
 - **For:** `draw_2d_micros` high.
 - **Our status:** **partly built.** Tile maps and picture-font text are sent as runs of
-  sprites (`crates/bevy_ps2/src/tilemap.rs`, `crates/bevy_ps2/src/render.rs`);
-  every ordinary `Sprite` starts a run of its own, so its texture is set again for each
-  sprite (`crates/bevy_ps2/src/render.rs`). 502 quads with three systems, input and
-  drawing take 2.8 ms *(console)*; the newer 2D work is not run on a console. Counters:
-  `draw_2d_micros`, `sprites`, `texts`, `tiles`. Guide: [2D games](../2d.md).
+  sprites (`crates/bevy_ps2/src/tilemap.rs`, `crates/bevy_ps2/src/render.rs`); every ordinary
+  `Sprite` starts a run of its own, so its texture is set again for each sprite
+  (`crates/bevy_ps2/src/render.rs`). 502 quads with three systems, input and drawing take 2.8
+  ms *(console)*. Counters: `draw_2d_micros`, `sprites`, `texts`, `tiles`. Guide: [2D
+  games](../2d.md).
 - **Used in:** no sourced example.
 
 **How it works.** A sprite is one rectangle for the chip, and cheap. What costs is
@@ -538,7 +538,7 @@ Two or more players, each with a rectangle of the screen and a camera of their o
   view).
 - **For:** games for two players on one console.
 - **Our status:** **not built**; the recipe is written
-  ([Roadmap](../ROADMAP.md#010x--game-basics), "Split screen";
+  ([Roadmap](../ROADMAP.md#split-screen), "Split screen";
   [Cameras](../camera.md#split-screen-not-yet)).
 - **Used in:** no sourced example.
 

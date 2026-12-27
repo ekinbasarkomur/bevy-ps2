@@ -6,10 +6,10 @@ goes, and how to make the CPU's own code and data cheaper. Collision, physics an
 animation also run on this CPU; they have pages of their own:
 [collision](collision.md), [physics](physics.md), [animation](animation.md).
 
-**Status:** of the 19 techniques here, 5 are built and run on a console, 4 are built
-but not run on a console yet, 7 are partly built and 3 are not built. The tools to
-measure are there (frame counters, timing one function, the frame log); what is
-missing most is a counter for the worst frame while a game plays, and the scratchpad.
+**Status:** of the 19 techniques here, 9 are built and run on a console, 7 are partly built
+and 3 are not built. The tools to measure are there (frame counters, timing one function, the
+frame log); what is missing most is a counter for the worst frame while a game plays, and the
+scratchpad.
 
 **Where the numbers come from.** Each number on this page says what it is:
 
@@ -132,8 +132,8 @@ ball cannot be tuned without seeing them. Four tools draw them on the TV.
 | | |
 |---|---|
 | Runs on | main CPU, and the graphics chip to draw |
-| Our status | **built, not run on a console** |
-| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug); changelog 0.11.0 ("Not run on a console yet") |
+| Our status | **built, run on a console** |
+| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug); `examples/debugs` passed on a console, where the overlay cost 0.6 ms a frame |
 | Reach for it | tuning anything spatial; catching a bug that lasts one frame |
 
 - **The overlay** draws the frame counters as bars, with a line for the frame's budget
@@ -226,10 +226,11 @@ about 170 ns an entity in a simple system; 4 µs to spawn an entity; 900 lit tri
 The physics trial's step times are measured on a console too, in
 [its own page](../physics-trial.md#on-the-console-measured).
 
-**Missing prices:** one ray, one ball sweep, one skinned vertex, one particle, one
-see-through layer that covers the screen. Each is measured the first time it is needed
-and added to the table. `examples/stress` shows the counters for grids of 16 to 256
-meshes, a ready tool to price your own scene (it has not been run on a console yet).
+**Missing prices:** one ray, one ball sweep, one skinned vertex, one particle, one see-through
+layer that covers the screen. Each is measured the first time it is needed and added to the
+table. `examples/stress` shows the counters for grids of 16 to 256 meshes, a ready tool to
+price your own scene ([its times on a
+console](../measuring/time-and-memory.md#the-stress-example)).
 
 **Where the idea comes from:** SimonDev's optimisation video speaks of the "speed of
 light" ("if everything was perfect, how fast could this really go?") and of knowing
@@ -271,7 +272,7 @@ Record the controller frame by frame, then play the same recording back, so that
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | [`record.rs`](../../crates/bevy_ps2/src/record.rs) (`Recording`, `Controllers::record`, `Controllers::play`); `examples/players`; [Testing: scripted and recorded input](../testing.md#scripted-and-recorded-input); changelog 0.11.0 |
 | Reach for it | a before-and-after that is not fair because the player played differently |
 
@@ -419,7 +420,7 @@ while the game plays.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** (the rule, and the engine's fixed-size parts) |
+| Our status | **built, run on a console** (the rule, and the engine's fixed-size parts) |
 | Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw`, particle emitters ([Particles](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
 | Reach for it | "now and then a long frame" (the worst frame); a heap that fills over a long session: `ps2_rt::heap::used()` and `peak()` ([`heap.rs`](../../crates/ps2-rt/src/heap.rs)), shown by the overlay |
 
@@ -523,7 +524,7 @@ the time that passed.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** (as a choice; it is not the default) |
+| Our status | **built, run on a console** (as a choice; it is not the default) |
 | Evidence | `Clock::Frame` in [`options.rs`](../../crates/bevy_ps2/src/options.rs) (one TV frame per update); changelog 0.11.0; [Time: fixed steps](../time.md#fixed-steps) for Bevy's own `FixedUpdate` |
 | Reach for it | "a fast body passes through a wall" (how far it moves in one step; no counter); physics that behaves differently at another frame rate |
 
@@ -592,7 +593,7 @@ so.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built** |
-| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Particles](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
+| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Particles](../particles.md#what-particles-cost)). A physics budget does not exist (there is no engine physics) |
 | Reach for it | a scene that grows slower without anyone noticing why |
 
 **How it works.** When full, the system does not take the new one, and adds one to a

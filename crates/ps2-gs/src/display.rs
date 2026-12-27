@@ -365,7 +365,7 @@ impl Screen {
     /// own colour is left, from 255 (all of it) to 0 (only the fog's colour, set with
     /// [`Screen::fog_color`]). The chip steps the value across the triangle.
     ///
-    /// Written from the open documentation of the chip; not run on a console yet.
+    /// Written from the open documentation of the chip; no picture of it has been measured.
     pub fn triangle_3d_fogged(
         &self,
         p: &mut Packet,

@@ -11,7 +11,7 @@ picture is enough, as long as it turns with the camera so that you never see it 
 the side. That is a **billboard**. A [`Billboard`](../reference.md#billboard) is a
 picture with a place in the 3D world: its size is in metres, it shrinks with distance,
 and what stands in front of it hides it. It is worked out to cost far less than even
-the smallest mesh (not measured on a console yet).
+the smallest mesh (not timed by itself on a console).
 
 ![A green field seen from above: three magenta cards standing in a row, a cyan square, a pale see-through square, a blue square, a dark box, and a field of small crates behind](../images/examples/extras.png)
 *The `extras` example. The magenta cards are three upright billboards, the cyan square
@@ -262,8 +262,7 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. It passes its checks on
-a PC and in a browser.
+Console status: **passed on a console**, in `extras` (27 December 2026).
 
 - One sprite of the graphics chip each: five register writes and no vector-unit work
   (worked out, not measured).
@@ -453,8 +452,10 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. None of the three ways
-(entities, `Instances`, one mesh) has been measured on a console.
+Console status: **passed on a console**, in `extras` (27 December 2026). Measured there: **500
+crates in view do not fit a frame of 20 ms.** They took 21.8 ms as entities, 21.8 as one
+`Instances` and 18.8 as one repeated mesh (of that, handing them to the vector unit: 9.0, 9.0
+and 1.5 ms).
 
 - `Instances` saves the entities; it does not save the hand-off to the vector unit.
   `Mesh::repeated` saves both and costs memory: 144 bytes a triangle for every copy.
@@ -599,8 +600,7 @@ sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. `walker` checks it on a
-PC and on the web.
+Console status: **passed on a console**, in `walker` (27 December 2026). 
 
 - Once a frame, in a game that has used it: the hidden entities and everything under
   them are listed, and the frame's list of meshes is gone through once to leave them
@@ -940,9 +940,9 @@ What they prove:
 - **"the scene is in the picture"**: more than 1440 triangles were drawn in the last
   frame, and no level of detail was reduced to save time.
 
-The program also prints a checksum of its last picture, `0x45d6fbfa` unchanged. It is
-the software model's: nothing compares it, because the example has not run on a
-console.
+The program also prints a checksum of its last picture, `0x45d6fbfa` unchanged. It is the
+software model's: a console's is another one (0x83e7f05f), as textured meshes are not exact in
+every pixel, so nothing compares it.
 
 ### Ideas to change
 
@@ -1015,8 +1015,8 @@ More are under [Try changing](#try-changing) (billboards) and
 
 ### Console status
 
-Not run on a console yet. It passes its checks on a PC and in a browser, and it
-compiles for the console.
+Passed on a console on 27 December 2026: 19 of 19 checks. The scene took 6.2 ms of work a
+frame, without the 500 crates.
 
 ### Files
 

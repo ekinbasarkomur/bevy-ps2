@@ -6,10 +6,9 @@ waterfall. The mesh stays as it is; a number is added to its
 each corner of the mesh lies in the picture) when it is drawn. The game can also place
 the texture itself, for a dial or a display that scrolls in steps.
 
-> **Not run on a console yet.** It passes its checks on a PC and on the web and
-> links for the console, where such a mesh goes to the vector unit in a game with fog
-> and is drawn by the main CPU in one without (see
-> [What a moving texture costs](#what-a-moving-texture-costs)).
+> **Passed on a console** on 27 December 2026 in a game with fog (`mist`), where such a mesh
+> goes to the vector unit. In a game without fog the main CPU draws it, which has not run
+> there (see [What a moving texture costs](#what-a-moving-texture-costs)).
 
 ## A mesh with a repeating texture
 
@@ -271,13 +270,12 @@ this sentence):
 
 ## What a moving texture costs
 
-Console status: **built for the console, not run on one yet**. It passes its checks on
-a PC and on the web.
+Console status: **passed on a console**, in `mist` (27 December 2026).
 
 | | | State |
 |---|---|---|
 | PC and web | nothing you would notice | works today |
-| Console, in a game with fog | the offset rides on instructions that are there anyway; the program is the one fog uses, 73 cycles a triangle instead of 70 (85 instead of 82 with coloured lights), on a model of the vector unit | built; not run |
+| Console, in a game with fog | the offset rides on instructions that are there anyway; the program is the one fog uses, 73 cycles a triangle instead of 70 (85 instead of 82 with coloured lights), on a model of the vector unit | passed, in `mist` |
 | Console, in a game without fog | **the main CPU draws the mesh** instead of the vector unit: the programs are loaded by the fog only (the scene loader names `UvScroll`, so loading them for moving textures would put them into every game with scenes). Fine for a pond, dear for a whole level | built; not run |
 
 A game without a `UvScroll` pays nothing: the one job that moves the offsets is never

@@ -447,11 +447,18 @@ measuring program must prove about itself:
 
 ### Console status
 
-The README's table of examples marks its five checks as passed on a real PlayStation 2.
-No times from a console are written down anywhere: the Performance page lists `stress`
-among the examples "not measured on a console yet", and the program's own first comment
-says the same. Files: `examples/stress/src/lib.rs`. See also
-[Measure first](../performance.md#measure-first).
+Passed on a console on 27 December 2026: 5 of 5 checks. What it printed there, in milliseconds
+a frame:
+
+| Scene | Triangles | Work | Of it: systems | 3D |
+|---|---|---|---|---|
+| 16 meshes | 192 | 2.45 | 1.44 | 0.49 |
+| 64 meshes | 768 | 5.17 | 2.61 | 1.75 |
+| 36 meshes | 2,880 | 4.91 | 1.93 | 2.17 |
+| 36 meshes, 12 of them out of view | 1,920 | 4.31 | 1.94 | 1.56 |
+
+ Files: `examples/stress/src/lib.rs`. See also [Measure
+ first](../performance.md#measure-first).
 
 ## The `bigvram` example
 
@@ -674,6 +681,7 @@ free" instead. What they prove:
 
 ### Console status
 
-Not run on a console yet. There it is always the 4 MB case, whatever the `Cargo.toml`
-says. Files: `examples/bigvram/src/lib.rs`, `examples/bigvram/Cargo.toml`. See also
-[More video memory than a PS2 has](../PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments).
+Passed on a console on 27 December 2026: 9 of 9 checks. There it is always the 4 MB case,
+whatever the `Cargo.toml` says. Files: `examples/bigvram/src/lib.rs`,
+`examples/bigvram/Cargo.toml`. See also [More video memory than a PS2
+has](../PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments).

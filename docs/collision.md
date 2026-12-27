@@ -21,10 +21,9 @@ There are two kinds of thing to ask about, and they do not know of each other:
 - **colliders**: a ball or a box on an entity that moves. Once a frame the engine
   lists every pair of them that overlaps.
 
-**Console status.** Loading a level's collision, `ground` and `push_out` have run on a
-real PlayStation 2, and so have [ragdolls](collision/ragdolls.md) and
-[ropes](rope.md). Everything else in this chapter passes its checks on a PC and in a
-browser and is built for the console, not run on one yet; times marked "expected" are
+**Console status.** The examples of this chapter have **passed on a console** (`bumps`,
+`sweeps`, `ragdoll` and `rope`, 27 December 2026), as on a PC and in a browser. The time of
+the colliders, of a ragdoll and of a rope has been measured there; times marked "expected" are
 worked out from PC measurements, not measured.
 
 ## In this chapter
@@ -301,10 +300,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: loading a `COL_` collection, `ground` and `push_out` have **run on a
-real PlayStation 2** (`scene` and `hopper` passed there, before their player moved to
-the engine's `Character`); `from_triangles` and the rest are built for the console, not
-run on one yet.
+Console status: loading a `COL_` collection, `ground` and `push_out` have **run on a real
+PlayStation 2** (`scene`, `hopper` and `bumps`), and so has a level made with `from_triangles`
+(`sweeps`, `walker`).
 
 - Nothing until asked. `ground` looks at the triangles of the one square the point is
   over; `push_out` at the squares the ball reaches.
@@ -577,7 +575,7 @@ the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**.
+Console status: **passed on a console**, in `aim`, `bumps` and `debugs` (27 December 2026).
 
 A ray looks at the triangles in the lookup squares it crosses and stops at the first
 hit, so a short line costs little however large the level is.

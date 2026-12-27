@@ -162,7 +162,8 @@ sentence):
 ### What it costs
 
 - Console status: reading and writing `host:` files has **run on a real PlayStation 2**
-  (`examples/files`). `fs::list` and `fs::remove` have not been run on a console yet.
+  (`examples/files`). `fs::list` and `fs::remove` have run there on a memory card, through
+  [saves](../saves.md) (`examples/slots`), not on `host:`.
 - A game started from a disc or a USB stick has no `host:`.
 - Each call waits for the device: the game stands still meanwhile. `fs::read` asks for
   the file's size first and takes memory for it once, so a file needs as much free

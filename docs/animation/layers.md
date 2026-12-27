@@ -236,7 +236,7 @@ files; the words looked for are the ones in this sentence):
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. The time is inside
+- Console status: **passed on a console**, in `layers` (27 December 2026). The time is inside
   `late_micros` of the [frame counters](../debugging/counters-and-example.md#frame-counters).
 - Each layer at a weight above 0 samples one more animation a frame, and its mask costs
   a bit test a bone. A layer at weight 0 costs almost nothing.
@@ -491,7 +491,7 @@ Others:
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 10 of 10 checks.
 
 ### Files
 

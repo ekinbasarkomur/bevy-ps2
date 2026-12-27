@@ -13,13 +13,11 @@ does the rest, every frame, without your game spawning or removing anything.
 *The `embers` example at its 40th frame: a fountain (bottom left), a fire (middle), a
 burst (bottom right), and still particles that its checks read back from the screen.*
 
-> **Not run on a console yet.** Everything in this chapter passes on a PC and in a
-> browser (`examples/embers`, 34 checks) and compiles for the console. Its times on a
-> console are not known: the [cost table](#what-particles-cost) has an empty column for
-> them. Particles are added to the picture by default, so what is said about
-> `Blend::Add` [in the effects chapter](effects/blend-modes.md#what-is-not-confirmed) holds for them
-> too. (`examples/sparks`, which makes its particles by hand, has passed on a real
-> PlayStation 2.)
+> **Passed on a console** on 27 December 2026 (`examples/embers`, 33 checks, the same picture
+> as on a PC); the [cost table](#what-particles-cost) has its times. Particles are added to
+> the picture by default, so what is said about `Blend::Add` [in the effects
+> chapter](effects/blend-modes.md#what-is-not-confirmed) holds for them too.
+> (`examples/sparks`, which makes its particles by hand, has passed on a real PlayStation 2.)
 
 ## In this chapter
 
@@ -580,8 +578,7 @@ particles by hand, from one entity a spark, for comparison.
 
 ### What particles cost
 
-Console status: **built for the console, not run on one yet**. Its times on a console
-are not known.
+Console status: **passed on a console**, in `embers` (27 December 2026).
 
 An emitter costs twice: its *step* (moving the particles on, starting new ones and
 listing them for the renderer; 32 bytes a particle are read and written) and its
@@ -617,19 +614,20 @@ Times for one emitter holding that many particles, small ones, from `embers`:
 
 | Particles | Step, PC figure | Drawing, PC figure | Step, console | Drawing, console |
 |---|---|---|---|---|
-| 200, 2D | under 1 µs | 1 µs | | |
-| 500, 2D | 1 µs | 3 µs | | |
-| 1000, 2D | 3 µs | 7 µs | | |
-| 200, 3D | under 1 µs | 1 µs | | |
-| 500, 3D | 1 µs | 5 µs | | |
-| 1000, 3D | 3 µs | 10 µs | | |
+| 200, 2D | under 1 µs | 1 µs | 361 µs | 322 µs |
+| 500, 2D | 1 µs | 3 µs | 895 µs | 796 µs |
+| 1000, 2D | 3 µs | 7 µs | 1,767 µs | 1,586 µs |
+| 200, 3D | under 1 µs | 1 µs | 360 µs | 712 µs |
+| 500, 3D | 1 µs | 5 µs | 895 µs | 1,760 µs |
+| 1000, 3D | 3 µs | 10 µs | 1,766 µs | 3,508 µs |
 
-The PC figures are whole microseconds on a desktop processor (release build; three
-times as much was seen while the machine was busy) and say only that the work grows
-with the number of particles; a console is far slower, and its column is
-empty until `embers` has run on one (`console-todo/particles.md`). Before the first 3D
-emitter of a frame is drawn the engine waits for the vector unit to finish the solid
-meshes, as it does for any see-through thing that the CPU draws.
+The PC figures are whole microseconds on a desktop processor (release build; three times as
+much was seen while the machine was busy) and say only that the work grows with the number of
+particles; a console is some five hundred times slower, and its columns are what `embers`
+measured there on 27 December 2026: about 1.8 µs a particle for the step, 1.6 for drawing it
+in 2D and 3.5 in 3D. So 500 particles in 3D take 2.7 ms of a frame's 20, and 1000 take 5.3.
+Before the first 3D emitter of a frame is drawn the engine waits for the vector unit to finish
+the solid meshes, as it does for any see-through thing that the CPU draws.
 
 A game that has no `Emitter` has none of this code in its program and does none of
 this work: the emitters' job and their drawing are put in place by the first emitter

@@ -255,7 +255,7 @@ either is NaN"). LLVM emits those, and on the console they crash.
 
 **What was done.** Since the PS2 has no NaN, "unordered" can never be true, and each
 unordered compare means exactly the same as its ordered twin. The fix-up script rewrites
-each one in place. The [roadmap](../ROADMAP.md#ongoing) has dropping the script as a
+each one in place. The [roadmap](../ROADMAP.md#tools-and-finish) has dropping the script as a
 goal, once Rust ships an LLVM with the R5900's float-compare fixes.
 
 ### Instructions that must not be there

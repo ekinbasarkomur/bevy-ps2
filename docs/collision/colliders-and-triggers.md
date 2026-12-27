@@ -205,11 +205,10 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. Expected there, not
-measured: 200 colliders spread over a level cost 0.2 to 0.5 ms a frame. The
-measurements behind that, and the fixed size of the list, are in
-[Colliders](costs.md#what-the-colliders-cost). A game with no `Collider` does not carry the
-pass at all.
+Console status: **passed on a console**, in `bumps` and others (27 December 2026). Measured
+there: 200 more colliders spread over a level cost **1.28 ms** a frame. The measurements, and
+the fixed size of the list, are in [Colliders](costs.md#what-the-colliders-cost). A game with
+no `Collider` does not carry the pass at all.
 
 ## Trigger zones
 
@@ -360,10 +359,10 @@ asset files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. A trigger is one more
-collider in the once-a-frame pass, and nothing else. The route from Blender has been
-tested with a scene file written by hand as Blender's exporter writes it (`bumps`),
-not yet with one exported from Blender.
+Console status: **passed on a console**, in `bumps` and `doors` (27 December 2026). A trigger
+is one more collider in the once-a-frame pass, and nothing else. The route from Blender has
+been tested with a scene file written by hand as Blender's exporter writes it (`bumps`), not
+yet with one exported from Blender.
 
 ## The `Trigger` property
 
@@ -504,7 +503,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `bumps` and `doors` (27 December 2026).
 - The box does not turn: a rotated object gives the upright box around the turned one.
 - Two triggers never make a pair, and in a message about a trigger the trigger is
   always `a`.
@@ -708,7 +707,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `bumps` (27 December 2026).
 - Sixteen kinds at most.
 - In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about text, a negative number,
   a fraction and a number over 65535: `'Layers' should be a whole number of bits, and is -4`.
@@ -809,7 +808,7 @@ sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `bumps` (27 December 2026).
 - The build warns about the same values as for [`Layers`](#the-layers-property).
 
 ## The `bumps` example
@@ -1097,7 +1096,7 @@ The tables above have more: [the level's collision](../collision.md#try-changing
 
 ### Console status
 
-Built for the console, not run on one yet.
+Passed on a console on 27 December 2026: 19 of 19 checks.
 
 ### Files
 

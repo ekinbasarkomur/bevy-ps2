@@ -273,10 +273,10 @@ asset files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** for `SpawnPoint`, `Rotate`,
-  `PropSpawn`, `ColliderMarker` and a game's own properties (`scene`, `hopper`,
-  `rally`). `Trigger`, `Blend`, `ScrollU`, `ScrollV` and `NoFog` are built for the
-  console, not run on one yet.
+- Console status: **run on a real PlayStation 2** for `SpawnPoint`, `Rotate`, `PropSpawn`,
+  `ColliderMarker` and a game's own properties (`scene`, `hopper`, `rally`), and for `Trigger`
+  (`bumps`, `doors`). `Blend`, `ScrollU`, `ScrollV` and `NoFog` are built for the console, not
+  run on one yet: only `surfaces` sets them.
 - Memory: each object's names and values, once in the loaded scene and once more in the
   `Properties` of every entity spawned from it.
 - Time: reading a property is a walk along the object's short list, comparing names.
@@ -450,7 +450,7 @@ asset files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `workflow` and `bumps` (27 December 2026).
 - Each object pays a look along the list of rules when it is spawned, nothing per frame.
 - There is no derive: `FromProperty` is written by hand, a few lines per component.
 
@@ -698,7 +698,7 @@ theirs from `scenes.objects`, without the word `Properties` in their code.
 ### Limits and messages
 
 - Console status: reading `Properties` runs on a real PlayStation 2 (`examples/rally`);
-  properties as components are built for the console, not run on one yet.
+  properties as components passed there on 27 December 2026 (`workflow`, `bumps`).
 - `note: object 'X': property 'Y' is neither a number nor text, left out`: lists and
   nested tables are not carried over. An object keeps at most 255 properties.
 

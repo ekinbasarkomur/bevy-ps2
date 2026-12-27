@@ -203,9 +203,8 @@ read are "a star" and "two systems without an order".
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
-  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
-  the 4096 KiB a program may have).
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026): 35 checks. Its
+  program takes 2360 KiB of the 4096 KiB a program may have.
 - A system that runs and finds nothing costs the call and an empty loop. A run
   condition is a small system of its own, worked out every frame.
 - The console has one core: systems run one after the other, and no time is spent

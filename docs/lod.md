@@ -451,7 +451,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `lod` and `auto-lod` (27 December 2026).
 - The choosing is a job that is enlisted when the first `Lod` appears: a game without a
   `Lod` pays nothing. With one, each `Lod` costs one distance and a comparison a frame;
   a mesh is written into the `Mesh3d` only when it changes.
@@ -676,7 +676,7 @@ in this sentence):
 
 #### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `auto-lod` (27 December 2026).
 - Nothing happens without `lods_from_names`.
 - The converter prints each automatic version's distance at the end of its line:
   `_LOD1      500 triangles (target 500)  texture 128x128       13,892 bytes  from 15 m`

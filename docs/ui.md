@@ -22,10 +22,9 @@ copy from:
 ./x pc screens --run        # or: ./x web screens --run, ./x ps2 screens --release --run
 ```
 
-**Built for the console, not run on one yet.** Everything in this chapter passes its
-checks on a PC and in a browser (`examples/screens`, 19 checks; `examples/menu`, 6
-checks; and the engine's unit tests) and compiles for the console. Nothing here has been
-started or timed on a PlayStation 2.
+**Passed on a console** on 27 December 2026 (`examples/screens`, 19 checks; `examples/menu`, 6
+checks), as on a PC and in a browser. Nobody has seen it on a TV, and nothing here has been
+timed there.
 
 ## In this chapter
 
@@ -416,7 +415,7 @@ sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `screens` and `menu` (27 December 2026).
 - One text per item, rewritten only when its words, its value or the focus changes. The
   plugin keeps no list of its own, so sixteen items or sixty make no difference to it;
   a screen has room for about a dozen rows.
@@ -663,7 +662,7 @@ The marks and the size of the menu's text are in [Menus: Try changing](#try-chan
 
 ### Console status
 
-Built for the console, not run on one since its menus moved to `UiPlugin`. With
+Passed on a console on 27 December 2026: 6 of 6 checks. With
 `bevy_state` it is larger than a game without: see [Pause](ui/screens.md#pause).
 
 ### Files
@@ -686,7 +685,7 @@ Built for the console, not run on one since its menus moved to `UiPlugin`. With
 - An `Anchor` on a child entity is not supported.
 - The fade is a plain colour; there are no wipes or cross-fades between two pictures.
 - No pause button and no pause state of the engine's own: [Pause](ui/screens.md#pause) is a pattern.
-- Not run on a console yet; see the [roadmap](ROADMAP.md).
+- Nobody has looked at it on a TV yet; see the [roadmap](ROADMAP.md).
 
 ## Related chapters
 

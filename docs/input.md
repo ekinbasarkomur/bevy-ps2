@@ -367,9 +367,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: reading one controller's buttons and sticks is **run on a real
-  PlayStation 2**. The dead zone and button pressures are built for the console, not
-  run on one yet.
+- Console status: reading one controller's buttons and sticks is **run on a real PlayStation
+  2**. The checks of the dead zone and of button pressures passed there too (`players`),
+  played by a recording: nobody has tried them with a hand on the pad.
 - The controllers are read once a frame for the two ports, before the game's systems
   run. Only what changed since the last frame is written to the `Gamepad` component, so
   a controller nobody touches costs a comparison. Its time is inside every frame time

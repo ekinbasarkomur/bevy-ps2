@@ -10,11 +10,11 @@ from a USB drive or a network share, starts the image like any game.
 ./x ps2 rally --release --iso        # → target/ps2/release/rally.iso
 ```
 
-> **Status: built for the console, not run on one yet.** The image builder exists and
-> its layout is the standard one, but starting an image on a console has **not been
-> verified by this project** ("Known limits" in the [roadmap](ROADMAP.md); verifying it
-> is part of the roadmap's "Standing alone" milestone). The examples are tested on a
-> console over the network instead. If you try an image, please report what happened.
+> **Status: not run on a console since 0.8.0**, when an image of Pebble Rally was played from
+> OPL. The image builder exists and its layout is the standard one, but starting a newer image
+> on a console has **not been verified by this project** (it is next on the
+> [roadmap](ROADMAP.md#next)). The examples are tested on a console over the network instead.
+> If you try an image, please report what happened.
 
 Nothing in this chapter can be tried on a PC or in a browser: an image is made by the
 console build, which needs Docker (a tool that runs the PlayStation 2 compiler in a box
@@ -210,9 +210,8 @@ example is *about* disc images: any of them becomes one with `--iso`.
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet.** The roadmap lists
-  "booting from a disc image has not been verified on a console" among its known limits,
-  and that is what this chapter goes by.
+- Console status: **not run on one since 0.8.0** (then `rally` was played from OPL). The
+  [roadmap's known limits](ROADMAP.md#known-limits-and-risks) say the same.
 - The image is the program plus the assets plus the sound driver and the disc's own
   tables: the script's last line prints its size in KiB. No size was recorded in the
   repository.

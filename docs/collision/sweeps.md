@@ -178,7 +178,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**.
+Console status: **passed on a console**, in `sweeps` and `ledges` (27 December 2026).
 
 A sweep looks at every lookup square under the box round the whole move: a step of a
 body or a camera costs little; one across the whole level costs as much as the level.
@@ -261,9 +261,9 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. Each looks at the
-squares under the box round the shape (for `closest_point`, round the point out to
-`max_distance`).
+Console status: **passed on a console**, in `sweeps` and `walker` (27 December 2026). Each
+looks at the squares under the box round the shape (for `closest_point`, round the point out
+to `max_distance`).
 
 ## The `sweeps` example
 
@@ -506,7 +506,7 @@ Sweeps and overlaps have tables of their own above
 
 ### Console status
 
-Built for the console, not run on one yet.
+Passed on a console on 27 December 2026: 12 of 12 checks.
 
 ### Files
 

@@ -259,7 +259,7 @@ In this order. Each file says how, and into which page of the docs the number go
 
 1. **Loading from a disc and from a USB stick** ([tiles](tiles.md), [levels](levels.md),
    [level-flow](level-flow.md), [city](city.md)). It decides how far ahead a world must
-   load. `fields` must first learn to show its figures on the screen.
+   load. `fields` and `streaming` show their figures on the screen.
 2. **What 200 colliders cost.** Known now: 1.28 ms, three times the estimate. Find out why
    ([collision](collision.md)).
 3. **Many copies of a thing.** Known now: 500 crates take 18.8 to 21.8 ms and do not fit a

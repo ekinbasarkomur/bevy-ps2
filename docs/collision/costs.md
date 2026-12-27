@@ -1,7 +1,8 @@
 # What collision costs, and its limits
 
-**Not run on a console yet**, except loading a level's collision, `ground`, `push_out` and
-[ragdolls](ragdolls.md#what-it-costs). Times marked "expected" are worked out from PC measurements, not measured.
+The examples of this chapter have passed on a console (27 December 2026). Measured there are
+[200 colliders](#what-the-colliders-cost), [ragdolls](ragdolls.md#what-it-costs) and
+[ropes](../rope.md). Times marked "expected" are worked out from PC measurements, not measured.
 
 ## The grid and its limits
 
@@ -146,11 +147,13 @@ with those that begin before it ends. Measured on a PC (an Apple M-series laptop
 | 200 | 11 µs | 125 µs |
 | 500 | 105 µs | 1.2 ms |
 
-A console is some 20 to 50 times slower than that machine. **Expected, not measured:**
-200 colliders spread over a level cost 0.2 to 0.5 ms of the 20 ms frame, 500 cost 2 to
-5 ms, and 200 in the worst case 3 to 6 ms. So: up to a couple of hundred colliders is
-comfortable, and a game that lines everything up along z (a corridor running straight
-away from x) should turn its level a quarter turn or keep the count down.
+**Measured on a console** (27 December 2026, `examples/bumps`): 200 more colliders spread over
+the level add **1.28 ms** to the frame (the work after `Update` went from 307 to 1,590 µs,
+with 25 pairs touching). That is about 120 times the PC's time and three times what was
+expected; why is not known yet. 500 colliders and the worst case have not been measured there:
+expect them to be dear. So: a hundred colliders is comfortable, a couple of hundred is a real
+part of the 20 ms frame, and a game that lines everything up along z (a corridor running
+straight away from x) should turn its level a quarter turn or keep the count down.
 
 **Fixed sizes.** [`Overlaps`](../reference.md#overlaps) holds 256 pairs and never grows
 during play. If more pairs overlap, the rest are left out for that frame (a pair that

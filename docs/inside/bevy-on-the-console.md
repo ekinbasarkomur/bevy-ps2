@@ -84,7 +84,7 @@ bevy_math = { version = "0.20", default-features = false, features = ["alloc", "
 | `bevy_transform` | `Transform`, `GlobalTransform`, parents and children |
 | `bevy_math`, `bevy_curve` | Vectors, matrices, easing curves (vectors come from the `glam` crate) |
 | `bevy_platform` | The pieces of a platform Bevy needs: time, locks, hash maps |
-| `bevy_state` | Game states, for the games that add it (not part of the plugin; not run on a console yet) |
+| `bevy_state` | Game states, for the games that add it (not part of the plugin; `screens`, `bricks` and others passed on a console with it) |
 
 | Does not run there | Replaced by the engine's own |
 |---|---|
@@ -203,8 +203,7 @@ pub fn install() {
 number of TV frames shown. A later choice, `Clock::Frame`
 ([Display options](../display.md)), makes each update advance the clock by exactly one
 TV frame, using Bevy's own `TimeUpdateStrategy::ManualDuration`: the same numbers in
-every run on every platform. It has passed on PC and web and is **not run on a console
-yet**.
+every run on every platform. It has passed on a PC, on the web and on a console (`display`).
 
 ## 5. `Ps2Plugin`: what it adds to an `App`
 
@@ -246,13 +245,13 @@ is written straight into Bevy's `Gamepad` component by the engine's own system
 (`input::read_controller`, in `First`). A game asks `gamepad.pressed(GamepadButton::South)` for ✕, as it
 would on a PC with any gamepad ([Input](../input.md)).
 
-Bevy's own filter for gamepads (`GamepadSettings`) is not used. Its default dropped
-stick changes smaller than 0.01, which is more than one step of a PS2 stick, so the
-smallest movements of a stick were lost. Writing the `Gamepad` directly lets every step
-through: sticks are reported as the controller sends them, and any button with a value
-above 0 counts as pressed. A `GamepadSettings` component on the entity changes
-nothing; a game that wants a dead zone sets the engine's own
-([Input: a dead zone for the sticks](../input.md#a-dead-zone-for-the-sticks)). Not run on a console yet.
+Bevy's own filter for gamepads (`GamepadSettings`) is not used. Its default dropped stick
+changes smaller than 0.01, which is more than one step of a PS2 stick, so the smallest
+movements of a stick were lost. Writing the `Gamepad` directly lets every step through: sticks
+are reported as the controller sends them, and any button with a value above 0 counts as
+pressed. A `GamepadSettings` component on the entity changes nothing; a game that wants a dead
+zone sets the engine's own ([Input: a dead zone for the
+sticks](../input.md#a-dead-zone-for-the-sticks)). Its checks passed on a console (`players`).
 
 ### Transforms: Bevy's, minus a walk through everything
 

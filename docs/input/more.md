@@ -133,7 +133,7 @@ sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026).
 - Two controllers at most: the multitap is not supported.
 - No split screen.
 
@@ -315,8 +315,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Not measured on a
-  console yet.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026). Not
+  measured on a console yet.
 - A fixed size: two players, 16 actions (`Actions::MAX_ACTIONS`), four bindings per
   action and player (`Actions::MAX_BINDINGS`). It allocates nothing.
 - It is worked out once a frame only in a game that binds something: a game that binds
@@ -538,7 +538,7 @@ the words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**
+- Console status: **passed on a console**, in `actors` (27 December 2026)
   (`console-todo/action-state.md`).
 - One `ActionState` is about half a kilobyte (16 actions), and nothing is allocated. Filling
   one is a copy of the port's 16 actions. A game without the component has none of the code.
@@ -624,7 +624,7 @@ this sentence):
 ### Limits and messages
 
 - Two controllers at most.
-- Not run on a console yet.
+- Not run on a console yet: no example that sets it has.
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Rumble
@@ -731,7 +731,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` (27 December 2026).
 - Nothing until a game asks: in a frame without a running rumble the plugin's `rumble`
   system finds nothing to do.
 
@@ -1054,7 +1054,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026).
 - A recording costs nothing until a game asks for one.
 - Recording sets aside 10 bytes per frame of room when it starts, and takes no memory
   after that.
@@ -1323,5 +1323,6 @@ What they prove, in groups:
 
 ### Console status
 
-Not run on a console yet. Its one file is `examples/players/src/lib.rs`.
-[The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.
+Passed on a console on 27 December 2026: 14 of 14 checks. Its one file is
+`examples/players/src/lib.rs`. [The examples' gallery](../gallery.md) runs it in a web page,
+with its code beside it.

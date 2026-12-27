@@ -422,7 +422,7 @@ sentence):
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `motor` and `actors` (27 December 2026).
 - It costs what the walks cost ([the ball](../characters.md#what-it-costs),
   [the capsule](../characters.md#what-it-costs-1)) and a few comparisons each; nothing is allocated per
   frame.
@@ -668,8 +668,8 @@ more, in the same file:
 
 ### Console status
 
-Built for the console, not run on one yet. What to look at when it is run is written
-down in `console-todo/motor.md`.
+Passed on a console on 27 December 2026: 16 of 16 checks. What a person still has to look at
+there is written down in `console-todo/motor.md`.
 
 ### Files
 
@@ -960,8 +960,8 @@ What they prove, for characters:
 
 ### Console status
 
-Built for the console, not run on one yet. What to look at when it is run is written
-down in `console-todo/action-state.md`.
+Passed on a console on 27 December 2026: 16 of 16 checks. What a person still has to look at
+there is written down in `console-todo/action-state.md`.
 
 ### Files
 

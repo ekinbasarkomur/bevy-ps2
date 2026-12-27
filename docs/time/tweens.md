@@ -283,7 +283,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. What it costs there is
+- Console status: **passed on a console**, in `tweens` (27 December 2026). What it costs there is
   not known.
 - A tween is a fixed size and nothing is allocated per frame. Each kind is moved by a
   job of its own, which is only part of a game that makes a tween of that kind.
@@ -432,7 +432,7 @@ sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `tweens` and `forage` (27 December 2026).
 - One number is three shifts and three exclusive-ors: no multiplication and no
   division. `below` adds one 64-bit multiplication. The generator's whole state is one
   `u32`.
@@ -697,8 +697,8 @@ tables of the parts above have more, each with what the checks say:
 
 ### Console status
 
-Not run on a console yet. On a console the example has one check more: that a frame's
-work fits the frame.
+Passed on a console on 27 December 2026: 22 of 22 checks. On a console the example has one
+check more: that a frame's work fits the frame.
 
 ### Files
 

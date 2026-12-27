@@ -5,11 +5,11 @@ that needs no bending, putting hands and feet where the world says, mixing poses
 doing less for characters far away. The work runs on the main CPU (EE), with the
 matrix sums of bending on the vector unit VU0; moving it to VU1 is the next step.
 
-**Status:** of the 5 techniques here, 1 is built and run on a console (characters made
-of rigid parts), 2 are partly built (skinning, with its matrix work on VU0 measured on a
-console; mixing two animations), 1 is built but not run on a console (two-bone inverse
-kinematics, 0.12.0 work) and 1 is not built (updating far characters less often). The guides for what exists are
-[Models, materials and copies](../models.md) and [Vector maths on VU0](../vu0.md).
+**Status:** of the 5 techniques here, 2 are built and run on a console (characters made of
+rigid parts, two-bone inverse kinematics) and 3 are partly built (skinning, with its matrix
+work on VU0 measured on a console; mixing animations; updating far characters less often). The
+guides for what exists are [Models, materials and copies](../models.md) and [Vector maths on
+VU0](../vu0.md).
 
 **Where the numbers come from.** The VU0 skinning figures were **measured on a console**
 ([Vector maths on VU0](../vu0.md#results-on-the-console)). The VU1 skinning figures are a
@@ -80,7 +80,7 @@ is bent.
 |---|---|
 | Runs on | main CPU (moving the parts), VU1 (drawing them as ordinary meshes) |
 | Our status | **built, run on a console** |
-| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../animation/mixing-and-events.md#things-attached-to-bones) (0.11.0, not run on a console). There is no example of a rigid-part character as such |
+| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../animation/mixing-and-events.md#things-attached-to-bones) (0.11.0, `examples/extras`). There is no example of a rigid-part character as such |
 | Reach for it | skinning is too dear (`late_micros`); counters `late_micros` and `vu1_meshes` (one fixed cost a part) |
 
 **How it works.** Instead of one bent mesh, the character is separate pieces: upper arm,
@@ -106,7 +106,7 @@ knee must be, without any inverse cosine.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **built, not run on a console** |
+| Our status | **built, run on a console** |
 | Evidence | `two_bone_ik` and `FootIk` ([`ik.rs`](../../crates/bevy_ps2/src/ik.rs)), without `acos`; `examples/feet`; [Feet on the ground, hands on points](../ik.md); changelog, Unreleased |
 | Reach for it | a hand that must touch a grip, feet that float above or sink into a slope; no counter |
 
@@ -162,8 +162,8 @@ pose made by code can join an animation.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **partly built**: a cross-fade and a held blend of two animations; layers on masks of bones, override or additive (not run on a console) |
-| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [Mixing animations: mixing two animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
+| Our status | **partly built**: a cross-fade and a held blend of two animations; layers on masks of bones, override or additive |
+| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [Mixing animations: mixing two animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations); both passed on a console (`extras`, `layers`) |
 | Reach for it | a pose that jumps in one frame when the animation changes; a pose made by code (climbing) that cannot be mixed with an animation; the cost is inside `late_micros` |
 
 **How it works.** Two poses are mixed bone by bone: positions along a straight line,
@@ -191,7 +191,7 @@ keys.
 | | |
 |---|---|
 | Runs on | main CPU; the converter for the keys |
-| Our status | **partly built, not run on a console** |
+| Our status | **partly built**; what is there passed on a console (`examples/draw-distance`) |
 | Evidence | out of the draw distance a skinned mesh is not bent, if asked for (`DrawDistance::resting_skins`, [`draw_distance.rs`](../../crates/bevy_ps2/src/draw_distance.rs), [Draw distance](../draw-distance.md#figures-with-bones)); inside it there is no rate by distance (searched `stagger`): skinned meshes are bent every frame in or out of view ([`skin.rs`](../../crates/bevy_ps2/src/skin.rs)); level of detail is not for boned meshes ([the roadmap](../ROADMAP.md), [More for models: level of detail](../lod.md)); `tools/gltf2scene.py` reduces no keys (searched `reduce`, `simplif`, `tolerance`: only palette reduction) |
 | Reach for it | "many characters": `late_micros`; there is no counter per character |
 

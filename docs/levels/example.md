@@ -288,6 +288,6 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 
 ### Console status
 
-Not run on a console yet. Everything is in `examples/levels/src/lib.rs`; `assets/` holds
-the levels and props of `scene` and `hopper`.
+Passed on a console on 27 December 2026: 20 of 20 checks. Everything is in
+`examples/levels/src/lib.rs`; `assets/` holds the levels and props of `scene` and `hopper`.
 [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

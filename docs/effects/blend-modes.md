@@ -19,13 +19,12 @@ not there. With `Subtract`, black takes nothing away.
 *`examples/mixes`: every mode on rectangles and sprites (the two strips at the top) and
 on meshes (the panels on the wall below).*
 
-> **Not run on a console yet.** On a PC and in a browser these two modes are drawn by
-> the software model of the graphics chip with arithmetic taken **from the chip's
-> public documentation, not measured on a console**. Everything else the model draws
-> was measured first. Until `examples/blends` has been run on a console (see
-> [What is not confirmed](#what-is-not-confirmed)), a glow can come out a step
-> brighter or darker on a console than on a PC, and `examples/mixes` has no console
-> checksum.
+> **Passed on a console** on 27 December 2026: all 40 checks of `examples/mixes`, and its picture
+> is the PC's, pixel for pixel (0xc2849311). On a PC and in a browser these two modes are
+> drawn by the software model of the graphics chip with arithmetic taken **from the chip's
+> public documentation**. The program that measures it over many values, `examples/blends`,
+> has not run on a console (see [What is not confirmed](#what-is-not-confirmed)): a glow
+> with other values could still come out a step brighter or darker there than on a PC.
 
 ## A glowing rectangle or sprite
 
@@ -301,8 +300,8 @@ the ones in this sentence):
 
 ## What it costs
 
-Console status: **built for the console, not run on one yet**. None of the costs below
-has been timed on a console.
+Console status: **passed on a console**, in `mixes` and `embers` (27 December 2026). None of
+the costs below has been timed on a console.
 
 The mode is one register of the graphics chip, and the engine writes it only where the
 mode changes from one thing to the next:
@@ -724,8 +723,9 @@ are under [Try changing](#try-changing) above.
 
 ### Console status
 
-Not run on a console yet. Its checksum is the software model's; a console is not held to
-it until [`blends`](../measuring/pictures.md#the-blends-example) has measured the arithmetic there.
+Passed on a console on 27 December 2026: 40 of 40 checks. Its picture was the software model's
+(0xc2849311). The check does not hold a console to it until
+[`blends`](../measuring/pictures.md#the-blends-example) has measured the arithmetic there.
 
 ### Files
 

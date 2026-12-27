@@ -119,12 +119,13 @@ mesh, runs only the first. Both have a step-for-step twin in Rust
 (`ps2_gs::vu1::reference`, `reference_lit`) that PC and web use, and `examples/vu1test`
 compares the two with it bit for bit on a console.
 
-Two more sources lie beside them, `vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`: the same
-two programs with a fog value per corner and an offset added to the texture points (73
-and 85 cycles a triangle). They are assembled but **not run on a console**. A game loads
-them only once it has fog (`Vu1::load_fog_programs`, called by the `Fog` resource's own
-job, which is the only code that names them), so a game without fog does not carry
-them. Their Rust twins (`reference_fog`, `reference_lit_fog`) are what PC and web run.
+Two more sources lie beside them, `vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`: the same two
+programs with a fog value per corner and an offset added to the texture points (73 and 85
+cycles a triangle). On 27 December 2026 they passed on a console: `examples/vu1test` compares
+them with their references there too, and `examples/fog` and `examples/mist` draw with them. A
+game loads them only once it has fog (`Vu1::load_fog_programs`, called by the `Fog` resource's
+own job, which is the only code that names them), so a game without fog does not carry them.
+Their Rust twins (`reference_fog`, `reference_lit_fog`) are what PC and web run.
 
 `ps2-gs/src/vu1_model.rs` is a model of VU1 for tests: it runs the assembled bytes of
 all four programs on a PC (upper and lower halves, four-cycle results with waits,

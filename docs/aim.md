@@ -20,8 +20,9 @@ explains them, and this chapter starts where that one ends. The level's own floo
 walls (its [`Collision`](reference.md#collision), see [Collision](collision.md)) can
 be asked in the same breath.
 
-**Console status.** Everything in this chapter passes its checks on a PC and in a
-browser and is built for the console, not run on one yet.
+**Console status.** The three examples of this chapter (`targets`, `aim` and `aim-targets`)
+passed on a console on 27 December 2026, as on a PC and in a browser. No time has been
+measured there.
 
 ## In this chapter
 
@@ -361,8 +362,8 @@ No other example asks a hit query yet, so there is nowhere else to try it.
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. No time has been
-measured.
+Console status: **passed on a console**, in `targets`, `hitboxes` and `projectiles` (27
+December 2026). No time has been measured.
 
 - **What a question looks at.** The overlap pass keeps the colliders sorted from left to
   right (by the low x of the box round each). A question walks that list up to the
@@ -704,8 +705,9 @@ Edits to `examples/targets/src/lib.rs`, beyond those under
 
 ### Console status
 
-Not run on a console yet. What to run and measure there is written down in
-`console-todo/aim-assist.md` and `console-todo/collision.md`.
+Passed on a console on 27 December 2026: 16 of 16 checks. What is still to be looked at and
+measured there is written down in `console-todo/aim-assist.md` and
+`console-todo/collision.md`.
 
 ### Files
 

@@ -490,11 +490,10 @@ this sentence):
 
 ### What it costs
 
-Console status: run on a console by `fields`, with the files coming through the network;
-`lod` has not run there. A version in memory takes a prop slot
-with its own stretch of video memory
-([Memory: slots and budgets](../tiles.md#memory-slots-and-budgets)); around a distance
-where versions change, two versions of one prop are in memory at once. Changing a
+Console status: **passed on a console**, in `fields` and `lod` (27 December 2026), with the
+files coming through the network. A version in memory takes a prop slot with its own stretch
+of video memory ([Memory: slots and budgets](../tiles.md#memory-slots-and-budgets)); around a
+distance where versions change, two versions of one prop are in memory at once. Changing a
 version despawns the old one's entities and spawns the new one's, and counts against
 `spawns_per_frame`.
 

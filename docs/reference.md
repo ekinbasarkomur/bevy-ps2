@@ -302,8 +302,7 @@ cannot be freed one by one, only all that were loaded since a mark
 
 Resource the game inserts **before** `Ps2Plugin`, which opens the screen with it.
 Without one, everything is as it always was. Inserted later it does nothing, and the
-program says so. The guide is [Display options](display.md). **Not run on a console
-yet.**
+program says so. The guide is [Display options](display.md).
 
 | Field | |
 |---|---|
@@ -438,9 +437,10 @@ quads and sprites. An entity with a parent is placed by its `GlobalTransform`, s
 follows the parent. The [`Camera2d`](#camera2d) scrolls all of it.
 
 The guide to the parts below, step by step, is [2D games](2d.md). `Flip`, `SpriteSheet`,
-`SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are checked
-on PC and web (`examples/tiles`) and **have not been run on a console yet**. The same
-holds for `TileBody`, `Move2d`, `TileKinds` and `TileContact` (`examples/platformer`).
+`SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are shown by
+`examples/tiles` (28 of its 29 checks passed on a console on 27 December 2026; a sprite was a
+pixel off, which is mended and has not run there again), and `TileBody`, `Move2d`, `TileKinds`
+and `TileContact` by `examples/platformer` (passed there).
 
 ### `Quad`
 
@@ -529,10 +529,10 @@ property `Blend` = `add` or `subtract` gives its meshes this component.
 Where the mode changes from one thing drawn to the next, one register is written; for
 meshes the engine first waits for the vector unit to finish what is queued.
 
-**Not run on a console yet**, and the arithmetic of `Add` and `Subtract` in the
-software graphics chip is from the chip's documentation, **not measured on a
-console**: see [what is not confirmed](effects/blend-modes.md#what-is-not-confirmed).
-`examples/mixes` checks all three modes on PC and web.
+`examples/mixes` checks all three modes; it passed on a console on 27 December 2026, with the
+same picture. The arithmetic of `Add` and `Subtract` in the software graphics chip is from the
+chip's documentation and has not been measured in full: see [what is not
+confirmed](effects/blend-modes.md#what-is-not-confirmed).
 
 ### `Emitter`
 
@@ -592,7 +592,7 @@ Particles are added to the picture ([`Blend::Add`](#blend)) unless the entity ha
 `Blend` of its own. In 2D a [`Parallax`](#parallax) beside the emitter works as for a
 sprite. A game without an `Emitter` has none of its code and does none of its work.
 
-**Not run on a console yet.** `examples/embers` checks it on PC and web.
+Passed on a console, in `embers` (27 December 2026). `examples/embers` checks it on PC and web.
 
 ### `Spread`
 
@@ -757,8 +757,7 @@ commands.spawn((
 
 The same state again restarts nothing. Going to a state with the frames that already
 play (a run that is the walk's frames, faster) keeps the step. A state without an entry
-changes nothing. A job made for each `S` a game uses: no code without one. Not run on a
-console yet.
+changes nothing. A job made for each `S` a game uses: no code without one.
 
 ### `StateFrames`
 
@@ -857,9 +856,9 @@ commands.spawn((
 ));
 ```
 
-The entity should have no parent. A tile the box already overlaps never stops it.
-While there is no tile map, the body stays where it is. Bodies do not meet each other.
-A game without a `TileBody` has none of this code. **Not run on a console yet.**
+The entity should have no parent. A tile the box already overlaps never stops it. While there
+is no tile map, the body stays where it is. Bodies do not meet each other. A game without a
+`TileBody` has none of this code. Passed on a console, in `platformer` (27 December 2026).
 
 ### `Move2d`
 
@@ -1289,7 +1288,7 @@ the vector unit, 82 cycles a triangle instead of 70; baked meshes and games with
 ### `PointLight`
 
 Component. A light at its entity's place that shines in all directions and fades with
-distance: a lantern, a torch. **Not run on a console yet.** Guide:
+distance: a lantern, a torch. Passed on a console, in `lantern` (27 December 2026). Guide:
 [Light, shadows and sky: Point lights](lighting.md#point-lights).
 
 | Field | Default (`PointLight::new(color, range)`) | |
@@ -1347,15 +1346,14 @@ this size is hard to see. Each shadow costs one floor look-up and twelve triangl
 the main CPU, and the first one in a frame makes the vector unit finish its queue
 early; a dozen are cheap, hundreds are not what this is for.
 
-A **fitted** shadow (`BlobShadow::new(0.6).fitted()`; **not run on a console yet**)
-looks the floor up under eight points of its rim too, and twice more along each of
-those spokes that has left the middle's floor. It runs on across a change of slope, is
-cut off at a ledge, and lies on the treads of a stair in pieces; ground on another
-level gets its piece if it is within `reach` below the entity, fainter the lower it
-is. 9 to 25 floor look-ups instead of 1, and 8 triangles on open ground (40 at the
-very most). It misses what is narrower than a quarter of its radius and stops up to
-that far short of an edge. See
-[A shadow under moving things](lighting/shadows-and-sky.md#blob-shadows).
+A **fitted** shadow (`BlobShadow::new(0.6).fitted()`; Passed on a console, in `lantern` (27
+December 2026)) looks the floor up under eight points of its rim too, and twice more along
+each of those spokes that has left the middle's floor. It runs on across a change of slope, is
+cut off at a ledge, and lies on the treads of a stair in pieces; ground on another level gets
+its piece if it is within `reach` below the entity, fainter the lower it is. 9 to 25 floor
+look-ups instead of 1, and 8 triangles on open ground (40 at the very most). It misses what is
+narrower than a quarter of its radius and stops up to that far short of an edge. See [A shadow
+under moving things](lighting/shadows-and-sky.md#blob-shadows).
 
 ### `Sky`
 
@@ -1384,13 +1382,13 @@ that rolls keeps a level sky.
 
 ### `Fog`
 
-Resource. Fog by distance: every mesh takes more of one colour the further it is from
-the camera. Insert it to switch fog on, remove it to switch it off. Guide:
-[Fog, glows and moving textures](effects/fog.md#fog-by-distance), example `examples/fog`. Any colour, start and end; change
-them at any time. On a console the first frame with fog loads the vector unit's two
+Resource. Fog by distance: every mesh takes more of one colour the further it is from the
+camera. Insert it to switch fog on, remove it to switch it off. Guide: [Fog, glows and moving
+textures](effects/fog.md#fog-by-distance), example `examples/fog`. Any colour, start and end;
+change them at any time. On a console the first frame with fog loads the vector unit's two
 programs with fog (1.8 KB, only in a game that has a `Fog`), and fogged meshes are drawn
-there. **Not run on a console yet**: the programs are checked on a model of the vector
-unit, and the chip's fog arithmetic is from documentation.
+there. Passed on a console, in `fog` and `mist` (27 December 2026). The colours there can
+differ from a PC's by a few steps: the model's fog arithmetic is from documentation.
 
 | Field | |
 |---|---|
@@ -1648,11 +1646,12 @@ A constant, 16: the most occluders a frame can use, whatever
 
 ### `UvScroll`
 
-Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
-slides over the mesh. For water, lava, conveyor belts. Guide:
-[Fog, glows and moving textures](effects/moving-textures.md#textures-that-move). **Not run on a console yet**;
-there such a mesh goes to the vector unit in a game that also has a [`Fog`](#fog) (whose
-programs carry the offset) and is drawn by the main CPU in a game without one.
+Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture slides
+over the mesh. For water, lava, conveyor belts. Guide: [Fog, glows and moving
+textures](effects/moving-textures.md#textures-that-move). Passed on a console, in `mist` (27
+December 2026); there such a mesh goes to the vector unit in a game that also has a
+[`Fog`](#fog) (whose programs carry the offset) and is drawn by the main CPU in a game without
+one.
 
 | Field | |
 |---|---|
@@ -1670,10 +1669,10 @@ stay under about 2047 texels: the graphics chip's coordinates reach no further.
 
 ### `SkyPicture`
 
-Resource. A picture as the sky: a wide strip drawn over the [`Sky`](#sky)'s colours
-(or the [`ClearColor`](#clearcolor)), behind everything 3D. It slides sideways as the
-camera turns, comes round again, and follows the horizon up and down. **Not run on a
-console yet.** Guide: [Light, shadows and sky: A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
+Resource. A picture as the sky: a wide strip drawn over the [`Sky`](#sky)'s colours (or the
+[`ClearColor`](#clearcolor)), behind everything 3D. It slides sideways as the camera turns,
+comes round again, and follows the horizon up and down. Guide: [Light, shadows and sky: A
+picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
 
 | Field | Default (`SkyPicture::new(texture)`) | |
 |---|---|---|
@@ -1808,8 +1807,8 @@ the resource that says where a point of the world is on screen, and two componen
 that follow ([`SpringFollow`](#springfollow) for any entity, [`Follow2d`](#follow2d)
 for the 2D camera). The guide is
 [Cameras](camera.md); `examples/cameras` uses every type here. Cameras are moved once a
-frame, after `Update` and before transforms are passed down to children. **None of this
-has been run on a console yet.**
+frame, after `Update` and before transforms are passed down to children. What of it has run on a
+console is said [there](camera.md).
 
 ### `FollowCamera`
 
@@ -2028,7 +2027,7 @@ Component: the entity follows another on a spring. Each frame, after `Update` an
 characters have walked, its `Transform` moves towards the target's place plus `offset`.
 Only the place is followed. The entity should have no parent; when the target is gone
 it stays where it is. Guide: [Following on a spring](sight/following.md#the-follow-stiffness-and-damping-properties);
-`examples/guards`. **Not run on a console yet.**
+`examples/guards`. Passed on a console, in `guards` (27 December 2026).
 
 | Field | Default | |
 |---|---|---|
@@ -2067,7 +2066,7 @@ spring_toward(&mut needle.at, &mut needle.speed, Vec3::X * fuel, 20.0, 0.3, time
 Component: the [`Camera2d`](#camera2d) follows an entity. Put it on any entity; that
 entity is not moved, the `Camera2d` resource is, after `Update`. Remove it to move the
 camera yourself again. Guide: [A 2D camera that follows](sight/following.md#the-follow2d-and-followspeed-properties);
-`examples/guards`. **Not run on a console yet.**
+`examples/guards`. Passed on a console, in `guards` (27 December 2026).
 
 | Field | Default | |
 |---|---|---|
@@ -2258,7 +2257,7 @@ Billboards, level of detail, mixed animations, events, bones to hang things on, 
 copies. The guides are [Models, materials and copies](models.md),
 [Levels of detail](lod.md), [Animation](animation.md) and
 [Feet on the ground, hands on points](ik.md); `examples/extras` uses most of it.
-**Not run on a console yet.** Each of these enlists its own work when the first one is
+Each of these enlists its own work when the first one is
 spawned: a game without them has no code for them.
 
 ### `Billboard`
@@ -2411,8 +2410,9 @@ layers.layer(UPPER, aim, 0.0, BoneMask::from_bone("spine_02")).fade_to(1.0, 0.2)
 layers.layer(1, breathe, 1.0, BoneMask::all()).with_mode(LayerMode::Additive);
 ```
 
-Layers apply in slot order. A layer at weight 0 (or without an animation) leaves the
-pose under it exactly. Layers send no animation events. Not run on a console yet.
+Layers apply in slot order. A layer at weight 0 (or without an animation) leaves the pose
+under it exactly. Layers send no animation events. Passed on a console, in `layers` (27
+December 2026).
 
 ### `Layer`
 
@@ -2522,11 +2522,11 @@ commands.spawn((
 // later, anywhere: *state = Move::Walk;
 ```
 
-The state's number is compared every frame after `Update`; the same state again
-restarts nothing, and a state without an entry changes nothing. Without an
-`AnimationBlend`, or at 0 seconds, the player switches. A change during a cross-fade
-starts from whichever of the two animations has more than half the weight. A job made
-for each `S` a game uses: no code without one. Not run on a console yet.
+The state's number is compared every frame after `Update`; the same state again restarts
+nothing, and a state without an entry changes nothing. Without an `AnimationBlend`, or at 0
+seconds, the player switches. A change during a cross-fade starts from whichever of the two
+animations has more than half the weight. A job made for each `S` a game uses: no code without
+one. Passed on a console, in `states` (27 December 2026).
 
 ### `StateKey`
 
@@ -2643,8 +2643,7 @@ Component, on the entity a character was spawned under (the one with its
 ground. Every frame, after the animations and blends, it puts each foot on the floor
 under it (in every loaded level's collision), lowers the hips when a foot must reach
 lower, and turns each thigh and shin with [`two_bone_ik`](#two_bone_ik). The guide is
-[Feet on the ground, hands on points](ik.md#feet-on-the-ground); `examples/feet` shows it. Not run on
-a console yet.
+[Feet on the ground, hands on points](ik.md#feet-on-the-ground); `examples/feet` shows it.
 
 | Member | |
 |---|---|
@@ -2682,15 +2681,15 @@ Guide: [Models, materials and copies](models.md).
 ### `HandIk`
 
 Component, on the entity a character was spawned under (the one with its
-[`AnimationPlayer`](#animationplayer)): hands on points in the world. Every frame, after
-the animations, blends and [`FootIk`](#footik), each arm with a target is turned at the
-shoulder and the elbow with [`two_bone_ik`](#two_bone_ik) so its hand comes there (or
-as near as the arm reaches), the elbow bending towards `pole` and out to its own side.
-An arm is named with a [`Leg`](#leg): upper arm, forearm, and a hand bone or
-`Leg::without_foot(upper, fore, hand_length)` (the hand that far along the forearm).
-When a character has both, set `FootIk`'s weight to 0 while the hands hold something
-(hanging, there is no floor under the feet, and it may move the hips). A job: a game
-without one has none of its code. `examples/climb` shows it. Not run on a console yet.
+[`AnimationPlayer`](#animationplayer)): hands on points in the world. Every frame, after the
+animations, blends and [`FootIk`](#footik), each arm with a target is turned at the shoulder
+and the elbow with [`two_bone_ik`](#two_bone_ik) so its hand comes there (or as near as the
+arm reaches), the elbow bending towards `pole` and out to its own side. An arm is named with a
+[`Leg`](#leg): upper arm, forearm, and a hand bone or `Leg::without_foot(upper, fore,
+hand_length)` (the hand that far along the forearm). When a character has both, set `FootIk`'s
+weight to 0 while the hands hold something (hanging, there is no floor under the feet, and it
+may move the hips). A job: a game without one has none of its code. `examples/climb` shows it.
+Passed on a console, in `climb` (27 December 2026).
 
 Guide: [Feet on the ground, hands on points: Hands on points](ik.md#hands-on-points).
 
@@ -2740,8 +2739,7 @@ Guide: [Feet on the ground, hands on points: Feet on the ground](ik.md#feet-on-t
 ## Levels and loading
 
 The guide is [Levels and loading](levels.md); `examples/levels` uses the first five,
-`examples/doors` the level flow (`LevelExit` and what follows it). Not run on a console
-yet.
+`examples/doors` the level flow (`LevelExit` and what follows it).
 
 ### `Levels`
 
@@ -2839,7 +2837,7 @@ Component. A way out of the level: when a [`Traveller`](#traveller)'s collider b
 to overlap this entity's, the game switches to another level and the traveller is put
 on a spawn point there. The entity needs a [`Collider`](#collider) (a trigger, mostly).
 Guide: [Level flow](levels/flow.md#level-flow-by-components-and-messages);
-`examples/doors`. Not run on a console yet.
+`examples/doors`. Passed on a console, in `doors` (27 December 2026).
 
 | Field | |
 |---|---|
@@ -3021,8 +3019,8 @@ App::new().add_plugins((Ps2Plugin, LevelFlowPlugin))
 ## Large worlds
 
 The guide is [Large worlds](tiles.md); `examples/fields`, `examples/streaming` and
-`examples/lod` use all of this. Not run on a console yet. Nothing here is linked into a
-game that does not insert `Tiles`.
+`examples/lod` use all of this. Passed on a console, in `fields`, `streaming` and `lod` (27
+December 2026). Nothing here is linked into a game that does not insert `Tiles`.
 
 ### `Tiles`
 
@@ -3118,8 +3116,7 @@ What streaming did and holds, from `Tiles::stats()`.
 ## Collision and movement
 
 Rays, shapes that overlap, triggers, and a character that walks. The guide is
-[Collision](collision.md); `examples/bumps` uses all of it. None of this
-has been run on a console yet.
+[Collision](collision.md); `examples/bumps` uses all of it.
 
 ### `Hit`
 
@@ -3369,7 +3366,7 @@ Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#gra
 A character hanging from a ledge: what it holds, where its body is, what it is doing.
 Plain data the game keeps (it is also a `Component`) and moves once a frame; no system
 runs. The guide is [Climbing](climbing/climb.md#climbing);
-`examples/climb` shows it. Not run on a console yet.
+`examples/climb` shows it. Passed on a console, in `climb` (27 December 2026).
 
 | Member | |
 |---|---|
@@ -3463,7 +3460,7 @@ the body is comes from a [`RagdollBody`](#ragdollbody); on a character the point
 the bones its table names, after the animations and before [`FootIk`](#footik) and
 [`HandIk`](#handik). A job: a game without one has none of its code. The guide is
 [Ragdolls, ropes and chains](collision/ragdolls.md#points-and-sticks-ragdoll);
-`examples/ragdoll` shows it. Not run on a console yet.
+`examples/ragdoll` shows it. Passed on a console, in `ragdoll` (27 December 2026).
 
 | Member | |
 |---|---|
@@ -3545,7 +3542,7 @@ its points in a [`RopePoints`](#ropepoints) beside it, and an [`Instances`](#ins
 on the same entity draws it. Guide: [Ropes, chains and cables](rope.md). The job is
 enlisted by the first `Rope`: a game without one has none of its code (with one, 34 to
 37 KiB on the console). `examples/rope`
-checks it. Not run on a console yet.
+checks it. Passed on a console, in `rope` (27 December 2026).
 
 #### `Rope`
 
@@ -3782,7 +3779,7 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
 Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
 the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
 [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist). A game that never calls it has none of
-its code. `examples/aim` shows it alone. Not run on a console yet.
+its code. `examples/aim` shows it alone. Passed on a console, in `aim` (27 December 2026).
 
 | Field | Default | |
 |---|---|---|
@@ -3832,7 +3829,7 @@ Aim assist with no list of targets: [`AimTarget`](#aimtarget) on what may be aim
 [`AimAssist`](#aimassist) on the camera, and the help read off its
 [`AimHelp`](#aimhelp). Guide: [Shots, swings and aiming: Aim assist by property](aim/targets-by-property.md#aim-assist-by-property). The job is enlisted by the first
 `AimAssist`: a game without one has none of its code. `examples/aim-targets` checks it.
-Not run on a console yet.
+Passed on a console, in `aim-targets` (27 December 2026).
 
 #### `AimTarget`
 
@@ -3950,7 +3947,7 @@ Guide: [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist).
 Hit areas and projectiles as components: the game sets them, jobs do the work and
 messages say what happened. The guide is [Hits](hits.md); `examples/hitboxes` and
 `examples/projectiles` use all of them. A game that uses none has none of their code.
-Not run on a console yet.
+Passed on a console, in `hitboxes` and `projectiles` (27 December 2026).
 
 The engine says who was touched; what a hit *means* is the game's. Health, teams, the
 scale of a part, the push, resistance and what a death does are in the example library
@@ -4222,11 +4219,11 @@ and `hit: Option<FirstHit>`.
 
 ### Reactions
 
-What a thing does when it is hit, dies, steps or is entered, as components: no system
-of the game plays the sound or starts the particles. The guide is
-[Hits, section 14](hits/reactions.md#reactions-to-a-hit);
-`examples/reactions` uses all of them. Each kind has a job of its own, enlisted by its
-component: a game has the code of the kinds it uses. Not run on a console yet.
+What a thing does when it is hit, dies, steps or is entered, as components: no system of the
+game plays the sound or starts the particles. The guide is [Hits, section
+14](hits/reactions.md#reactions-to-a-hit); `examples/reactions` uses all of them. Each kind
+has a job of its own, enlisted by its component: a game has the code of the kinds it uses.
+Passed on a console, in `reactions` (27 December 2026).
 
 Every reaction but [`DespawnWhenFinished`](#despawnwhenfinished) has `of:
 Option<Entity>` and a builder `.of(entity)`: whose hits, death, events or collider it
@@ -4933,7 +4930,7 @@ answer is written into the entity's [`Seen`](#seen), which is added with this
 component, and a [`SightChanged`](#sightchanged) is sent when it changes. The entity
 needs a `Transform` and should have no parent. The level is the one
 [`collision_for`](#collision_for) finds. Guide: [Seeing and sensing](sight.md);
-`examples/guards`. **Not run on a console yet.**
+`examples/guards`. Passed on a console, in `guards` (27 December 2026).
 
 | Field | Default | |
 |---|---|---|
@@ -5036,7 +5033,7 @@ which is added with this component. For what is not a [`Character`](#character):
 crate, a shadow, something that hovers. Colliders are not ground. The entity needs a
 `Transform`; the level is the one [`collision_for`](#collision_for) finds. Guide:
 [The ground under a thing](sight/ground.md#the-ground-under-a-thing-groundprobe);
-`examples/guards`. **Not run on a console yet.**
+`examples/guards`. Passed on a console, in `guards` (27 December 2026).
 
 | Field | Default | |
 |---|---|---|
@@ -5644,7 +5641,6 @@ Guide: [Sound and music](audio.md).
 
 Described with more room, step by step, in [Input](input.md). Buttons and sticks are
 read from Bevy's own `Gamepad`; the types here are what goes beyond one controller.
-None of it has been run on a console yet.
 
 ### `Port`
 
@@ -6188,8 +6184,7 @@ Guide: [Saves: Step 3: settings](saves/slots-settings-autosave.md#settings-that-
 
 Described step by step in [Time, tweens and random numbers](time.md), which also covers
 what Bevy itself brings (`Time`, `Timer`, the `FixedUpdate` schedule, delayed
-commands). `examples/tweens` uses every type here. **None of them has been run on a
-console yet**; they pass their checks on a PC and on the web.
+commands). `examples/tweens` uses every type here.
 
 `Delay`, `Cooldown` and `Tween` components are moved on by the plugin once a frame,
 after the game's `Update` systems, by `Time::delta()`: stop or slow Bevy's clock
@@ -6355,9 +6350,8 @@ the console.
 
 ## Menus and HUDs
 
-Described step by step in [Menus, HUDs and screens](ui.md). `examples/screens` uses
-every type here. **None of them has been run on a console yet**; they pass their checks
-on a PC and on the web.
+Described step by step in [Menus, HUDs and screens](ui.md). `examples/screens` uses every type
+here.
 
 ### `UiPlugin`
 
@@ -6664,8 +6658,7 @@ Guide: [Menus, HUDs and screens: A text box](ui/screens.md#a-text-box-that-types
 
 Described step by step in [Debugging a running game](debugging.md). `examples/debugs`
 uses every type here. They exist only with the crate's `debug` feature
-(`bevy_ps2 = { workspace = true, features = ["debug"] }`). **None of them has been run
-on a console yet**; they pass their checks on a PC and on the web.
+(`bevy_ps2 = { workspace = true, features = ["debug"] }`). 
 
 ### `DebugPlugin`
 

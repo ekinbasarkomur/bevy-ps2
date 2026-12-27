@@ -371,10 +371,9 @@ Put the file back with `git checkout examples/lifecycle`.
 
 ### Console status
 
-Not run on a console yet. It links for the console with no forbidden instructions, at
-2304 KiB of the 4096 KiB a program may have (`console-todo/lifecycle.md` lists what is
-to be watched on a real one). The orders on these pages were checked on a PC and in a
-browser; the game's code and Bevy's scheduler are the same on all three.
+Passed on a console on 27 December 2026: 35 of 35 checks. Its program takes 2360 KiB of the
+4096 KiB a program may have. Nobody has watched it there (`console-todo/lifecycle.md` lists
+what to look at).
 
 ### Files
 

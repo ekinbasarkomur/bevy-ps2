@@ -290,9 +290,8 @@ the system before the writer" and "a reader that first read when the game was ov
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
-  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
-  the 4096 KiB a program may have).
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026): 35 checks. Its
+  program takes 2360 KiB of the 4096 KiB a program may have.
 - A message type is two lists that swap once a frame; writing one is a push. Nothing
   is allocated per frame once the lists have grown to the game's busiest frame.
 - An observer is an entity, and a trigger is a command: it runs when the commands are
