@@ -249,7 +249,7 @@ on a console yet**.
   `examples/workflow` uses `LookFor`. A game that registers none has none of the code
   (`hello`, `quads` and `rally` are the size they were). **Not run on a console yet.**
 - **The engine's table of properties is complete for hits, senses, characters and
-  reactions** (`tools/engine-properties.json`, 113 entries, none marked as waiting for
+  reactions** (`tools/engine-properties.json`, 117 entries, none marked as waiting for
   a branch), and `tools/check-docs.py` now reads every `impl FromProperty` and
   `impl FromScene` of the engine, however it is written. In Blender's 3D view the
   add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
