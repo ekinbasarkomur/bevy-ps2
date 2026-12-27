@@ -211,6 +211,7 @@ impl Scenes {
             collision: None,
             props: props.to_vec(),
             by_name,
+            ledges: None,
         }))
     }
 }

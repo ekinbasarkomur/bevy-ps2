@@ -30,7 +30,8 @@ KEEP = {
 # below its last line by itself (`None` for the bottom), since panels differ in length.
 ADDON = {name: (0.065, 0.085, 1.0, None) for name in (
     "panel-guard", "panel-door", "panel-lamp-copy", "panel-lamp-plain", "panel-lamp-root", "panel-crates", "panel-spawner",
-    "panel-wrong", "panel-typo", "panel-lod", "panel-search", "panel-role", "panel-game")}
+    "panel-wrong", "panel-typo", "panel-lod", "panel-search", "panel-role", "panel-game",
+    "panel-vector", "panel-mesh", "panel-direction", "panel-color-alpha", "panel-asset")}
 ADDON["view-hints"] = (0.1, 0.22, 0.95, 0.76)
 
 

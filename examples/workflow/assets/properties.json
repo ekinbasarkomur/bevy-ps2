@@ -26,6 +26,25 @@
      "about": "What falls out when it breaks: names with commas between",
      "group": "",
      "list": true
+    },
+    {
+     "name": "Spill",
+     "type": "vector3",
+     "default": [
+      0,
+      0.5,
+      0
+     ],
+     "about": "Where its contents land, from its middle",
+     "group": "",
+     "unit": "metres"
+    },
+    {
+     "name": "Lid",
+     "type": "mesh",
+     "default": "",
+     "about": "The mesh object that is its lid",
+     "group": ""
     }
    ]
   },
@@ -65,6 +84,14 @@
      "default": "",
      "about": "The words on it",
      "group": ""
+    },
+    {
+     "name": "Leads",
+     "type": "asset",
+     "asset": "level",
+     "default": "",
+     "about": "The level behind it",
+     "group": ""
     }
    ]
   },
@@ -79,7 +106,7 @@
     0.27451,
     0.23529
    ],
-   "model": "PROP_Bot",
+   "model": "CH_Guard",
    "fields": [
     {
      "name": "Speed",
@@ -135,6 +162,17 @@
      ],
      "about": "Whose side it is on; the same side does not fight itself",
      "group": ""
+    },
+    {
+     "name": "Facing",
+     "type": "direction",
+     "default": [
+      0,
+      0,
+      -1
+     ],
+     "about": "The way it looks when it begins",
+     "group": ""
     }
    ]
   },
@@ -177,6 +215,18 @@
      "type": "switch",
      "default": true,
      "about": "Whether it is on when the level begins",
+     "group": ""
+    },
+    {
+     "name": "Glow",
+     "type": "color_alpha",
+     "default": [
+      1,
+      0.94118,
+      0.78431,
+      0.50196
+     ],
+     "about": "The haze round it: a colour, and how solid it is",
      "group": ""
     }
    ]
@@ -291,10 +341,10 @@
    "from": "engine"
   },
   {
-   "name": "SpawnRadius",
+   "name": "SpawnScatter",
    "type": "number",
    "default": 0.0,
-   "about": "They appear within this distance of the spawner. (In a level streamed by Tiles, on an object without Spawner: the distance within which the object itself is spawned; arrives with feat/tiles.)",
+   "about": "They appear within this distance of the spawner.",
    "group": "Spawner",
    "min": 0,
    "max": 10000,
@@ -602,14 +652,27 @@
    "name": "LodHide",
    "type": "number",
    "default": 0.0,
-   "about": "Beyond it, nothing of the object is drawn.",
+   "about": "Beyond it, nothing of the object is drawn (and, for a prop streamed by Tiles, no version of it is in memory).",
    "group": "Distances",
    "min": 0,
    "max": 100000,
    "unit": "metres",
    "reads": "engine",
    "on": "the finest object of a Lod, or a PropSpawn object in a world of Tiles",
-   "arrives_with": "feat/tiles",
+   "ring": true,
+   "from": "engine"
+  },
+  {
+   "name": "SpawnRadius",
+   "type": "number",
+   "default": 100.0,
+   "about": "Within it the object is spawned, beyond it despawned. Unset: the game's spawn_radius (100 m unless set). Not the spawner's SpawnScatter.",
+   "group": "Distances",
+   "min": 0,
+   "max": 100000,
+   "unit": "metres",
+   "reads": "engine",
+   "on": "a top-level object of a level streamed by Tiles",
    "ring": true,
    "from": "engine"
   },
@@ -617,14 +680,13 @@
    "name": "LoadRadius",
    "type": "number",
    "default": 0.0,
-   "about": "Within it the prop's file is in memory.",
+   "about": "Within it the prop's file is in memory. Unset: the game's prop_radius, or its load_radius.",
    "group": "Distances",
    "min": 0,
    "max": 100000,
    "unit": "metres",
    "reads": "engine",
    "on": "a PropSpawn object of a level streamed by Tiles",
-   "arrives_with": "feat/tiles",
    "ring": true,
    "from": "engine"
   },
@@ -632,11 +694,10 @@
    "name": "PropLodDistances",
    "type": "text",
    "default": "",
-   "about": "Where PROP_<Name>_LOD1, _LOD2 ... take over: metres with commas between.",
+   "about": "Where PROP_<Name>_LOD1, _LOD2 ... take over: metres with commas between. Unset: the game's prop_lods or lod_distances.",
    "group": "Distances",
    "reads": "engine",
    "on": "a PropSpawn object of a level streamed by Tiles",
-   "arrives_with": "feat/tiles",
    "from": "engine"
   },
   {
@@ -651,7 +712,6 @@
    "reads": "game",
    "register": "app.property::<DrawWithin>(\"DrawDistance\")",
    "on": "any object",
-   "arrives_with": "feat/draw-distance",
    "ring": true,
    "from": "engine",
    "registered": false
@@ -666,7 +726,19 @@
    "max": 10000,
    "unit": "metres",
    "companion_of": "DrawDistance",
-   "arrives_with": "feat/draw-distance",
+   "from": "engine"
+  },
+  {
+   "name": "DrawCell",
+   "type": "number",
+   "default": 0.0,
+   "about": "The converter cuts the mesh into pieces over a grid of this size, so that the draw distance and the edge of the view can leave pieces out one by one; 0: not cut. Not for meshes with bones, animated objects or objects with levels of detail.",
+   "group": "Distances",
+   "min": 0,
+   "max": 100000,
+   "unit": "metres",
+   "reads": "converter",
+   "on": "a mesh object",
    "from": "engine"
   },
   {

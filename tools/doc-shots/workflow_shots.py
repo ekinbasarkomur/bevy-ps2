@@ -71,11 +71,14 @@ def build():
     os.makedirs(os.path.join(game, "art"))
     shutil.copytree(os.path.join(ROOT, "examples", "workflow", "assets"), os.path.join(game, "assets"), ignore=shutil.ignore_patterns("*.glb"))
     shutil.copy(os.path.join(ROOT, "examples", "workflow", "Cargo.toml"), game)
+    # (The door leads to the example's second level, which is not in this .blend.)
+    os.makedirs(os.path.join(game, "assets", "levels"), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, "examples", "workflow", "assets", "levels", "LVL_Wrong.glb"), os.path.join(game, "assets", "levels"))
     open(os.path.join(game, "assets", "lod.toml"), "w").write("[default]\nLodLevels = 1\n\n[levels]\nLodTopTriangles = 3000\n")
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(game, "art", "yard.blend"))
     core.reload()
 
-    lamp, bot, yard, walls = collection("PROP_Lamp"), collection("PROP_Bot"), collection("LVL_Yard"), collection("COL_Yard")
+    lamp, bot, yard, walls = collection("PROP_Lamp"), collection("CH_Guard"), collection("LVL_Yard"), collection("COL_Yard")
     post = box("Lamp", lamp, (0, 0, 1.0), (0.08, 0.08, 1.0), (0.3, 0.3, 0.35))
     box("Lamp.Head", lamp, (0, 0, 1.2), (2.5, 2.5, 0.2), (1.0, 0.9, 0.6), post)
     put(post, Kind="Lamp", Brightness=2.0)
@@ -100,17 +103,18 @@ def build():
     crate = box("Crate.001", yard, (3, -3, 0.4), (0.4, 0.4, 0.4), (0.63, 0.43, 0.24))
     put(crate, Kind="Crate")
     full = box("Crate.002", yard, (4.2, -3, 0.4), (0.4, 0.4, 0.4), (0.63, 0.43, 0.24))
-    put(full, Kind="Crate", Weight=40.0, Contents="coin, key", Points=50)
+    lid = box("Crate.002.Lid", yard, (0, 0, 0.44), (1.1, 1.1, 0.1), (0.47, 0.31, 0.16), full)
+    put(full, Kind="Crate", Weight=40.0, Contents="coin, key", Points=50, Spill=[0.5, 0.0, 1.0], Lid=lid)
     for name, at in (("Lamp.A", (-4, -4, 0)), ("Lamp.B", (4, 3, 0))):
         copy = core.add_kind_object("Lamp", at)
         copy.name = name
     put(bpy.data.objects["Lamp.B"], Brightness=3.5, Tint=[1.0, 0.5, 0.25])
     own = box("Lamp.C", yard, (6, -5, 0.25), (0.2, 0.2, 0.25), (1, 1, 1))
-    put(own, Kind="Lamp")
+    put(own, Kind="Lamp", Glow=[0.2, 0.6, 1.0, 0.2])
     door = box("Door", yard, (0, 5, 1.0), (0.6, 0.05, 1.0), (0.5, 0.33, 0.2))
-    put(door, Kind="Door", Opens=bpy.data.objects["Lamp.B"], Open=True, Swing=math.radians(60.0), Sign="Keep out\nBy order of the guard")
+    put(door, Kind="Door", Opens=bpy.data.objects["Lamp.B"], Open=True, Swing=math.radians(60.0), Sign="Keep out\nBy order of the guard", Leads="Wrong")
     nest = empty("Nest", yard, (6, 0, 0), "CIRCLE", 0.6)
-    put(nest, Spawner="Guard", SpawnCount=3, SpawnEvery=0.5, SpawnMaxAlive=2, SpawnScatter=2.0, Speed=1.5)
+    put(nest, Spawner="Guard", SpawnCount=3, SpawnEvery=0.5, SpawnMaxAlive=2, SpawnScatter=2.0, Speed=1.5, Facing=[1.0, 0.0, 0.0])
     start = empty("Start", yard, (0, -5, 0), "ARROWS", 0.5)
     put(start, SpawnPoint="start")
     # The mistakes of the example's second level, here on three more objects.
@@ -207,6 +211,11 @@ STEPS = [
     (panel("Guard", hide="PROP_Lamp"), None),
     (panel("Crate.002", "Crate.001"), "panel-crates"),
     (panel("Nest"), "panel-spawner"),
+    (panel("Crate.002", search="spill"), "panel-vector"),
+    (panel("Crate.002", search="lid"), "panel-mesh"),
+    (panel("Nest", search="facing"), "panel-direction"),
+    (panel("Lamp.C", search="glow"), "panel-color-alpha"),
+    (panel("Door", search="leads"), "panel-asset"),
     (panel("Crate.Old"), "panel-wrong"),
     (panel("Lamp.Typo"), "panel-typo"),
     (panel("Ground"), "panel-lod"),

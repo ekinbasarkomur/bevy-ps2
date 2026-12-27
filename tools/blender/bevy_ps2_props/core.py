@@ -188,6 +188,15 @@ def entry_for(thing, name):
     return table().entry(name, kind_for_fields(thing))
 
 
+def blender_axes(entry, values):
+    """A vector or direction of the game's (y up), as given in Rust, in Blender's axes
+    (z up), as the object's property holds it: the converter turns it back."""
+    if entry.get("type") in ("vector3", "direction") and isinstance(values, (list, tuple)) and len(values) == 3:
+        x, y, z = values
+        return [x, -z + 0.0, y]
+    return values
+
+
 def default_value(entry):
     """What a field is when nothing sets it, in the form Blender keeps it."""
     kind, default = entry.get("type", "any"), entry.get("default")
@@ -207,7 +216,7 @@ def default_value(entry):
     if kind in props.VECTOR_SIZE:
         size = props.VECTOR_SIZE[kind][0]
         values = list(default) if isinstance(default, list) else [1.0 if kind.startswith("color") else 0.0] * size
-        return [float(v) for v in values]
+        return blender_axes(entry, [float(v) for v in values])
     if kind == "marker":
         return True
     if kind in ("text", "multiline", "object", "mesh", "asset", "any"):
@@ -307,12 +316,13 @@ def source_of(thing, entry):
     if name in table().settings:
         value = table().settings[name]
         numbers = props.numbers_of(value) if isinstance(value, str) and entry.get("type") in props.VECTOR_SIZE else None
-        return numbers or value, "the game's setting"
+        return blender_axes(entry, numbers) or value, "the game's setting"
     kind = kind_for_fields(thing)
     known = table().kinds.get(kind, {}).get("fields", []) if kind else []
+    default = blender_axes(entry, entry.get("default"))
     if any(field["name"] == name for field in known):
-        return entry.get("default"), f"the default of {kind}"
-    return entry.get("default"), "the default"
+        return default, f"the default of {kind}"
+    return default, "the default"
 
 
 # -- Levels of detail --------------------------------------------------------------------

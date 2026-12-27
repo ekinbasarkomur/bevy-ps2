@@ -190,6 +190,36 @@ def main():
     core.write(nest, core.table().entry("SpawnCount"), 3)
     check("a spawner shows the fields of the kind it makes, to hand on", core.kind_for_fields(nest) == "Guard" and core.entry_for(nest, "Speed")["unit"] == "metres_per_second")
 
+    # -- The other types: vector, direction, colour with alpha, mesh, asset. ------------
+    select(crates[1])
+    bpy.ops.bevy_ps2.set_field(name="Spill")
+    check("a vector starts from the default given in Rust (y up), in Blender's axes (z up)", [round(v, 6) for v in crates[1]["Spill"]] == [0.0, 0.0, 0.5] and crates[1].id_properties_ui("Spill").as_dict()["subtype"] == "XYZ")
+    crates[1]["Spill"] = [0.5, 0.0, 1.0]
+    lid = box("Crate.2.Lid", yard, (2.0, -4.0, 1.0), crates[1])
+    select(crates[1])
+    spill = core.entry_for(crates[1], "Lid")
+    offered = core.candidates(spill, crates[1])
+    check("a mesh field's picker offers the scene's mesh objects and no others", "Crate.2.Lid" in offered and "Nest" not in offered and "Post.A" not in offered and "Crate.2" not in offered)
+    bpy.ops.bevy_ps2.pick(name="Lid", value="Crate.2.Lid")
+    check("and keeps a pointer to the one picked", crates[1]["Lid"] == lid)
+    select(nest)
+    facing = core.entry_for(nest, "Facing")
+    check("an unset direction shows its default in Blender's axes", core.source_of(nest, facing) == ([0.0, 1.0, 0.0], "the default of Guard"))
+    bpy.ops.bevy_ps2.set_field(name="Facing")
+    check("a direction has Blender's direction ball", nest.id_properties_ui("Facing").as_dict()["subtype"] == "DIRECTION" and [round(v, 6) for v in nest["Facing"]] == [0.0, 1.0, 0.0])
+    nest["Facing"] = [1.0, 0.0, 0.0]
+    own = box("Lamp.C", yard, (6.0, -5.0, 0.0))
+    select(own)
+    bpy.ops.bevy_ps2.pick(name="Kind", value="Lamp")
+    bpy.ops.bevy_ps2.set_field(name="Glow")
+    check("a colour with alpha is four numbers with Blender's colour editor", len(own["Glow"]) == 4 and abs(own["Glow"][3] - 128 / 255) < 0.01 and own.id_properties_ui("Glow").as_dict()["subtype"] == "COLOR_GAMMA")
+    own["Glow"] = [0.2, 0.6, 1.0, 0.2]
+    select(door)
+    leads = core.entry_for(door, "Leads")
+    check("an asset field's picker offers what there is of its sort: the levels", core.candidates(leads, door) == ["Yard"])
+    bpy.ops.bevy_ps2.pick(name="Leads", value="Yard")
+    check("and keeps the name, without the collection's prefix", door["Leads"] == "Yard")
+
     # -- Copies of a prop: collection instances. ----------------------------------------
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children["LVL_Yard"]
     bpy.ops.bevy_ps2.add_kind(kind="Lamp")
@@ -214,12 +244,12 @@ def main():
     bpy.ops.bevy_ps2.set_field(name="Tint")
     second["Tint"] = [1.0, 0.5, 0.25]
     check("a colour is three numbers with Blender's colour editor", second.id_properties_ui("Tint").as_dict()["subtype"] == "COLOR_GAMMA")
-    bot = collection("PROP_Bot")
+    bot = collection("CH_Guard")
     box("Bot", bot)
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children["LVL_Yard"]
     bpy.ops.bevy_ps2.add_kind(kind="Guard")
     shown = bpy.context.object
-    check("a kind that loads its model itself is added as a copy to look at: Kind and no PropSpawn", core.extras(shown) == {"Kind": "Guard", "InstanceOf": "PROP_Bot"} and shown.instance_collection == bot)
+    check("a kind that loads its model itself is added as a copy to look at: Kind and no PropSpawn", core.extras(shown) == {"Kind": "Guard", "InstanceOf": "CH_Guard"} and shown.instance_collection == bot)
     shown.name, shown.location = "Guard.Two", (8.0, 0.0, 0.0)
     bpy.ops.bevy_ps2.add_kind(kind="Crate")
     check("a kind without a model is added as an empty in its shape", bpy.context.object.type == "EMPTY" and bpy.context.object.empty_display_type == "CUBE" and bpy.context.object["Kind"] == "Crate")
@@ -293,7 +323,7 @@ def main():
     bpy.ops.bevy_ps2.export()
     assets = os.path.join(game, "assets")
     files = sorted(os.path.relpath(os.path.join(folder, name), assets) for folder, _, names in os.walk(assets) for name in names)
-    check("Export writes each collection to its folder in the game's assets", files == ["levels/LVL_Yard.glb", "lod.toml", "properties.json", "props/PROP_Bot.glb", "props/PROP_Lamp.glb"])
+    check("Export writes each collection to its folder in the game's assets", files == ["characters/CH_Guard.glb", "levels/LVL_Yard.glb", "lod.toml", "properties.json", "props/PROP_Lamp.glb"])
     out = os.path.join(WORK, "converted")
     said = ""
     for sub, name in (("props", "PROP_Lamp"), ("levels", "LVL_Yard")):
@@ -306,7 +336,7 @@ def main():
     number = lambda value: struct.pack("<f", value)
     for name, value in (("Kind", b"Guard"), ("Round", b"Post.A, Post.B"), ("Mood", b"alert"), ("Team", number(5.0)), ("Swing", number(math.radians(60.0))),
                         ("Opens", b"Lamp.B"), ("Sign", b"Keep out\nBy order"), ("Contents", b"coin, key"), ("Points", number(50.0)),
-                        ("Tint", b"1 0.5 0.25"), ("Brightness", number(3.5)), ("PropSpawn", b"Lamp"), ("Spawner", b"Guard"), ("SpawnCount", number(3.0))):
+                        ("Tint", b"1 0.5 0.25"), ("Spill", b"0.5 1 0"), ("Lid", b"Crate.2.Lid"), ("Facing", b"1 0 0"), ("Glow", b"0.2 0.6 1 0.2"), ("Leads", b"Yard"), ("Brightness", number(3.5)), ("PropSpawn", b"Lamp"), ("Spawner", b"Guard"), ("SpawnCount", number(3.0))):
         check(f"the level's .scn carries {name}", name.encode() in level and value in level)
     check("the prop's .scn carries its root's defaults", b"Kind" in prop and b"Lamp" in prop and number(2.0) in prop)
     check("what is only for the tools is not in the game's file", b"InstanceOf" not in level and b"LodLevels" not in level)

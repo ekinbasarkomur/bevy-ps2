@@ -15,6 +15,8 @@ pub struct Lamp {
     pub brightness: f32,
     pub tint: Color,
     pub lit: bool,
+    /// The colour of the haze round it, and how solid that is (0 to 255).
+    pub glow: (Color, u8),
 }
 
 impl Lamp {
@@ -39,6 +41,8 @@ impl Kind for Lamp {
             .about("How strongly it shines: 4 is full"),
         Field::color("Tint", Color(255, 255, 255)).about("The colour of its light"),
         Field::switch("Lit", true).about("Whether it is on when the level begins"),
+        Field::color_alpha("Glow", Color(255, 240, 200), 128)
+            .about("The haze round it: a colour, and how solid it is"),
     ];
 
     fn setup(_: &mut EntityCommands, fields: &Fields) -> Self {
@@ -46,6 +50,7 @@ impl Kind for Lamp {
             brightness: fields.number("Brightness"),
             tint: fields.color("Tint"),
             lit: fields.switch("Lit"),
+            glow: fields.color_alpha("Glow"),
         }
     }
 

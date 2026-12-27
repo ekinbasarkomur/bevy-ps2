@@ -2,11 +2,12 @@
 //!
 //! In Blender: a mesh object with `Kind` = `Door`; `Opens` is picked from the scene's
 //! objects and arrives in the game as that object's entity.
+use alloc::string::String;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::EntityCommands;
 use bevy_math::Quat;
-use bevy_ps2::{Field, Fields, Kind, KindInfo, KindShape};
+use bevy_ps2::{Asset, Field, Fields, Kind, KindInfo, KindShape};
 use bevy_time::Time;
 use bevy_transform::components::Transform;
 
@@ -19,6 +20,8 @@ pub struct Door {
     pub swing: f32,
     /// How far it has swung.
     pub turned: f32,
+    /// The level behind it: a name for `levels.switch_to`, or empty.
+    pub leads: String,
 }
 
 impl Kind for Door {
@@ -30,6 +33,7 @@ impl Kind for Door {
             .range(0.0, 180.0)
             .about("How far it swings when open"),
         Field::multiline("Sign", "").about("The words on it"),
+        Field::asset("Leads", Asset::Level, "").about("The level behind it"),
     ];
 
     fn setup(_: &mut EntityCommands, fields: &Fields) -> Self {
@@ -38,6 +42,7 @@ impl Kind for Door {
             open: fields.switch("Open"),
             swing: fields.number("Swing"),
             turned: 0.0,
+            leads: String::from(fields.text("Leads")),
         }
     }
 

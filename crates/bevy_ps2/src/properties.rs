@@ -69,6 +69,20 @@
 //! that has one: the copy's marker, the prop's root, the game-wide value
 //! (`app.property_default`), the field's declared default.
 //!
+//! A rule whose component the prop's own value made and the copy's value does not
+//! (`from_property` gives `None` for it) leaves that copy without the component: it
+//! is taken off before the copy's values are applied.
+//!
+//! The same holds for a scene spawned later under something that has properties:
+//! under an entity with [`Properties`] of its own (a [`Model`](crate::Model) on an
+//! object or on what a [`Spawner`](crate::Spawner) made; that entity's kind stays its
+//! own), and under a child of a marker (a prop of a world in [`Tiles`](crate::Tiles),
+//! which arrives after its marker was settled, so the marker has kept every rule's
+//! component too, and names in those values are not looked up). A `PropSpawn`
+//! component put on an entity by hand spawns nothing and its rules wait for a scene
+//! that never comes: in code, put the values in the entity's `Properties` and a
+//! `Model` beside them.
+//!
 //! # The order, and `Ready`
 //!
 //! When a scene is spawned ([`Scenes::spawn`](crate::Scenes::spawn), a level
@@ -119,7 +133,19 @@ pub trait FromProperty: Component + Sized {
 }
 
 /// What one rule does: makes the component from the value and puts it on the entity.
-type Make = Box<dyn Fn(&Value, &Properties, &mut EntityCommands) + Send + Sync>;
+/// Says whether the value makes one.
+type Make = Box<dyn Fn(&Value, &Properties, &mut EntityCommands, Pass) -> bool + Send + Sync>;
+
+/// What a rule is asked to do.
+#[derive(Clone, Copy, PartialEq)]
+enum Pass {
+    /// Put the component on the entity, if the value makes one.
+    Make,
+    /// Only say whether the value makes one.
+    Ask,
+    /// Take the component off the entity, if the value makes none.
+    Withdraw,
+}
 /// What a rule for references does with the entities the property names.
 type Refer = Box<dyn Fn(Vec<Entity>, &mut EntityCommands) + Send + Sync>;
 /// What builds a kind on an entity.
@@ -212,9 +238,53 @@ impl PropertyComponents {
     fn apply(&self, properties: &Properties, entity: &mut EntityCommands) {
         for (name, make) in &self.rules {
             if let Some(value) = properties.get(name) {
-                make(value, properties, entity);
+                make(value, properties, entity, Pass::Make);
             }
         }
+    }
+
+    /// For the root of a copy whose marker set some values: takes off the components
+    /// that the prop's own values (`before`) made and the copy's (`after`) do not.
+    /// (Those the copy's values do make are put on when `after` is inserted.)
+    fn withdraw(&self, before: &Properties, after: &Properties, entity: &mut EntityCommands) {
+        for (name, make) in &self.rules {
+            if let (Some(old), Some(new)) = (before.get(name), after.get(name))
+                && make(old, before, entity, Pass::Ask)
+            {
+                make(new, after, entity, Pass::Withdraw);
+            }
+        }
+    }
+
+    /// Of what a copy's marker (or whatever a prop was spawned under) sets, `all`:
+    /// what goes to the prop's root, whose own properties are `root`, and what stays.
+    /// A property goes to the root if the root has it too or it is a field of the
+    /// root's kind; with `kind_too`, also if it is a field of the kind that `all`
+    /// gives the root in place of its own.
+    fn split(
+        &self,
+        root: Option<&Properties>,
+        all: &Properties,
+        kind_too: bool,
+    ) -> (Properties, Properties) {
+        let fields_of = |properties: Option<&Properties>| {
+            properties
+                .and_then(|properties| properties.text(self.kind_property))
+                .and_then(|kind| self.kind_fields(kind))
+                .unwrap_or(&[])
+        };
+        let renamed = kind_too && root.is_some_and(|root| root.has(self.kind_property));
+        let before = fields_of(root);
+        let after = if renamed { fields_of(Some(all)) } else { &[] };
+        let (mut over, mut mine) = (Properties::default(), Properties::default());
+        for (name, value) in &all.0 {
+            let theirs = (kind_too || name != self.kind_property)
+                && (root.is_some_and(|root| root.has(name))
+                    || before.iter().chain(after).any(|field| field.name == name));
+            let list = if theirs { &mut over } else { &mut mine };
+            list.0.push((name.clone(), value.clone()));
+        }
+        (over, mine)
     }
 
     /// Gives `entity` the components its references to other objects call for.
@@ -385,9 +455,18 @@ impl PropertyApp for App {
         name: &'static str,
         make: fn(&Value, &Properties) -> Option<T>,
     ) -> &mut Self {
-        let rule: Make = Box::new(move |value, all, entity| {
-            if let Some(component) = make(value, all) {
-                entity.insert(component);
+        let rule: Make = Box::new(move |value, all, entity, pass| {
+            let made = make(value, all);
+            match (made, pass) {
+                (Some(component), Pass::Make) => {
+                    entity.insert(component);
+                    true
+                }
+                (None, Pass::Withdraw) => {
+                    entity.remove::<T>();
+                    false
+                }
+                (made, _) => made.is_some(),
             }
         });
         registry(self.world_mut()).rules.push((name, rule));
@@ -523,6 +602,7 @@ fn on_scene(
     scenes: Option<Res<Scenes>>,
     players: Query<(&'static AnimationPlayer, Option<&'static SceneReady>)>,
     objects: Query<(Option<&'static Properties>, Has<PropSpawn>)>,
+    parents: Query<&ChildOf>,
     mut ready: MessageWriter<Ready>,
     mut commands: Commands,
 ) {
@@ -543,7 +623,29 @@ fn on_scene(
         players: &players,
         objects: &objects,
     };
-    settle(&settling, root, player, None, &mut ready, &mut commands);
+    // A scene spawned outside a level's own spawning, on an entity that has properties
+    // (a `Model` on an object or on what a spawner made) or under a copy's marker
+    // (a prop streamed in later): what that entity sets of the scene's root's values
+    // is this copy's.
+    let own = objects.get(root).ok().and_then(|(own, _)| own);
+    let above = || {
+        let (set, marker) = objects.get(parents.get(root).ok()?.parent()).ok()?;
+        set.filter(|_| marker)
+    };
+    let set = own
+        .map(|own| (own, false))
+        .or_else(|| Some((above()?, true)));
+    let over = set.map(|(set, kind_too)| {
+        let root_has = player
+            .entities
+            .first()
+            .and_then(|&first| objects.get(first).ok())
+            .and_then(|(properties, _)| properties);
+        rules.split(root_has, set, kind_too).0
+    });
+    let nothing = |_: &str| None;
+    let copy = over.as_ref().map(|over| (over, &nothing as _));
+    settle(&settling, root, player, copy, &mut ready, &mut commands);
 }
 
 /// Steps 2 and 3 of the [module](self)'s order for the scene spawned under `root`.
@@ -576,27 +678,15 @@ fn settle(
             let Some(all) = own else { continue };
             // The marker's properties that its prop also has go to the prop's root;
             // the rest are the marker's own.
-            let mut mine = Properties::default();
+            let mine;
             if let Ok((inner, _)) = players.get(entity) {
-                let mut over = Properties::default();
                 let root_has = inner
                     .entities
                     .first()
                     .and_then(|&first| objects.get(first).ok())
                     .and_then(|(properties, _)| properties);
-                let fields_of = |properties: Option<&Properties>| {
-                    properties
-                        .and_then(|properties| properties.text(rules.kind_property))
-                        .and_then(|kind| rules.kind_fields(kind))
-                        .unwrap_or(&[])
-                };
-                let (before, after) = (fields_of(root_has), fields_of(Some(all)));
-                for (name, value) in &all.0 {
-                    let theirs = root_has.is_some_and(|root| root.has(name))
-                        || before.iter().chain(after).any(|field| field.name == name);
-                    let list = if theirs { &mut over } else { &mut mine };
-                    list.0.push((name.clone(), value.clone()));
-                }
+                let (over, rest) = rules.split(root_has, all, true);
+                mine = rest;
                 settle(
                     settling,
                     entity,
@@ -626,7 +716,11 @@ fn settle(
                     }
                 }
                 merged = all;
-                // (Inserting them runs the property rules again, on the new values.)
+                // (Inserting them runs the property rules again, on the new values;
+                // what only the old values made is taken off first.)
+                if let Some(own) = own {
+                    rules.withdraw(own, &merged, &mut commands.entity(entity));
+                }
                 commands.entity(entity).insert(merged.clone());
                 let find = Find {
                     lookup: &lookup,
@@ -745,6 +839,7 @@ mod tests {
     use crate::scene::{PropSpawn, Scenes};
     use bevy_ecs::message::Messages;
     use bevy_ecs::name::Name;
+    use bevy_transform::components::Transform;
 
     #[derive(Component, Debug, PartialEq)]
     struct Lamp {
@@ -1011,6 +1106,140 @@ mod tests {
         world.flush();
         assert_eq!(world.resource::<Messages<Ready>>().len(), 0);
         assert_eq!(world.resource::<Built>().0.len(), 4);
+    }
+
+    /// A rule that makes nothing of a negative number.
+    #[derive(Component, Debug, PartialEq)]
+    struct Worth(u32);
+
+    impl FromProperty for Worth {
+        fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+            let worth = value.number()?;
+            (worth >= 0.0).then_some(Worth(worth as u32))
+        }
+    }
+
+    #[test]
+    fn a_copy_whose_value_makes_nothing_loses_the_component() {
+        let mut app = game();
+        app.property::<Worth>("Worth");
+        let mut scenes = Scenes::default();
+        let coin = scenes.scene_for_test(
+            &[(
+                "Coin",
+                None,
+                &[
+                    ("Worth", Value::Number(5.0)),
+                    ("Points", Value::Number(1.0)),
+                ],
+            )],
+            &[],
+        );
+        let yard = scenes.scene_for_test(
+            &[
+                ("Coin.A", None, &[("PropSpawn", text("Coin"))]),
+                (
+                    "Coin.B",
+                    None,
+                    &[("PropSpawn", text("Coin")), ("Worth", Value::Number(-1.0))],
+                ),
+                (
+                    "Coin.C",
+                    None,
+                    &[("PropSpawn", text("Coin")), ("Worth", Value::Number(9.0))],
+                ),
+            ],
+            &[(0, coin), (1, coin), (2, coin)],
+        );
+        let world = app.world_mut();
+        let root = scenes.spawn(yard, &mut world.commands());
+        world.insert_resource(scenes);
+        world.flush();
+        let coin_of = |world: &mut World, marker: &str| {
+            let marker = named(world, marker, root);
+            named(world, "Coin", marker)
+        };
+        let (a, b, c) = (
+            coin_of(world, "Coin.A"),
+            coin_of(world, "Coin.B"),
+            coin_of(world, "Coin.C"),
+        );
+        assert_eq!(world.get::<Worth>(a), Some(&Worth(5)));
+        // The copy's value makes nothing: what the prop's own value made is gone, and
+        // the components of its other properties stay.
+        assert_eq!(world.get::<Worth>(b), None);
+        assert_eq!(world.get::<Points>(b), Some(&Points(1)));
+        assert_eq!(world.get::<Worth>(c), Some(&Worth(9)));
+    }
+
+    #[test]
+    fn a_scene_under_an_entity_with_properties_is_its_copy() {
+        let mut app = game();
+        let mut scenes = Scenes::default();
+        let lamp = scenes.scene_for_test(
+            &[(
+                "Lamp",
+                None,
+                &[("Kind", text("Lamp")), ("Points", Value::Number(5.0))],
+            )],
+            &[],
+        );
+        let world = app.world_mut();
+        // By hand: an entity with the values this copy sets, and the prop under it.
+        let holder = world
+            .spawn((
+                Transform::IDENTITY,
+                Properties::default()
+                    .with("Brightness", 7.0)
+                    .with("Points", 70.0)
+                    .with("Kind", "Guard")
+                    .with("Speed", 4.0),
+            ))
+            .id();
+        // Streamed: the marker is there first, the prop comes under a child of it.
+        let marker = world
+            .spawn((
+                Transform::IDENTITY,
+                PropSpawn {
+                    prop: String::from("Lamp"),
+                },
+                Properties::default()
+                    .with("PropSpawn", "Lamp")
+                    .with("Warm", true),
+            ))
+            .id();
+        let child = world.spawn((Transform::IDENTITY, ChildOf(marker))).id();
+        scenes.spawn_under(lamp, holder, &mut world.commands());
+        scenes.spawn_under(lamp, child, &mut world.commands());
+        world.insert_resource(scenes);
+        world.flush();
+        let under_holder = named(world, "Lamp", holder);
+        assert_eq!(
+            world.get::<Lamp>(under_holder),
+            Some(&Lamp {
+                brightness: 7.0,
+                warm: false
+            })
+        );
+        assert_eq!(world.get::<Points>(under_holder), Some(&Points(70)));
+        // The holder's kind is its own: the prop's root stays a lamp.
+        assert_eq!(world.get::<KindOf>(under_holder), Some(&KindOf("Lamp")));
+        assert!(world.get::<Guard>(under_holder).is_none());
+        assert_eq!(world.get::<Points>(holder), Some(&Points(70)));
+        let streamed = named(world, "Lamp", child);
+        assert_eq!(
+            world.get::<Lamp>(streamed),
+            Some(&Lamp {
+                brightness: 1.0,
+                warm: true
+            })
+        );
+        let ready: Vec<Entity> = world
+            .resource_mut::<Messages<Ready>>()
+            .drain()
+            .map(|ready| ready.root)
+            .collect();
+        assert_eq!(ready, [holder, child]);
     }
 
     #[test]

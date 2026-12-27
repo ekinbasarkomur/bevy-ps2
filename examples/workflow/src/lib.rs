@@ -19,6 +19,12 @@
 //!   the yard's, and the yard's before `LevelLoaded`.
 //! - **A spawner** (`Spawner` = `Guard` on the empty `Nest`) makes three guards, two
 //!   at a time. The game removes one, and the third appears.
+//! - **A bot with bones**: a guard looks like the character `CH_Guard`, a mesh on
+//!   three bones with two animations. Each guard, placed or spawned, has its own
+//!   player: the one on its round walks while the spawned ones stand and look about.
+//! - **Every type of field** is used by some kind: numbers, switches, text, lists,
+//!   choices, flags, colours (with and without alpha), vectors, directions, angles,
+//!   references to objects and meshes, and names of assets.
 //! - **The list for the tools**, `assets/properties.json`, is made from these
 //!   registrations by every build (`./x props workflow`). The converter checks the
 //!   levels against it: `LVL_Wrong` has a mistake in every object, and the build says
@@ -36,10 +42,10 @@ use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
 use bevy_math::Vec3;
 use bevy_ps2::{
-    Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, Field, FrameStats, FromProperty,
-    KindOf, LevelFlowPlugin, LevelLoaded, Levels, Meshes, MoveIntent, PropSpawn, Properties,
-    PropertyApp, PropertyComponents, Ps2Plugin, Ready, SceneReady, Scenes, Spawned, SpawnedBy,
-    SpawnedGone, Spawner, UnknownKind, Value,
+    AnimationPlayer, Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, Field,
+    FrameStats, FromProperty, KindOf, LevelFlowPlugin, LevelLoaded, Levels, Mesh3d, Meshes,
+    MoveIntent, PropSpawn, Properties, PropertyApp, PropertyComponents, Ps2Plugin, Ready,
+    SceneReady, Scenes, Skin, Spawned, SpawnedBy, SpawnedGone, Spawner, UnknownKind, Value,
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
@@ -87,6 +93,12 @@ struct Log {
     most_alive: usize,
     removed: bool,
     reported: bool,
+    /// The farthest a leg has swung so far (the sine of half the angle), among the
+    /// guard on its round and among the spawner's, who stand.
+    walker_legs: f32,
+    standing_legs: f32,
+    /// The farthest the hips of one of the spawner's have turned.
+    standing_hips: f32,
 }
 
 fn main() {
@@ -118,12 +130,20 @@ fn main() {
         .add_message::<Spawned>()
         .add_message::<SpawnedGone>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (note, arrive, remove_one))
+        // (`note` before `arrive`: both read what was sent before `Update`, and the
+        // checks ask which of the two messages was there first.)
+        .add_systems(Update, ((note, arrive).chain(), remove_one, watch_bones))
         .add_systems(First, checks)
         .run();
 }
 
-fn setup(mut commands: Commands, mut levels: ResMut<Levels>) {
+fn setup(
+    mut commands: Commands,
+    mut levels: ResMut<Levels>,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+) {
     commands.spawn((
         Camera3d {
             fov_degrees: 55.0,
@@ -132,8 +152,11 @@ fn setup(mut commands: Commands, mut levels: ResMut<Levels>) {
         },
         Transform::from_xyz(0.0, 11.0, 13.0).looking_at(Vec3::new(0.0, 0.0, -1.0), Vec3::Y),
     ));
-    // The guards' figure is loaded with the level, not when the first guard appears.
-    levels.switch_to("Yard").with_prop("Bot");
+    // The guards' figure is read now, not when the first guard appears.
+    if let Err(error) = scenes.load("characters/CH_Guard.scn", &mut display, &mut meshes) {
+        println!("CH_Guard: {error:?}");
+    }
+    levels.switch_to("Yard");
 }
 
 /// Writes down what the engine reports.
@@ -197,6 +220,34 @@ fn remove_one(
     }
 }
 
+/// Notes how far the guards' bones have turned: the legs of the one that walks, and
+/// the legs and hips of those that stand.
+fn watch_bones(
+    guards: Query<(Entity, Has<SpawnedBy>), With<Guard>>,
+    parents: Query<&ChildOf>,
+    bones: Query<(Entity, &Name, &Transform)>,
+    mut log: ResMut<Log>,
+) {
+    for (bone, name, at) in &bones {
+        let (leg, hips) = (name.as_str() == "Leg.L", name.as_str() == "Hips");
+        if !(leg || hips) {
+            continue;
+        }
+        // Whose bone it is: the guard above it.
+        let owner = parents
+            .iter_ancestors(bone)
+            .find_map(|above| guards.get(above).ok());
+        match owner {
+            Some((_, false)) if leg => log.walker_legs = log.walker_legs.max(at.rotation.x.abs()),
+            Some((_, true)) if leg => {
+                log.standing_legs = log.standing_legs.max(at.rotation.x.abs())
+            }
+            Some((_, true)) => log.standing_hips = log.standing_hips.max(at.rotation.y.abs()),
+            _ => {}
+        }
+    }
+}
+
 /// What the checks read.
 type World<'w, 's> = (
     Query<
@@ -210,6 +261,19 @@ type World<'w, 's> = (
         ),
     >,
     Query<'w, 's, (&'static Guard, Has<MoveIntent>, Option<&'static SpawnedBy>)>,
+    Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Guard,
+            &'static Transform,
+            Option<&'static AnimationPlayer>,
+            Has<SpawnedBy>,
+        ),
+    >,
+    Query<'w, 's, (Has<Skin>, Has<Mesh3d>)>,
+    Res<'w, Scenes>,
     Query<'w, 's, (&'static Crate, Option<&'static Points>)>,
     Query<'w, 's, &'static Lamp>,
     Query<'w, 's, &'static Door>,
@@ -223,7 +287,7 @@ fn checks(
     rules: Res<PropertyComponents>,
     levels: Res<Levels>,
     mut log: ResMut<Log>,
-    (names, guards, crates, lamps, doors, spawners, unknown, roots): World,
+    (names, guards, bots, parts, scenes, crates, lamps, doors, spawners, unknown, roots): World,
 ) {
     if log.reported || stats.frame < CHECK_AT {
         return;
@@ -276,17 +340,32 @@ fn checks(
                 &Crate {
                     weight: 10.0,
                     contents: Vec::new(),
+                    spill: Vec3::new(0.0, 0.5, 0.0),
+                    lid: None,
                 },
                 None,
             )),
     );
+    let lid = find("Crate.002", level).and_then(|full| find("Crate.002.Lid", Some(full)));
     let full = Crate {
         weight: 40.0,
         contents: alloc::vec![String::from("coin"), String::from("key")],
+        // (In Blender 0.5 0 1, with z up: the converter turned it to the game's axes.)
+        spill: Vec3::new(0.5, 1.0, 0.0),
+        lid,
     };
     t.check(
         "a crate with values of its own has them, and a property rule applied beside the kind",
         crate_of("Crate.002") == Some((&full, Some(&Points(50)))),
+    );
+    t.check(
+        "a vector field arrived in the game's axes, and a mesh field as the mesh object's entity",
+        crate_of("Crate.002").is_some_and(|(full, _)| {
+            full.spill == Vec3::new(0.5, 1.0, 0.0)
+                && full.lid.is_some()
+                && full.lid == lid
+                && lid.is_some_and(|lid| parts.get(lid).is_ok_and(|(_, mesh)| mesh))
+        }),
     );
     t.check(
         "every object of a kind carries KindOf",
@@ -313,6 +392,11 @@ fn checks(
     t.check(
         "a lamp of the level itself has the kind's default, and the game-wide tint",
         own.is_some_and(|lamp| lamp.brightness == 1.0 && lamp.tint == WARM),
+    );
+    t.check(
+        "a colour with alpha arrived as four parts where it is set, and is the default elsewhere",
+        own.is_some_and(|lamp| lamp.glow == (Color(51, 153, 255), 51))
+            && lamp_of("Lamp.A").is_some_and(|lamp| lamp.glow == (Color(255, 240, 200), 128)),
     );
     let markers = [find("Lamp.A", level), find("Lamp.B", level)];
     t.check(
@@ -342,6 +426,11 @@ fn checks(
                 && (door.swing - 60f32.to_radians()).abs() < 1e-4
                 && (door.turned - door.swing).abs() < 1e-4
         }),
+    );
+
+    t.check(
+        "an asset field arrived as the name it was given: the level behind the door",
+        door.is_some_and(|door| door.leads == "Wrong"),
     );
 
     // Ready: children first, and before LevelLoaded.
@@ -398,6 +487,63 @@ fn checks(
             && made
                 .iter()
                 .all(|guard| guard.speed == 1.5 && guard.round.is_empty()),
+    );
+
+    // Bots with bones: each guard has its own figure, skin and player.
+    let figure = |bot: Entity| find("Guard", Some(bot));
+    let animation = |player: Option<&AnimationPlayer>| {
+        let player = player?;
+        let playing = player.playing()?;
+        ["Walk", "Idle"]
+            .into_iter()
+            .find(|name| scenes.animation(player.scene(), name) == Some(playing))
+    };
+    let mut times: Vec<f32> = Vec::new();
+    for (_, _, _, player, _) in &bots {
+        times.extend(player.map(|player| player.time));
+    }
+    println!(
+        "bots {}, player times {:?}, legs walking {} standing {}, hips standing {}",
+        bots.iter().count(),
+        times,
+        log.walker_legs,
+        log.standing_legs,
+        log.standing_hips
+    );
+    t.check(
+        "every guard, placed or spawned, has the boned figure: a mesh with a Skin under it",
+        bots.iter().count() == 3
+            && bots.iter().all(|(bot, ..)| {
+                figure(bot).is_some_and(|mesh| parts.get(mesh) == Ok((true, true)))
+            }),
+    );
+    t.check(
+        "each has a player of its own: the one on its round plays Walk, the spawned ones Idle",
+        bots.iter().all(|(_, _, _, player, spawned)| {
+            animation(player) == Some(if spawned { "Idle" } else { "Walk" })
+        }),
+    );
+    t.check(
+        "each animates in its own time: no two players are at the same moment",
+        times.len() == 3
+            && times[0] != times[1]
+            && times[1] != times[2]
+            && times[0] != times[2]
+            && times.iter().all(|&time| time > 0.0),
+    );
+    t.check(
+        "the bones moved: the walker's legs swung, the standing ones' hips turned and their legs did not",
+        log.walker_legs > 0.2 && log.standing_hips > 0.08 && log.standing_legs == 0.0,
+    );
+    t.check(
+        "a direction field: the spawned guards look the way the spawner's Facing says, the other its default",
+        bots.iter().all(|(_, guard, at, _, spawned)| {
+            if spawned {
+                guard.facing == Vec3::X && (at.rotation * Vec3::NEG_Z).distance(Vec3::X) < 1e-3
+            } else {
+                guard.facing == Vec3::NEG_Z
+            }
+        }),
     );
 
     // The level with mistakes, at run time.

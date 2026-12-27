@@ -23,11 +23,16 @@
 //! is despawned; [`Spawner::made`] and [`Spawner::gone`] count them. With `respawn`
 //! off the dead stay dead: the spawner makes `count` in all and then rests.
 //!
+//! A spawner whose kind the game has not registered makes nothing: it gets an
+//! [`UnknownKind`](crate::UnknownKind) with the name it asked for, one line is
+//! printed, and it waits (if the kind is registered or the name corrected later, it
+//! begins).
+//!
 //! One job, on the plugin's list from the first `Spawner` (see [`crate::jobs`]); a
 //! game without one has none of this code (every function here is `#[inline]`, as in
 //! `hits.rs`). Nothing is allocated in a frame in which nothing is made.
 use crate::jobs;
-use crate::kinds::build_kind;
+use crate::kinds::{UnknownKind, build_kind};
 use crate::level_ref::register_message;
 use crate::properties::PropertyComponents;
 use crate::scene::{Properties, Value};
@@ -192,6 +197,7 @@ type Spawning<'w, 's> = (
             &'static Transform,
             Option<&'static ChildOf>,
             Option<&'static Properties>,
+            Has<UnknownKind>,
         ),
     >,
     Query<'w, 's, (), With<SpawnedBy>>,
@@ -207,8 +213,25 @@ fn job(world: &mut World, state: &mut jobs::State, delta: Duration) {
         world,
         state,
         |(mut commands, mut spawners, there, rules, mut spawned, mut gone)| {
-            let kind_property = rules.map_or("Kind", |rules| rules.kind_property());
-            for (entity, mut spawner, place, parent, properties) in &mut spawners {
+            let kind_property = rules.as_ref().map_or("Kind", |rules| rules.kind_property());
+            for (entity, mut spawner, place, parent, properties, idle) in &mut spawners {
+                // A kind nobody registered: said once, and nothing is made.
+                let known = rules
+                    .as_ref()
+                    .is_some_and(|rules| rules.kind_fields(&spawner.kind).is_some());
+                if known == idle {
+                    if idle {
+                        commands.entity(entity).remove::<UnknownKind>();
+                    } else {
+                        ps2_rt::println!("Kind: there is no kind called '{}'", spawner.kind);
+                        commands
+                            .entity(entity)
+                            .insert(UnknownKind(spawner.kind.clone()));
+                    }
+                }
+                if !known {
+                    continue;
+                }
                 // (Looked at without marking the spawner changed, in a frame in which
                 // nothing happens to it.)
                 if spawner.alive.iter().any(|&one| !there.contains(one)) {
@@ -421,13 +444,35 @@ mod tests {
         frame(&mut app, 0.1);
         assert_eq!(bots(&mut app).len(), 2);
         assert_eq!(app.world().get::<Spawner>(spawner).unwrap().made, 3);
-        // A kind nobody registered: the entity is there, marked.
+    }
+
+    #[test]
+    fn a_spawner_of_an_unknown_kind_makes_nothing() {
+        let mut app = game();
         let odd = app
             .world_mut()
             .spawn((Spawner::new("Ghost"), Transform::IDENTITY))
             .id();
+        let entities = app.world().entities().len();
+        for _ in 0..3 {
+            frame(&mut app, 0.1);
+        }
+        // Marked on the spawner itself, nothing made, nothing told.
+        let world = app.world_mut();
+        assert_eq!(
+            world.get::<UnknownKind>(odd),
+            Some(&UnknownKind(String::from("Ghost")))
+        );
+        let state = world.get::<Spawner>(odd).unwrap();
+        assert_eq!((state.made, state.alive().len()), (0, 0));
+        assert!(!state.finished());
+        assert_eq!(world.entities().len(), entities);
+        assert_eq!(world.resource::<Messages<Spawned>>().len(), 0);
+        // The name corrected: the mark goes and it begins.
+        world.get_mut::<Spawner>(odd).unwrap().kind = String::from("Bot");
         frame(&mut app, 0.1);
-        let made = app.world().get::<Spawner>(odd).unwrap().alive()[0];
-        assert!(app.world().get::<UnknownKind>(made).is_some());
+        frame(&mut app, 0.1);
+        assert!(app.world().get::<UnknownKind>(odd).is_none());
+        assert_eq!(bots(&mut app).len(), 1);
     }
 }

@@ -276,7 +276,9 @@ impl Field {
         Field::new(name, FieldType::Vector2, Preset::Numbers(of))
     }
 
-    /// Three numbers: a place or a size, in the game's axes (y is up).
+    /// Three numbers: an offset or a size. The default here and the value read are in
+    /// the game's axes (y is up); in Blender the three numbers are in Blender's (z is
+    /// up), and the converter turns them, as the exporter turns an object's place.
     #[inline]
     pub const fn vector3(name: &'static str, default: [f32; 3]) -> Field {
         let of = [default[0], default[1], default[2], 0.0];
@@ -291,7 +293,7 @@ impl Field {
         Field::new(name, FieldType::Angle, Preset::Number(radians)).unit(Unit::Degrees)
     }
 
-    /// A direction: three numbers of length 1, in the game's axes (y is up).
+    /// A direction: three numbers of length 1. Axes as for [`Field::vector3`].
     #[inline]
     pub const fn direction(name: &'static str, default: [f32; 3]) -> Field {
         let of = [default[0], default[1], default[2], 0.0];
