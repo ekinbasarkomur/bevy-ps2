@@ -107,7 +107,7 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](../aim.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
+| [`aim`](../aim/assist.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 226 | Tells the cameras whose right stick turns them, and where the recording plays |
 | [`debugs`](../debugging.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
@@ -659,8 +659,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](../aim.md#the-aim-example) | `Recording` at `examples/aim/src/lib.rs` line 302; `self_play` at line 281 | A recording presses the buttons while a script sets the view for each test |
-| [`aim-targets`](../aim.md#the-aim-targets-example) | `self_play` at `examples/aim-targets/src/lib.rs` line 221 | A script sets the view for each test; the checks run only then |
+| [`aim`](../aim/assist.md#the-aim-example) | `Recording` at `examples/aim/src/lib.rs` line 302; `self_play` at line 281 | A recording presses the buttons while a script sets the view for each test |
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `self_play` at `examples/aim-targets/src/lib.rs` line 221 | A script sets the view for each test; the checks run only then |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `self_play` at `examples/auto-lod/src/lib.rs` line 189 | The camera's ride and the checks run only in self-play |
 | [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 242 | A script serves and keeps the bat under the ball |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 376 | A script walks a path and jumps where the floor ends |

@@ -21,7 +21,7 @@ Plain names in Blender and in `assets/`, not properties: the prefix of a collect
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | A collection whose name starts with `LVL_` is the part of a level you see: the ground, the walls, the camera, the sun, and the empties that say where things go | [`aim-targets`](aim.md#the-aim-targets-example), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`dusk`](lighting/examples.md#the-dusk-example), [`gallery`](examples/gallery.md), [`gleamway`](examples/gleamway.md), [`grabs`](climbing.md#the-grabs-example), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`puppet`](animation/bones.md#the-puppet-example), [`rally`](examples/rally.md), [`scene`](examples/scene.md), [`surfaces`](effects.md#the-surfaces-example) |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | A collection whose name starts with `LVL_` is the part of a level you see: the ground, the walls, the camera, the sun, and the empties that say where things go | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`dusk`](lighting/examples.md#the-dusk-example), [`gallery`](examples/gallery.md), [`gleamway`](examples/gleamway.md), [`grabs`](climbing.md#the-grabs-example), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`puppet`](animation/bones.md#the-puppet-example), [`rally`](examples/rally.md), [`scene`](examples/scene.md), [`surfaces`](effects.md#the-surfaces-example) |
 | [`COL_<Name>` collections](blender/names.md#col_name-collections) | A collection whose name starts with `COL_` holds the surfaces of a level that things collide with: floors, walls, ramps | [`dusk`](lighting/examples.md#the-dusk-example), [`gleamway`](examples/gleamway.md), [`grabs`](climbing.md#the-grabs-example), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`rally`](examples/rally.md), [`scene`](examples/scene.md) |
 | [`PROP_<Name>` collections](blender/names.md#prop_name-collections) | A collection whose name starts with `PROP_` is a thing used on its own, any number of times: a lantern, a gem, a crate, an enemy | [`auto-lod`](lod/examples.md#the-auto-lod-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`gallery`](examples/gallery.md), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`lod-props`](lod/examples.md#the-lod-props-example), [`rally`](examples/rally.md), [`scene`](examples/scene.md) |
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | A collection whose name starts with `CH_` is a character: its meshes, its armature if it has one, and its animations | [`climb`](climbing/climb.md#the-climb-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`feet`](ik.md#the-feet-example), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md), [`layers`](animation/layers.md#the-layers-example), [`levels`](levels/example.md#the-levels-example), [`puppet`](animation/bones.md#the-puppet-example), [`rally`](examples/rally.md), [`scene`](examples/scene.md) |
@@ -96,8 +96,8 @@ Read when the game registers the component ([Properties that become components](
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [`AimTarget`](aim.md#the-aimtarget-property) | Marks the object as something that may be aimed at | [`aim-targets`](aim.md#the-aim-targets-example) |
-| [`AimHeight`](aim.md#the-aimheight-property) | Lifts the point that aim assist aims at above the object's origin | [`aim-targets`](aim.md#the-aim-targets-example) |
+| [`AimTarget`](aim/targets-by-property.md#the-aimtarget-property) | Marks the object as something that may be aimed at | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) |
+| [`AimHeight`](aim/targets-by-property.md#the-aimheight-property) | Lifts the point that aim assist aims at above the object's origin | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) |
 
 ## Your own properties
 
@@ -105,4 +105,4 @@ Any other name is your game's own.
 
 | Property or name | What it does | Shown by |
 |---|---|---|
-| [Your own properties](blender-properties.md#your-own-properties) | Any custom property the engine does not know is yours: `Health`, `Opens`, `Waypoint` | [`aim-targets`](aim.md#the-aim-targets-example), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md) |
+| [Your own properties](blender-properties.md#your-own-properties) | Any custom property the engine does not know is yours: `Health`, `Opens`, `Waypoint` | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example), [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`gleamway`](examples/gleamway.md), [`hopper`](examples/hopper.md) |

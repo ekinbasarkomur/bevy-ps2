@@ -81,8 +81,8 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | Feature | What it is | Example program |
 |---|---|---|
 | [Hit queries: shots and swings](aim.md#hit-queries-shots-and-swings) | The overlap pass knows where every collider is | [`targets`](aim.md#the-targets-example) |
-| [Aim assist](aim.md#aim-assist) | `Assist` helps a pad aim: a target near the middle of the screen draws the aim onto itself, a share of the angle each frame, and the stick turns more slowly over it | [`aim`](aim.md#the-aim-example), [`targets`](aim.md#the-targets-example) |
-| [Aim assist by property](aim.md#aim-assist-by-property) | Aim assist with no list of targets anywhere | [`aim-targets`](aim.md#the-aim-targets-example) |
+| [Aim assist](aim/assist.md#aim-assist) | `Assist` helps a pad aim: a target near the middle of the screen draws the aim onto itself, a share of the angle each frame, and the stick turns more slowly over it | [`aim`](aim/assist.md#the-aim-example), [`targets`](aim.md#the-targets-example) |
+| [Aim assist by property](aim/targets-by-property.md#aim-assist-by-property) | Aim assist with no list of targets anywhere | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) |
 
 ## Cameras
 
@@ -103,7 +103,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [A loading screen](levels.md#a-loading-screen) | A level comes in a part each frame, and a frame is drawn after each part | [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [Markers and templates](levels/placing.md#markers-and-templates) | A level says where things are; the game decides what they are | [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | A custom property set on an object in Blender arrives on its entity in the game | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`gallery`](examples/gallery.md) |
-| [Properties that become components](blender-properties.md#properties-that-become-components) | Say once which Blender custom property becomes which component, and the engine puts that component on every object that has the property | [`aim-targets`](aim.md#the-aim-targets-example) |
+| [Properties that become components](blender-properties.md#properties-that-become-components) | Say once which Blender custom property becomes which component, and the engine puts that component on every object that has the property | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) |
 | [Spawn points](levels/placing.md#spawn-points) | A spawn point is an object of the level that says where the player starts | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 
 ## Levels of detail

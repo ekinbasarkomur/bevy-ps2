@@ -93,8 +93,8 @@ Where to begin reading.
 | Example | What it shows | Picture |
 |---|---|---|
 | [`targets`](../aim.md#the-targets-example) | Hit queries: a crosshair that finds the first thing under it; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the two crates in front once each; aim assist | <img src="../images/examples/targets.png" width="128" alt="targets"> |
-| [`aim`](../aim.md#the-aim-example) | Aim assist and nothing else: a view turned with the right stick and five targets round it, one of them behind a wall | <img src="../images/examples/aim.png" width="128" alt="aim"> |
-| [`aim-targets`](../aim.md#the-aim-targets-example) | Aim assist by property: a small range made by a script the way Blender would export it |  |
+| [`aim`](../aim/assist.md#the-aim-example) | Aim assist and nothing else: a view turned with the right stick and five targets round it, one of them behind a wall | <img src="../images/examples/aim.png" width="128" alt="aim"> |
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | Aim assist by property: a small range made by a script the way Blender would export it |  |
 
 ## Levels and worlds
 

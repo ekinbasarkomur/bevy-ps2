@@ -2145,7 +2145,7 @@ way.
 
 The nearest point of a level to a point, from `Collision::closest_point`.
 
-Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2161,7 +2161,7 @@ every `Collision` together. Every question counts (`ground`, `push_out`, rays, s
 `closest_point`, the overlaps), also those a [`Character`](#character) or a follow
 camera asks.
 
-Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2506,7 +2506,7 @@ What a shot, a moving ball, a punch or a blade meets among the [`Collider`](#col
 and whose they are. Methods on the [`Overlaps`](#overlaps) resource, which knows where
 every collider was at the end of the last frame (an entity despawned since is still
 named: ask with `Query::get`). A game that never asks has none of their code. The guide
-is [Collision: hit queries](aim.md#hit-queries-shots-aiming-and-swings);
+is [Collision: hit queries](aim.md#hit-queries-shots-and-swings);
 `examples/targets` uses all of them.
 
 | Method | |
@@ -2532,7 +2532,7 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
 
 Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
 the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
-[Shots, swings and aiming: Aim assist](aim.md#aim-assist). A game that never calls it has none of
+[Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist). A game that never calls it has none of
 its code. `examples/aim` shows it alone. Not run on a console yet.
 
 | Field | Default | |
@@ -2561,13 +2561,13 @@ stick *= help.slow;
 Which target an [`Assist`](#assist) takes when several are in its cone: `Centre` (the
 default), the one nearest the middle of the screen; `Nearest`, the one nearest in metres.
 
-Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist).
 
 #### `AssistHelp`
 
 What an [`Assist`](#assist) does this frame.
 
-Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-and-swings).
 
 | Field | |
 |---|---|
@@ -2581,7 +2581,7 @@ Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#
 
 Aim assist with no list of targets: [`AimTarget`](#aimtarget) on what may be aimed at,
 [`AimAssist`](#aimassist) on the camera, and the help read off its
-[`AimHelp`](#aimhelp). Guide: [Shots, swings and aiming: Aim assist by property](aim.md#aim-assist-by-property). The job is enlisted by the first
+[`AimHelp`](#aimhelp). Guide: [Shots, swings and aiming: Aim assist by property](aim/targets-by-property.md#aim-assist-by-property). The job is enlisted by the first
 `AimAssist`: a game without one has none of its code. `examples/aim-targets` checks it.
 Not run on a console yet.
 
@@ -2644,7 +2644,7 @@ Component, added with [`AimAssist`](#aimassist): this frame's help.
 Which colliders a hit query sees. `HitFilter::ALL` (the default): every layer, no
 triggers.
 
-Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-and-swings).
 
 | | |
 |---|---|
@@ -2657,7 +2657,7 @@ Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#
 
 Where a ray or a moving ball first meets a collider.
 
-Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-and-swings).
 
 | Field | |
 |---|---|
@@ -2672,7 +2672,7 @@ Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#
 methods `distance()`, `point()`, `normal()` and `entity()` (`None` for the level) work
 for both.
 
-Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-and-swings).
 
 #### `HitOnce`
 
@@ -2694,7 +2694,7 @@ How much work the hit queries have been: running totals, as
 there). Fields `queries` (questions asked) and `shapes` (colliders tested exactly);
 `HitStats::total()` and `since(earlier)`.
 
-Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim/assist.md#aim-assist).
 
 ### `OverlapStarted`
 

@@ -682,15 +682,15 @@ more, in the same file:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 312 |
-| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
 | [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 282 |
 | [The character controller](#the-character-controller) | `Character` at `src/lib.rs` line 260; `CharacterShape` at line 261 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 254; `.collision` at line 370 |
 | [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_ball` at `src/lib.rs` line 479 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 323 |
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 178 |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 179 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 179 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 341; `GamepadButton` at line 351 |
 | [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 284 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 117; `self_play` at line 315 |

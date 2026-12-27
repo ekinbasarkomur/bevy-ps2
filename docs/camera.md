@@ -357,7 +357,7 @@ fn aim(intent: Res<Intent>, mut cameras: Query<&mut FollowCamera>) {
 
 A `Swing::Free` camera keeps its side in `yaw` while it aims (its place no longer says
 which side it is on), and takes it from its place again when it is back.
-[Aim assist](aim.md#aim-assist) builds on this.
+[Aim assist](aim/assist.md#aim-assist) builds on this.
 
 **`.ball(CAMERA_RADIUS)`: a ball rather than a line.** In a room's corner a line from
 the head to the camera can pass while the camera itself is an inch from both walls, and

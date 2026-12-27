@@ -262,7 +262,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](aim.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 | A floor and a wall built in code, for the aim assist's line of sight |
+| [`aim`](aim/assist.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 | A floor and a wall built in code, for the aim assist's line of sight |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 82; `.collision` at line 94 | The yard built in code, and built again when the door opens or shuts |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 200; `.collision` at line 361 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
 | [`climb`](climbing/climb.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.collision` at line 356 | A climbing wall built in code, kept beside its ledges |
@@ -540,7 +540,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](aim.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
+| [`aim`](aim/assist.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 754; `.segment` at line 530 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 589; `.segment` at line 507 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
 | [`debugs`](debugging.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |

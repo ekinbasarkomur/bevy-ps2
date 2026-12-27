@@ -514,8 +514,8 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 101; `.ground` at line 504 |
 | [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 494; `.nearest` at line 460 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 341 |
-| [Feet on the ground](../ik.md#feet-on-the-ground-1) | `Leg` at `src/lib.rs` line 231 |
-| [Hands on points](../ik.md#hands-on-points-1) | `HandIk` at `src/lib.rs` line 230; `Leg` at line 231 |
+| [Feet on the ground](../ik.md#feet-on-the-ground) | `Leg` at `src/lib.rs` line 231 |
+| [Hands on points](../ik.md#hands-on-points) | `HandIk` at `src/lib.rs` line 230; `Leg` at line 231 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 278; `GamepadButton` at line 332 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 280 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 245 |

@@ -221,7 +221,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](../aim.md#the-aim-targets-example) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 | Loads and spawns the level `Range`, whose objects carry the properties the example is about |
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 | Loads and spawns the level `Range`, whose objects carry the properties the example is about |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 | `spawn_prop("Statue", ..)`, then applies the levels of detail the converter made |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 | Loads a hand-written `.gltf` level by its path and reads its triggers' properties |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 | No file: gives triangles made in code to `add_collision`, to get a `SceneId` for the camera |
@@ -288,7 +288,7 @@ A property on a collection, a mesh or a material is not carried over.
 | Animation | [`Event.<animation>.<name>`](../animation/mixing-and-events.md#the-eventanimationname-property) |
 | Levels of detail made by hand | [`LodDistance`](../lod.md#the-loddistance-property) |
 | Levels of detail made by the converter | [`LodLevels`](../lod/automatic.md#the-lodlevels-property) · [`LodTopTriangles`](../lod/automatic.md#the-lodtoptriangles-property) · [`LodTopTexture`](../lod/automatic.md#the-lodtoptexture-property) · [`LodTriangles`](../lod/automatic.md#the-lodtriangles-property) · [`LodTextures`](../lod/automatic.md#the-lodtextures-property) · [`LodColours`](../lod/automatic.md#the-lodcolours-property) · [`LodDistances`](../lod/automatic.md#the-loddistances-property) · [`NoAutoLod`](../lod/automatic.md#the-noautolod-property) |
-| Aim assist, once the game registers it | [`AimTarget`](../aim.md#the-aimtarget-property) · [`AimHeight`](../aim.md#the-aimheight-property) |
+| Aim assist, once the game registers it | [`AimTarget`](../aim/targets-by-property.md#the-aimtarget-property) · [`AimHeight`](../aim/targets-by-property.md#the-aimheight-property) |
 | Your game's own meaning | [any other name](../blender-properties.md#your-own-properties) |
 
 The rules that hold for all properties (kinds of value, what "there" means, limits) are

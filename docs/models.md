@@ -457,8 +457,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](aim.md#the-aim-example) | `Mesh3d` at `examples/aim/src/lib.rs` line 217; `Camera3d` at line 243 | Boxes for the yard and the targets; a camera with a 55 degree view from 0.3 to 80 metres |
-| [`aim-targets`](aim.md#the-aim-targets-example) | `Mesh3d` at `examples/aim-targets/src/lib.rs` line 355; `Camera3d` at line 184 | Changes the `Mesh3d` of the Blender object that is being helped towards, so that it lights up |
+| [`aim`](aim/assist.md#the-aim-example) | `Mesh3d` at `examples/aim/src/lib.rs` line 217; `Camera3d` at line 243 | Boxes for the yard and the targets; a camera with a 55 degree view from 0.3 to 80 metres |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Mesh3d` at `examples/aim-targets/src/lib.rs` line 355; `Camera3d` at line 184 | Changes the `Mesh3d` of the Blender object that is being helped towards, so that it lights up |
 | [`assets`](assets.md#the-assets-example) | `Mesh3d` at `examples/assets/src/lib.rs` line 83; `Camera3d` at line 70 | Draws a tree loaded from an OBJ file five times, textured |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Mesh3d` at `examples/auto-lod/src/lib.rs` line 116; `Camera3d` at line 107 | An unlit ground under the model; a camera that sets only `near` and `far` |
 | [`bigvram`](measuring.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |

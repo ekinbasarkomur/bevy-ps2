@@ -95,7 +95,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](../aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` | `LVL_Range`, written by a script as Blender would export it |
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` | `LVL_Range`, written by a script as Blender would export it |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` | `LVL_Bumps`, a `.gltf` written by hand and loaded by its path |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` | `LVL_Yard`, a level with baked light |
 | [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` | `LVL_Gallery`, a room with no `COL_` collection |

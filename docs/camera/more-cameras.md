@@ -1169,20 +1169,17 @@ put the file back with `git checkout examples/cameras`.
 |---|---|
 | [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 285 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 293 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
-| [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 223 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 149 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 223; `Swing` at line 225 |
 | [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/lib.rs` line 250; `RailCamera` at line 260 |
 | [A first-person camera](#a-first-person-camera) | `FirstPerson` at `src/lib.rs` line 270 |
 | [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 239 |
 | [Several cameras and glides between them](#several-cameras-and-glides-between-them) | `CameraPriority` at `src/lib.rs` line 333; `CameraBlend` at line 233 |
 | [World to screen and screen to world](#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |
-| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 211; `.walk` at line 393 |
-| [Characters moved by intent](../characters/intent.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 211 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200 |
-| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 589 |
-| [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.nearest` at `src/lib.rs` line 530 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 211 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200; `.collision` at line 361 |
+| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 589; `.segment` at line 507 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 306 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 307; `GamepadButton` at line 324 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 226 |
@@ -1191,7 +1188,6 @@ put the file back with `git checkout examples/cameras`.
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 196; `Camera3d` at line 228 |
 | [Materials](../models/materials.md) | `.unlit` at `src/lib.rs` line 207 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 659 |
-| [Fixed steps](../time.md#fixed-steps) | `Fixed` at `src/lib.rs` line 225 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`CameraBlend`](../reference.md#camerablend),
   [`CameraPriority`](../reference.md#camerapriority),

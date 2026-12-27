@@ -223,13 +223,9 @@ This engine's cell is 4 m unless the game asks for the converter's, right for a 
 of 4 m triangles. The ratios want one console check (a ray example) before they are
 trusted.
 
-## Left here for other chapters: climbing and hit queries
+## The costs of what stands on collision
 
-These sentences of the old "Costs and limits" speak of things that now have chapters
-of their own. They stand here unchanged in substance until those chapters take them.
-
-| What | Its cost, as the old text had it | Its chapter |
-|---|---|---|
-| Edges to grab, low walls to vault ([`Ledges`](../reference.md#ledges), [`vault_check`](../reference.md#vault_check)) | The ledges in the squares near the point | [Ledges, grabbing and climbing](../climbing.md) |
-| Hanging from a ledge and climbing ([`Climb`](../reference.md#climb), with the body on a [`Spring`](../reference.md#spring)) | A sweep a frame; a few tests when the hands move | [Climbing](../climbing/climb.md) |
-| A shot or a crosshair that says which entity it hit; a punch or a blade's reach ([hit queries](../reference.md#hit-queries)) | The colliders whose boxes the question crosses | [Shots, swings and aiming](../aim.md) |
+What a character, climbing and hit queries cost is in their own chapters:
+[the character controller](../characters.md), [characters moved by intent](../characters/intent.md),
+[grab points and vaulting](../climbing.md), [climbing](../climbing/climb.md) and
+[hit queries](../aim.md).

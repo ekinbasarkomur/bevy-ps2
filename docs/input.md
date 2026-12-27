@@ -289,8 +289,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](aim.md#the-aim-example) | `Gamepad` at `examples/aim/src/lib.rs` line 295; `GamepadButton` at line 116 | The right stick turns the view; ✕ switches the aim assist, □ its way of choosing |
-| [`aim-targets`](aim.md#the-aim-targets-example) | `Gamepad` at `examples/aim-targets/src/lib.rs` line 259 | The right stick turns the view |
+| [`aim`](aim/assist.md#the-aim-example) | `Gamepad` at `examples/aim/src/lib.rs` line 295; `GamepadButton` at line 116 | The right stick turns the view; ✕ switches the aim assist, □ its way of choosing |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Gamepad` at `examples/aim-targets/src/lib.rs` line 259 | The right stick turns the view |
 | [`beep`](audio.md#the-beep-example) | `Gamepad` at `examples/beep/src/lib.rs` line 87; `GamepadButton` at line 101 | The face buttons play notes, the d-pad a thud; the left stick bends a hum |
 | [`bricks`](examples/bricks.md) | `Gamepad` at `examples/bricks/src/lib.rs` line 236; `GamepadButton` at line 261 | Stick or d-pad moves the bat; ✕ serves, START starts again |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Gamepad` at `examples/bumps/src/lib.rs` line 370; `GamepadButton` at line 407 | Stick or d-pad walks, ✕ jumps |

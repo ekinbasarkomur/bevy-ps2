@@ -722,8 +722,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](aim.md#the-aim-example) | `Ps2Plugin` at `examples/aim/src/lib.rs` line 171 | Runs the aim-assist test range: `Startup`, `Update`, and checks in `First` |
-| [`aim-targets`](aim.md#the-aim-targets-example) | `Ps2Plugin` at `examples/aim-targets/src/lib.rs` line 151 | Runs a range loaded from Blender; the targets come from the level's properties |
+| [`aim`](aim/assist.md#the-aim-example) | `Ps2Plugin` at `examples/aim/src/lib.rs` line 171 | Runs the aim-assist test range: `Startup`, `Update`, and checks in `First` |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Ps2Plugin` at `examples/aim-targets/src/lib.rs` line 151 | Runs a range loaded from Blender; the targets come from the level's properties |
 | [`assets`](assets.md#the-assets-example) | `Ps2Plugin` at `examples/assets/src/lib.rs` line 37 | Runs a program that loads a model, a picture and a sound by name in `Startup` |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 90 | Added after a `DisplaySettings` with the frame clock, so the slide past the model repeats exactly |
 | [`beep`](audio.md#the-beep-example) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 | Runs a sound test with only `Startup` and `Update` systems |

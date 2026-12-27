@@ -1,5 +1,5 @@
-docs/examples/aim-targets.md	docs/aim.md#the-aim-targets-example
-docs/examples/aim.md	docs/aim.md#the-aim-example
+docs/examples/aim-targets.md	docs/aim/targets-by-property.md#the-aim-targets-example
+docs/examples/aim.md	docs/aim/assist.md#the-aim-example
 docs/examples/assets.md	docs/assets.md#the-assets-example
 docs/examples/auto-lod.md	docs/lod/examples.md#the-auto-lod-example
 docs/examples/beep.md	docs/audio.md#the-beep-example
@@ -60,8 +60,8 @@ docs/examples/vu1test.md	docs/measuring.md#the-vu1test-example
 docs/examples/walker.md	docs/characters.md#the-walker-example
 docs/features/README.md	docs/features.md
 docs/features/action-map.md	docs/input/more.md#an-action-map
-docs/features/aim-assist.md	docs/aim.md#aim-assist-1
-docs/features/aim-targets.md	docs/aim.md#aim-assist-by-property-1
+docs/features/aim-assist.md	docs/aim/assist.md#aim-assist
+docs/features/aim-targets.md	docs/aim/targets-by-property.md#aim-assist-by-property
 docs/features/animation-blends.md	docs/animation/mixing-and-events.md#mixing-and-cross-fading-animations
 docs/features/animation-events.md	docs/animation/mixing-and-events.md#animation-events
 docs/features/animation-layers.md	docs/animation/layers.md#animation-layers
@@ -96,12 +96,12 @@ docs/features/fixed-steps.md	docs/time.md#fixed-steps
 docs/features/fog.md	docs/effects/fog.md#fog-by-distance
 docs/features/follow-camera.md	docs/camera.md#a-camera-that-follows
 docs/features/fonts.md	docs/2d/text.md#fonts-from-a-picture
-docs/features/foot-ik.md	docs/ik.md#feet-on-the-ground-1
+docs/features/foot-ik.md	docs/ik.md#feet-on-the-ground
 docs/features/frame-clock.md	docs/display.md#a-clock-that-steps-one-tv-frame
 docs/features/frame-counters.md	docs/debugging.md#frame-counters
 docs/features/gamepad.md	docs/input.md#the-controller
 docs/features/grab-points.md	docs/climbing.md#grab-points-and-vaulting
-docs/features/hand-ik.md	docs/ik.md#hands-on-points-1
+docs/features/hand-ik.md	docs/ik.md#hands-on-points
 docs/features/hidden.md	docs/models/billboards-and-copies.md#hiding-an-entity-and-all-under-it
 docs/features/hit-queries.md	docs/aim.md#hit-queries-shots-and-swings
 docs/features/host-files.md	docs/assets.md#files-on-the-development-machine
@@ -152,8 +152,8 @@ docs/features/triggers.md	docs/collision/colliders-and-triggers.md#trigger-zones
 docs/features/tweens.md	docs/time.md#tweens
 docs/features/volume-groups.md	docs/audio/volumes-and-places.md#volume-groups-fades-and-crossfades
 docs/features/vu0-maths.md	docs/vu0.md#vector-maths-on-vu0-1
-docs/properties/AimHeight.md	docs/aim.md#the-aimheight-property
-docs/properties/AimTarget.md	docs/aim.md#the-aimtarget-property
+docs/properties/AimHeight.md	docs/aim/targets-by-property.md#the-aimheight-property
+docs/properties/AimTarget.md	docs/aim/targets-by-property.md#the-aimtarget-property
 docs/properties/Blend.md	docs/effects/blend-modes.md#the-blend-property
 docs/properties/CH.md	docs/blender/names.md#ch_name-collections
 docs/properties/COL.md	docs/blender/names.md#col_name-collections

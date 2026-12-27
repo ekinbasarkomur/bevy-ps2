@@ -108,6 +108,8 @@ it costs on the console.
 | [Animation layers](animation/layers.md) | Another animation on part of the body: a wave over a walk, a breath over everything; the `layers` example |
 | [Feet on the ground, hands on points](ik.md) | Two-bone inverse kinematics: legs that stand on uneven ground, hands that reach a point |
 | [Shots, swings and aiming](aim.md) | What a shot or a swing hits, aim assist, and marking in Blender what can be aimed at |
+| [Aim assist](aim/assist.md) | The camera or the shot is pulled gently towards a target near where the player aims; the `aim` example |
+| [Aim assist by property](aim/targets-by-property.md) | Targets marked in Blender with `AimTarget` and `AimHeight`, with a priority; the `aim-targets` example |
 | [Input](input.md) | Reading the controller: buttons, sticks, dead zones, pressure; the keys and mouse that stand in for it on a PC and in a browser; the `gamepad` example |
 | [Two players, actions, rumble, recordings](input/more.md) | A second controller, an action map the player can rebind, rumble, recorded input and games that play by themselves; the `players` example |
 

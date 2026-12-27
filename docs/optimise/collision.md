@@ -476,7 +476,7 @@ of.
 |---|---|
 | Runs on | main CPU; the converter for the surface type |
 | Our status | **partly built**: the colliders, not the surface type (0.12.0 work, not run on a console) |
-| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../aim.md#hit-queries-shots-aiming-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
+| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../aim.md#hit-queries-shots-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
 | Reach for it | the surface type: a game that needs to know if it hit stone, grass or something climbable; `HitStats` counts the collider questions and the shapes they test |
 
 **How it works.** For colliders, use the same sorted list as the

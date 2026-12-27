@@ -250,7 +250,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   `DebugDraw::first_hit` and `DebugDraw::capsule_between`. The overlap pass now also
   forgets where its colliders were when the last one goes while touching nothing. The
   surface type of a level hit (stone, grass) is not built: it waits for a game that
-  needs it. Guide: [Collision](docs/aim.md#hit-queries-shots-aiming-and-swings).
+  needs it. Guide: [Collision](docs/aim.md#hit-queries-shots-and-swings).
 - **`examples/targets`**: a crosshair that turns red over a target; shots that skip the
   shooter's own collider (which the camera's line passes through), pass a trigger and a
   friend on a layer the shot does not see, and stop at the wall in front of the third

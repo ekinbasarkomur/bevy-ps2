@@ -893,13 +893,12 @@ The tables above have more: [the level's collision](../collision.md#try-changing
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 361 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
-| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
-| [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 116 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/levels/LVL_Bumps.gltf` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 464; `Rotate` at line 340 |
 | [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/lib.rs` line 464 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 116 |
 | [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 317 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 82; `.collision` at line 94 |

@@ -271,8 +271,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim`](../aim.md#the-aim-example) | `Text` at `examples/aim/src/lib.rs` line 264 | Lines of read-out at the top, filled in while it runs |
-| [`aim-targets`](../aim.md#the-aim-targets-example) | `Text` at `examples/aim-targets/src/lib.rs` line 213 | Lines of read-out at the top, filled in while it runs |
+| [`aim`](../aim/assist.md#the-aim-example) | `Text` at `examples/aim/src/lib.rs` line 264 | Lines of read-out at the top, filled in while it runs |
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `Text` at `examples/aim-targets/src/lib.rs` line 213 | Lines of read-out at the top, filled in while it runs |
 | [`assets`](../assets.md#the-assets-example) | `Text` at `examples/assets/src/lib.rs` line 90 | The names of the three files it loaded |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `Text` at `examples/auto-lod/src/lib.rs` line 134 | One read-out line at the top |
 | [`beep`](../audio.md#the-beep-example) | `Text` at `examples/beep/src/lib.rs` line 54 | The title "SOUND TEST" at scale 4 |

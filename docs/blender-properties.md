@@ -117,7 +117,7 @@ chapter of its topic, with its values, examples and what happens when you change
 | `LodLevels` and the other `Lod…` settings, `NoAutoLod` | For the converter only; not kept in `Properties` | [Automatic levels of detail](lod/automatic.md#automatic-levels-of-detail) |
 
 `AimTarget` and `AimHeight` are read once the game registers them
-([Aim assist by property](aim.md#the-aimtarget-property)); that way of working is
+([Aim assist by property](aim/targets-by-property.md#the-aimtarget-property)); that way of working is
 [the next part](#properties-that-become-components) of this chapter.
 
 `examples/scene` uses four of them in one small level. Its checks look for the
@@ -241,7 +241,7 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](aim.md#the-aim-targets-example) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 | The arguments of `from_property`, which makes `Points` from a property's value |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 | The arguments of `from_property`, which makes `Points` from a property's value |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464; `Rotate` at line 340 | Reads a trigger's own `Opens` property; puts `Rotate` on coins made in code |
 | [`gallery`](examples/gallery.md) | `Rotate` at `examples/gallery/src/lib.rs` line 156 | `Rotate` from code, on the holder that shows a prop; `Stand` read from `scenes.objects` |
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 | Reads the levels' own properties when a level arrives, to furnish it |
@@ -418,7 +418,7 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](aim.md#the-aim-targets-example) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 | The code quoted in this section: `AimTarget`, `Points` and `Team` from properties, and checks of what they became |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 | The code quoted in this section: `AimTarget`, `Points` and `Team` from properties, and checks of what they became |
 
 ### What it costs
 
@@ -647,7 +647,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](aim.md#the-aim-targets-example) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 | `Points` (with `.property::<Points>`) and `Team` (with `.property_with`) become components; its checks see `Points(500)` and `Team("red")` on `Boss` |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 | `Points` (with `.property::<Points>`) and `Team` (with `.property_with`) become components; its checks see `Points(500)` and `Team("red")` on `Boss` |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464 | `Opens` = `Door` on a trigger says what it opens |
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 | Reads the levels' own properties to furnish a level when it arrives |
 | [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211 | `Pickup` on each gem's empty and `Goal` on the end |
