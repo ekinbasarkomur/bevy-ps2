@@ -210,7 +210,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Checks | 33 on a PC (`./x pc gleamway --test`) |
 | Console | Not run on a console yet |
 | Guide | [A whole small game](showcase.md) |
-| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
+| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level; the character and the camera found by marker, the pond's `Pickup` and `Goal` properties as components) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
 
 ## One feature each
 
