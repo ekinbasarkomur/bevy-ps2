@@ -292,7 +292,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`gallery`](../examples/gallery.md) | `AlphaMode` at `examples/gallery/src/lib.rs` line 262; `.double_sided` at line 265 | Checks that the glass from Blender arrived as `AlphaMode::Blend` and the fern as a cut-out seen from both sides |
 | [`gleamway`](../examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 405 | Textured walls made in code |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `.smooth` at `examples/lantern/src/lib.rs` line 283; `.unlit` at line 198 | Unlit boxes with a colour per face as baked light; a smooth white ball |
-| [`levels`](../levels.md#the-levels-example) | `.textured` at `examples/levels/src/lib.rs` line 230 | The `Mesh3d` it keeps with a stale mesh and a stale texture, to show that it is then not drawn |
+| [`levels`](../levels/example.md#the-levels-example) | `.textured` at `examples/levels/src/lib.rs` line 230 | The `Mesh3d` it keeps with a stale mesh and a stale texture, to show that it is then not drawn |
 | [`mist`](../effects/fog.md#the-mist-example) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 | An unlit ground and beacon; an unlit pond with a texture that slides |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 | Unlit tiles, one of them textured, and a see-through pane to compare the blend modes with |
 | [`models`](#the-models-example) | `.textured` at `examples/models/src/lib.rs` line 103; `.smooth` at line 96 | The same ball flat, smooth, and smooth with a texture |

@@ -171,7 +171,7 @@ and export it like any other prop (`assets/props/PROP_Bat.glb`). The level does 
 mention it; the game calls `scenes.spawn_prop("Bat", place, ..)` for each marker.
 All copies share the prop's meshes and textures. (When the level itself should say
 which prop appears where, with no code, use `PropSpawn` on the empty instead.)
-[Levels and loading](levels.md#5-markers-and-templates-from-blender) has the code.
+[Levels and loading](levels/placing.md#markers-and-templates) has the code.
 
 **Triggers.** A trigger is a place that does something when it is walked into. The
 rule: one object per trigger, with a `Trigger` property, and the object's size is the
@@ -237,10 +237,10 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 
 #### Blender properties
 
-- [`SpawnPoint`](levels.md#the-spawnpoint-property): where the player starts.
+- [`SpawnPoint`](levels/placing.md#the-spawnpoint-property): where the player starts.
 - [`Rotate`](#the-rotate-property): the object turns about its own up axis.
 - [`ColliderMarker`](collision.md#the-collidermarker-property): collision that is not drawn.
-- [`PropSpawn`](levels.md#the-propspawn-property): a prop appears there as the object's child.
+- [`PropSpawn`](levels/placing.md#the-propspawn-property): a prop appears there as the object's child.
 - [`Trigger`](collision.md#the-trigger-property), with [`Layers`](collision.md#the-layers-property) and
   [`Mask`](collision.md#the-mask-property): a trigger zone as large as the object.
 - [`Blend`](effects/blend-modes.md#the-blend-property), [`ScrollU`](effects/moving-textures.md#the-scrollu-property),
@@ -290,7 +290,7 @@ asset files; the words looked for are the ones in this sentence):
   [`Rotate`](reference.md#rotate), [`ColliderMarker`](reference.md#collidermarker),
   [`PropSpawn`](reference.md#propspawn)
 - Related features: [Properties that become components](#properties-that-become-components),
-  [Spawn points](levels.md#spawn-points-1), [Trigger zones](collision.md#trigger-zones)
+  [Spawn points](levels/placing.md#spawn-points), [Trigger zones](collision.md#trigger-zones)
 
 ### Properties that become components
 
@@ -425,7 +425,7 @@ Rotate { speed: spin },
 - [`hopper`](examples/hopper.md): 1.6 on the beacon's `Vane`, and 2.6 on the gem
   inside `PROP_Gem`, so every copy of the prop turns.
 - [`rally`](examples/rally.md): 1.5 on the `Sign`.
-- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): the same
+- [`levels`](levels/example.md#the-levels-example) and [`gleamway`](examples/gleamway.md): the same
   hub, vane and gems.
 
 #### Used in
@@ -438,7 +438,7 @@ this sentence):
 |---|---|---|
 | [`gleamway`](examples/gleamway.md) | `"Rotate"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
 | [`hopper`](examples/hopper.md) | `"Rotate"` in `examples/hopper/assets/levels/LVL_Pond.glb` |  |
-| [`levels`](levels.md#the-levels-example) | `"Rotate"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | `"Rotate"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
 | [`rally`](examples/rally.md) | `"Rotate"` in `examples/rally/assets/levels/LVL_Circuit.glb` |  |
 | [`scene`](examples/scene.md) | `"Rotate"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
 
@@ -541,7 +541,7 @@ words looked for are the ones in this sentence):
   nested tables are not carried over. An object keeps at most 255 properties.
 - A game that registers nothing has none of the registering code. A rule acts when an
   entity is given its `Properties`: once per object spawned, nothing per frame.
-- Register a name the engine reads itself ([`SpawnPoint`](levels.md#the-spawnpoint-property), ...) only to
+- Register a name the engine reads itself ([`SpawnPoint`](levels/placing.md#the-spawnpoint-property), ...) only to
   add a component of your own beside the engine's.
 - The guide:
   [Your own properties as components](#your-own-properties-as-components).

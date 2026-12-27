@@ -181,7 +181,7 @@ What they prove:
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 86 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 87 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 189 |
-| [Markers and templates](../levels.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 123 |
+| [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 123 |
 | [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 154; `lods_from_names` at line 95 |
 | [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 282; `lods_from_names` at line 95 |
 | [The `LodDistance` property](../lod.md#the-loddistance-property) | `"LodDistance"` at `make-assets.py` line 165 |

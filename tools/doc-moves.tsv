@@ -27,7 +27,7 @@ docs/examples/lantern.md	docs/lighting/examples.md#the-lantern-example
 docs/examples/launches.md	docs/assets.md#the-launches-example
 docs/examples/layers.md	docs/animation.md#the-layers-example
 docs/examples/ledges.md	docs/climbing.md#the-ledges-example
-docs/examples/levels.md	docs/levels.md#the-levels-example
+docs/examples/levels.md	docs/levels/example.md#the-levels-example
 docs/examples/menu.md	docs/ui.md#the-menu-example
 docs/examples/mist.md	docs/effects/fog.md#the-mist-example
 docs/examples/mixes.md	docs/effects/blend-modes.md#the-mixes-example
@@ -111,7 +111,7 @@ docs/features/level-collision.md	docs/collision.md#level-collision-from-blender
 docs/features/levels.md	docs/levels.md#switching-and-unloading-levels
 docs/features/loading-screens.md	docs/levels.md#a-loading-screen
 docs/features/lod.md	docs/lod.md#level-of-detail-by-distance
-docs/features/markers-and-templates.md	docs/levels.md#markers-and-templates
+docs/features/markers-and-templates.md	docs/levels/placing.md#markers-and-templates
 docs/features/materials.md	docs/models/materials.md#materials
 docs/features/menus.md	docs/ui.md#menus
 docs/features/meshes.md	docs/models.md#3d-meshes-a-camera-and-a-light
@@ -140,7 +140,7 @@ docs/features/second-controller.md	docs/input/more.md#a-second-controller
 docs/features/self-checks.md	docs/testing.md#checks-that-run-the-same-everywhere
 docs/features/sky.md	docs/lighting/shadows-and-sky.md#a-sky
 docs/features/sound-effects.md	docs/audio.md#sound-effects
-docs/features/spawn-points.md	docs/levels.md#spawn-points-1
+docs/features/spawn-points.md	docs/levels/placing.md#spawn-points
 docs/features/sprite-animation.md	docs/2d/sheets-and-tiles.md#sprite-sheets-and-animation
 docs/features/sprites.md	docs/2d.md#sprites
 docs/features/sweeps.md	docs/collision.md#sweeps-things-that-move
@@ -177,12 +177,12 @@ docs/properties/NoAutoLod.md	docs/lod/automatic.md#the-noautolod-property
 docs/properties/NoFog.md	docs/effects/fog.md#the-nofog-property
 docs/properties/NoGrab.md	docs/climbing.md#the-nograb-property
 docs/properties/PROP.md	docs/BLENDER.md#prop_name-collections
-docs/properties/PropSpawn.md	docs/levels.md#the-propspawn-property
+docs/properties/PropSpawn.md	docs/levels/placing.md#the-propspawn-property
 docs/properties/README.md	docs/properties.md
 docs/properties/Rotate.md	docs/blender-properties.md#the-rotate-property
 docs/properties/ScrollU.md	docs/effects/moving-textures.md#the-scrollu-property
 docs/properties/ScrollV.md	docs/effects/moving-textures.md#the-scrollv-property
-docs/properties/SpawnPoint.md	docs/levels.md#the-spawnpoint-property
+docs/properties/SpawnPoint.md	docs/levels/placing.md#the-spawnpoint-property
 docs/properties/Trigger.md	docs/collision.md#the-trigger-property
 docs/properties/animation-names.md	docs/animation.md#animation-names-the-names-of-nla-tracks
 docs/properties/bone-names.md	docs/animation.md#bone-names

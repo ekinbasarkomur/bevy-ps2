@@ -67,9 +67,9 @@ script plays the first seconds.
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 206 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 209; `GamepadButton` at line 250 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 222 |
-| [Spawn points](../levels.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 157 |
-| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Pond.glb` |
-| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Pond.glb` |
+| [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 157 |
+| [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Pond.glb` |
+| [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Pond.glb` |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Camera3d` at `src/lib.rs` line 183 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 388 |
 | [Fixed steps](../time.md#fixed-steps) | `Fixed` at `src/lib.rs` line 179 |

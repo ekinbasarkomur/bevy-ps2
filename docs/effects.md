@@ -416,7 +416,7 @@ then the example); the last is an edit to `examples/surfaces/src/lib.rs`.
 | [The `ScrollU` property](effects/moving-textures.md#the-scrollu-property) | `"ScrollU"` at `make-assets.py` line 159 |
 | [The `ScrollV` property](effects/moving-textures.md#the-scrollv-property) | `"ScrollV"` at `make-assets.py` line 160 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 358 |
-| [Markers and templates](levels.md#markers-and-templates) | `.marker` at `src/lib.rs` line 142 |
+| [Markers and templates](levels/placing.md#markers-and-templates) | `.marker` at `src/lib.rs` line 142 |
 | [Baked light](lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 452; `"emissiveFactor"` at `make-assets.py` line 214 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 157 |
 | [Materials](models/materials.md) | `.unlit` at `src/lib.rs` line 452 |

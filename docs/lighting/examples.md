@@ -293,7 +293,7 @@ file back.
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 96 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 152 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
-| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Yard.glb` |
+| [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Yard.glb` |
 | [Baked light](../lighting.md#baked-light) | `"emissiveFactor"` in `assets/levels/LVL_Yard.glb` |
 | [Coloured lights for what moves](../lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 100; `Sun` at line 189 |
 | [Blob shadows](shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/lib.rs` line 125 |

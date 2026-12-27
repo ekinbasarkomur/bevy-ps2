@@ -370,7 +370,7 @@ words looked for are the ones in this sentence):
 | [`gallery`](examples/gallery.md) | `AnimationPlayer` at `examples/gallery/src/lib.rs` line 210 |  |
 | [`gleamway`](examples/gleamway.md) | `AnimationPlayer` at `examples/gleamway/src/world.rs` line 591; `.animation` at line 665 |  |
 | [`layers`](#the-layers-example) | `AnimationPlayer` at `examples/layers/src/lib.rs` line 162; `.animation` at line 170 |  |
-| [`levels`](levels.md#the-levels-example) | `AnimationPlayer` at `examples/levels/src/lib.rs` line 326 |  |
+| [`levels`](levels/example.md#the-levels-example) | `AnimationPlayer` at `examples/levels/src/lib.rs` line 326 |  |
 | [`puppet`](#the-puppet-example) | `AnimationPlayer` at `examples/puppet/src/lib.rs` line 137; `.animation` at line 181 |  |
 | [`scene`](examples/scene.md) | `AnimationPlayer` at `examples/scene/src/lib.rs` line 156; `.animation` at line 163 |  |
 
@@ -848,7 +848,7 @@ if let Some(walk) = scenes.animation(player.scene(), "Walk") {
 - [`puppet`](#the-puppet-example) and [`extras`](models/billboards-and-copies.md#the-extras-example): `Idle`, `Swim`
   and `Roll` on `CH_Lumen`.
 - [`gallery`](examples/gallery.md): `Bob` on `PROP_Buoy`.
-- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `Idle` and
+- [`levels`](levels/example.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `Idle` and
   `Walk`.
 - [`climb`](climbing/climb.md#the-climb-example) and [`feet`](ik.md#the-feet-example): `Stand` and `March`;
   [`layers`](#the-layers-example): `Walk`, `Aim` and `Breathe`. Their files are written
@@ -948,7 +948,7 @@ the words looked for are the ones in this sentence):
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
 | [`feet`](ik.md#the-feet-example) | `.entity_named` at `examples/feet/src/lib.rs` line 349 |  |
 | [`layers`](#the-layers-example) | `BoneMask` at `examples/layers/src/lib.rs` line 50; `.entity_named` at line 258 |  |
-| [`levels`](levels.md#the-levels-example) | `.entity_named` at `examples/levels/src/lib.rs` line 384 |  |
+| [`levels`](levels/example.md#the-levels-example) | `.entity_named` at `examples/levels/src/lib.rs` line 384 |  |
 
 #### Limits and messages
 

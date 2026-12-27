@@ -160,8 +160,8 @@ on a collection, a mesh or a material is not carried over.
 
 | Property | In one line | Example |
 |---|---|---|
-| [`SpawnPoint`](levels.md#the-spawnpoint-property) | Where the player starts, or one of several named places | `SpawnPoint` = `north gate` |
-| [`PropSpawn`](levels.md#the-propspawn-property) | That prop appears there | `PropSpawn` = `Lantern` |
+| [`SpawnPoint`](levels/placing.md#the-spawnpoint-property) | Where the player starts, or one of several named places | `SpawnPoint` = `north gate` |
+| [`PropSpawn`](levels/placing.md#the-propspawn-property) | That prop appears there | `PropSpawn` = `Lantern` |
 | [`Rotate`](blender-properties.md#the-rotate-property) | The object turns about its own up axis | `Rotate` = `1.5` |
 | [`ColliderMarker`](collision.md#the-collidermarker-property) | Part of the level's collision, not drawn | `ColliderMarker` = `1` |
 | [`Trigger`](collision.md#the-trigger-property) | A place that tells the game when something enters or leaves it | `Trigger` = `sphere` |
@@ -382,8 +382,8 @@ fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 - Names: [`LVL_<Name>`](#lvl_name-collections), [`COL_<Name>`](#col_name-collections),
   [`PROP_<Name>`](#prop_name-collections), [`CH_<Name>`](#ch_name-collections),
   [`DEV_<Name>`](#dev_name-collections) collections.
-- [`PropSpawn`](levels.md#the-propspawn-property): a prop appears at the object.
-- [`SpawnPoint`](levels.md#the-spawnpoint-property), [`Rotate`](blender-properties.md#the-rotate-property),
+- [`PropSpawn`](levels/placing.md#the-propspawn-property): a prop appears at the object.
+- [`SpawnPoint`](levels/placing.md#the-spawnpoint-property), [`Rotate`](blender-properties.md#the-rotate-property),
   [`ColliderMarker`](collision.md#the-collidermarker-property): behaviour for a level's objects.
 - [Your own properties](blender-properties.md#your-own-properties): anything else arrives as an entry of
   the entity's `Properties`.
@@ -419,7 +419,7 @@ words looked for are the ones in this sentence):
 | [`hopper`](examples/hopper.md) | `Scenes` at `examples/hopper/src/lib.rs` line 139; `SceneId` at line 76 |  |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Scenes` at `examples/lantern/src/lib.rs` line 218; `SceneId` at line 113 |  |
 | [`layers`](animation.md#the-layers-example) | `Scenes` at `examples/layers/src/lib.rs` line 111; `SceneId` at line 74 |  |
-| [`levels`](levels.md#the-levels-example) | `Scenes` at `examples/levels/src/lib.rs` line 197; `SceneId` at line 98 |  |
+| [`levels`](levels/example.md#the-levels-example) | `Scenes` at `examples/levels/src/lib.rs` line 197; `SceneId` at line 98 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Scenes` at `examples/lod-props/src/lib.rs` line 184; `SceneId` at line 184 |  |
 | [`motor`](characters.md#the-motor-example) | `Scenes` at `examples/motor/src/lib.rs` line 292 |  |
 | [`puppet`](animation.md#the-puppet-example) | `Scenes` at `examples/puppet/src/lib.rs` line 98; `SceneId` at line 55 |  |
@@ -477,7 +477,7 @@ collection a glTF exporter that writes to `assets/levels/LVL_<Name>.glb`.
 
 The scene that [`Scenes::load_level("<Name>", ..)`](reference.md#scenes) loads, from
 `levels/LVL_<Name>.scn`, together with `collision/COL_<Name>.scn` if there is one and the
-props its [`PropSpawn`](levels.md#the-propspawn-property) objects ask for. See
+props its [`PropSpawn`](levels/placing.md#the-propspawn-property) objects ask for. See
 [Scenes from Blender](#scenes-from-blender) and
 [Switching and unloading levels](levels.md#switching-and-unloading-levels).
 
@@ -501,7 +501,7 @@ scenes.spawn(island, &mut commands);
 - [`scene`](examples/scene.md): `LVL_Hamlet`, the starter level, with `COL_Hamlet`.
 - [`hopper`](examples/hopper.md): `LVL_Pond`, a platform level with its gems.
 - [`rally`](examples/rally.md): `LVL_Circuit`, a race track.
-- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `LVL_Hamlet`
+- [`levels`](levels/example.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `LVL_Hamlet`
   and `LVL_Pond`, switched between while the game runs.
 - [`dusk`](lighting/examples.md#the-dusk-example): `LVL_Yard`, a level with baked light.
 - [`gallery`](examples/gallery.md) and [`puppet`](animation.md#the-puppet-example): `LVL_Gallery`
@@ -526,7 +526,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
 | [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/levels/LVL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` |  |
-| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
 | [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/levels/LVL_Tank.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
@@ -594,7 +594,7 @@ let floor = scenes.collision(island).and_then(|collision| collision.ground(point
 - [`hopper`](examples/hopper.md): `COL_Pond`, the stones a character jumps between.
 - [`rally`](examples/rally.md): `COL_Circuit`, the track's ground.
 - [`dusk`](lighting/examples.md#the-dusk-example): `COL_Yard`, the floor the blob shadows lie on.
-- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `COL_Hamlet`
+- [`levels`](levels/example.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `COL_Hamlet`
   and `COL_Pond`, loaded and unloaded with their levels.
 
 #### Used in
@@ -609,7 +609,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/collision/COL_Hamlet.glb` |  |
 | [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/collision/COL_Pond.glb` |  |
-| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/collision/COL_Hamlet.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/collision/COL_Hamlet.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/collision/COL_Circuit.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/collision/COL_Hamlet.glb` |  |
 
@@ -653,10 +653,10 @@ prop around the world's origin and give the collection a glTF exporter that writ
 #### What it becomes in the game
 
 A scene loaded from `props/PROP_<Name>.scn`. Three things place it:
-a [`PropSpawn`](levels.md#the-propspawn-property) property in a level (no code), and
+a [`PropSpawn`](levels/placing.md#the-propspawn-property) property in a level (no code), and
 `Scenes::load_prop` and `Scenes::spawn_prop` from code
 ([`Scenes`](reference.md#scenes)). See
-[Markers and templates](levels.md#markers-and-templates) and
+[Markers and templates](levels/placing.md#markers-and-templates) and
 [Scenes from Blender](#scenes-from-blender).
 
 #### Example
@@ -681,7 +681,7 @@ let bat = scenes
 - [`hopper`](examples/hopper.md): `PROP_Gem`, five copies placed by `PropSpawn`.
 - [`rally`](examples/rally.md): `PROP_PostRed`, `PROP_PostWhite`, `PROP_Tree` and
   `PROP_Sign`, 89 copies around the track.
-- [`levels`](levels.md#the-levels-example): `PROP_Lantern` and `PROP_Gem`, copied onto markers
+- [`levels`](levels/example.md#the-levels-example): `PROP_Lantern` and `PROP_Gem`, copied onto markers
   with `spawn_prop`.
 - [`gallery`](examples/gallery.md): five props shown one at a time, loaded from code.
 - [`extras`](models/billboards-and-copies.md#the-extras-example): `PROP_Rock` and `PROP_Crate`, with `load_prop` and
@@ -703,7 +703,7 @@ words looked for are the ones in this sentence):
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/props/PROP_Buoy.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/props/PROP_Flag.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/props/PROP_Gem.glb` |  |
-| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/props/PROP_Urns.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` |  |
@@ -717,7 +717,7 @@ words looked for are the ones in this sentence):
   belongs in props/`
 - Objects in `props/` get a triangle budget of 2,000 each from the
   [automatic levels of detail](lod/automatic.md#the-lodtoptriangles-property).
-- The guide: [Templates](levels.md#templates) and
+- The guide: [Templates](levels/placing.md#templates) and
   [the layout](#the-layout).
 
 ### `CH_<Name>` collections
@@ -775,7 +775,7 @@ scenes.spawn_under(hero, player, &mut commands);
 - [`puppet`](animation.md#the-puppet-example) and [`extras`](models/billboards-and-copies.md#the-extras-example): `CH_Lumen`, a
   fish of 200 triangles on 5 bones.
 - [`hopper`](examples/hopper.md): `CH_Hopper`. [`rally`](examples/rally.md): `CH_Car`.
-- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `CH_Walker`.
+- [`levels`](levels/example.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `CH_Walker`.
 - [`climb`](climbing/climb.md#the-climb-example), [`feet`](ik.md#the-feet-example) and
   [`layers`](animation.md#the-layers-example): `CH_Climber`, `CH_Strider` and `CH_Layered`, boned
   figures written by scripts as Blender would export them.
@@ -794,7 +794,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/characters/CH_Walker.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
 | [`layers`](animation.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
-| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
 | [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |  |
@@ -900,7 +900,7 @@ A place the game reads from the file, with no entity needed:
 `scenes.marker(level, "<name>")` for one and `scenes.markers(level, "<name>")` for all
 whose names start so, in the order of their names
 ([`Scenes`](reference.md#scenes)). `scenes.entity_named` gives the entity spawned
-for one. See [Markers and templates](levels.md#markers-and-templates).
+for one. See [Markers and templates](levels/placing.md#markers-and-templates).
 
 #### Example
 
@@ -921,7 +921,7 @@ for (name, at) in scenes.markers(level, "Bat") { /* a bat at each */ }
 
 #### Shown by
 
-- [`levels`](levels.md#the-levels-example): `markers(level, "Lantern.")` in the hamlet and
+- [`levels`](levels/example.md#the-levels-example): `markers(level, "Lantern.")` in the hamlet and
   `markers(level, "Stone.")` in the pond; a prop is copied onto each with `spawn_prop`.
 - [`gleamway`](examples/gleamway.md): `scenes.marker(level, "Goal")` is where the pond
   level ends.
@@ -938,7 +938,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`gleamway`](examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |  |
-| [`levels`](levels.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |  |
+| [`levels`](levels/example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |  |
 | [`surfaces`](effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 |  |
 
 #### Limits and messages
@@ -950,8 +950,8 @@ the ones in this sentence):
   where it ends up in the level, after its parents.
 - Any object can be a marker, not only an empty.
 - A level that should say which prop appears where, with no code, uses
-  [`PropSpawn`](levels.md#the-propspawn-property) instead. A named place for the player is a
-  [`SpawnPoint`](levels.md#the-spawnpoint-property).
+  [`PropSpawn`](levels/placing.md#the-propspawn-property) instead. A named place for the player is a
+  [`SpawnPoint`](levels/placing.md#the-spawnpoint-property).
 - The tools print nothing about markers.
 - The guides: [Markers and templates](blender-properties.md#markers-and-templates) and
-  [Finding things by name](levels.md#finding-things-by-name).
+  [Finding things by name](levels/placing.md#finding-things-by-name).

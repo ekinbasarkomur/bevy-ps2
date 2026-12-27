@@ -58,7 +58,7 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 531 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 92 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 267; `GamepadButton` at line 275 |
-| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Circuit.glb` |
+| [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Circuit.glb` |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 544 |
 - **Engine types:** [`Audio`](../reference.md#audio),

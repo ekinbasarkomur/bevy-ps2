@@ -492,7 +492,7 @@ words looked for are the ones in this sentence):
 | [`launches`](assets.md#the-launches-example) | `FrameStats` at `examples/launches/src/lib.rs` line 150 |  |
 | [`layers`](animation.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `FrameStats` at `examples/ledges/src/lib.rs` line 314 |  |
-| [`levels`](levels.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 |  |
+| [`levels`](levels/example.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 |  |
 | [`menu`](ui.md#the-menu-example) | `FrameStats` at `examples/menu/src/lib.rs` line 381 |  |
 | [`mist`](effects/fog.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 |  |

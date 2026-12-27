@@ -299,7 +299,7 @@ words looked for are the ones in this sentence):
 | [`launches`](../assets.md#the-launches-example) | `Text` at `examples/launches/src/lib.rs` line 138 | A list of lines spawned from one table, and a line of help |
 | [`layers`](../animation.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 146 | One read-out line at the top |
 | [`ledges`](../climbing.md#the-ledges-example) | `Text` at `examples/ledges/src/lib.rs` line 265 | One read-out line at the top |
-| [`levels`](../levels.md#the-levels-example) | `Text` at `examples/levels/src/lib.rs` line 253 | "LOADING" on the loading screen, removed when the state changes |
+| [`levels`](../levels/example.md#the-levels-example) | `Text` at `examples/levels/src/lib.rs` line 253 | "LOADING" on the loading screen, removed when the state changes |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `Text` at `examples/lod-props/src/lib.rs` line 294 | Small lines under the textures, and a read-out line |
 | [`menu`](../ui.md#the-menu-example) | `Text` at `examples/menu/src/lib.rs` line 183 | The screens' headings and small lines of help |
 | [`mist`](../effects/fog.md#the-mist-example) | `Text` at `examples/mist/src/lib.rs` line 206 | The example's name in a corner |

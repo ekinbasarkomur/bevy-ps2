@@ -681,7 +681,7 @@ words looked for are the ones in this sentence):
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `self_play` at `examples/lantern/src/lib.rs` line 418 | The checks run only in self-play |
 | [`layers`](../animation.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 201 | The buttons are ignored until the checks are done |
 | [`ledges`](../climbing.md#the-ledges-example) | `self_play` at `examples/ledges/src/lib.rs` line 288 | A script walks right and presses ✕ whenever there is something to do |
-| [`levels`](../levels.md#the-levels-example) | `self_play` at `examples/levels/src/lib.rs` line 450 | A script changes level a few times |
+| [`levels`](../levels/example.md#the-levels-example) | `self_play` at `examples/levels/src/lib.rs` line 450 | A script changes level a few times |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `self_play` at `examples/lod-props/src/lib.rs` line 351 | The camera's ride and the checks run only in self-play |
 | [`menu`](../ui.md#the-menu-example) | `Recording` at `examples/menu/src/lib.rs` line 163; `self_play` at line 143 | A recording built from a list of presses walks through every screen (quoted above) |
 | [`mist`](../effects/fog.md#the-mist-example) | `self_play` at `examples/mist/src/lib.rs` line 281 | The checks run only in self-play |

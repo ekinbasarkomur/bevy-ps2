@@ -972,7 +972,7 @@ More are under [Try changing](#try-changing) (billboards) and
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 182 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 183 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 357 |
-| [Markers and templates](../levels.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 286 |
+| [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 286 |
 | [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 422; `lods_from_names` at line 191 |
 | [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 776; `lods_from_names` at line 191 |
 | [The `LodDistance` property](../lod.md#the-loddistance-property) | `"LodDistance"` in `assets/props/PROP_Rock.glb` |

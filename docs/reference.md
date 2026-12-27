@@ -251,7 +251,7 @@ App::new()
 `ps2_gs::Region`, also exported from `bevy_ps2`. `Region::Pal`: 640x512 at 50 Hz.
 `Region::Ntsc`: 640x448 at 60 Hz. `hz()` gives the 50 or 60.
 
-Guide: [Display options: 2. PAL or NTSC](display.md#2-pal-or-ntsc).
+Guide: [Display options: PAL or NTSC](display.md#2-pal-or-ntsc).
 
 ### `Clock`
 
@@ -260,7 +260,7 @@ Guide: [Display options: 2. PAL or NTSC](display.md#2-pal-or-ntsc).
 | `Clock::Real` | Real time (the default): a late frame counts for as long as it took |
 | `Clock::Frame` | Every update moves `Time` by exactly one TV frame (1/50 s or 1/60 s) and `FixedUpdate` runs once per update. The same run gives the same numbers every time; a late frame slows the game down instead of making it jump. It is Bevy's `TimeUpdateStrategy::ManualDuration` with a fixed step of the same length |
 
-Guide: [Display options: 3. The clock](display.md#3-the-clock).
+Guide: [Display options: The clock](display.md#3-the-clock).
 
 ### `Aspect`
 
@@ -271,7 +271,7 @@ Guide: [Display options: 3. The clock](display.md#3-the-clock).
 | `ratio() -> f32` | Width over height of the TV's picture: 4/3 or 16/9 |
 | `squeeze() -> f32` | What to multiply a 2D width by to keep its shape on the TV: 1, or 0.75 at `Wide` |
 
-Guide: [Display options: 4. A wide screen](display.md#4-a-wide-screen).
+Guide: [Display options: A wide screen](display.md#4-a-wide-screen).
 
 ```rust
 fn round_on_any_tv(display: Res<Display>, mut dials: Query<&mut Quad, With<Dial>>) {
@@ -286,7 +286,7 @@ fn round_on_any_tv(display: Res<Display>, mut dials: Query<&mut Quad, With<Dial>
 Resource: `ClearColor(pub Color)`. The colour the screen is cleared to before each
 frame; black by default.
 
-Guide: [Effects: 2. Make the horizon join](effects/fog.md#make-the-horizon-join).
+Guide: [Fog, glows and moving textures: Make the horizon join](effects/fog.md#make-the-horizon-join).
 
 ```rust
 app.insert_resource(ClearColor(Color(120, 170, 230)));
@@ -298,13 +298,13 @@ app.insert_resource(ClearColor(Color(120, 170, 230)));
 TV. (It is `ps2_gs::Rgb` under another name.) `color.pixel()` gives the value as it is
 stored in the framebuffer, for comparing with pixels read back in a test.
 
-Guide: [Time, tweens and random numbers: 6. Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
 
 ### `FrameStats`
 
 Resource. Counts and timings of the previous frame, for on-screen meters and checks.
 
-Guide: [Display options: 3. The clock](display.md#3-the-clock).
+Guide: [Display options: The clock](display.md#3-the-clock).
 
 | Field | |
 |---|---|
@@ -369,7 +369,7 @@ on PC and web (`examples/tiles`) and **have not been run on a console yet**.
 Component. A filled rectangle. Solid; with a [`Blend`](#blend) beside it, its colour is
 added to or taken away from what is behind it instead.
 
-Guide: [Cameras: 8. A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
+Guide: [Cameras: A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
 
 | Field | |
 |---|---|
@@ -391,7 +391,7 @@ commands.spawn((
 Component. A textured rectangle, blended over what is behind it by the texture's alpha
 (or, with a [`Blend`](#blend) beside it, added to it or taken away from it).
 
-Guide: [2D games: 2. Pictures from a sheet](2d/sheets-and-tiles.md#sprite-sheets-and-animation).
+Guide: [2D games: Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation).
 
 | Field | |
 |---|---|
@@ -515,7 +515,7 @@ sprite. A game without an `Emitter` has none of its code and does none of its wo
 
 How the start velocities of an [`Emitter`](#emitter)'s particles differ.
 
-Guide: [Effects: The settings](particles.md#the-settings).
+Guide: [Particles: The settings](particles.md#the-settings).
 
 | Variant | |
 |---|---|
@@ -539,7 +539,7 @@ Guide: [2D games](2d.md).
 
 Component. Mirrors the `Sprite` on the same entity inside its rectangle.
 
-Guide: [2D games: 1. Mirror a sprite](2d.md#mirror-a-sprite-with-flip).
+Guide: [2D games: Mirror a sprite with `Flip`](2d.md#mirror-a-sprite-with-flip).
 
 | Field | |
 |---|---|
@@ -586,7 +586,7 @@ commands.spawn((hero.sprite(5, Vec2::splat(48.0)), Transform::default()));
 Component, beside a `Sprite`. Shows frames of a sheet one after another: each frame the
 plugin (in `PostUpdate`) sets the sprite's `texture` and `region`. Nothing is allocated.
 
-Guide: [2D games: 3. Play an animation](2d/sheets-and-tiles.md#play-an-animation).
+Guide: [2D games: Play an animation](2d/sheets-and-tiles.md#play-an-animation).
 
 | Field | |
 |---|---|
@@ -646,7 +646,7 @@ Component. A grid of tiles from one texture. The entity's `Transform` is the map
 cell holds a number: 0 for nothing, `n` for frame `n - 1` of the sheet. Only the tiles
 on screen are sent to the graphics chip, as one run of sprites.
 
-Guide: [2D games: 4. A level made of tiles](2d/sheets-and-tiles.md#tile-maps).
+Guide: [2D games: Tile maps](2d/sheets-and-tiles.md#tile-maps).
 
 | Field | |
 |---|---|
@@ -688,7 +688,7 @@ Resource. `position: Vec2` is the point of the 2D world at the centre of the scr
 the default (0, 0) is the plain screen. Moving it scrolls every quad, sprite, tile map
 and text, by whole pixels. It has nothing to do with [`Camera3d`](#camera3d).
 
-Guide: [2D games: 5. A world wider than the screen](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
+Guide: [2D games: A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
 
 ```rust
 fn follow(mut camera: ResMut<Camera2d>, heroes: Query<&Transform, With<Hero>>) {
@@ -705,13 +705,13 @@ entity follows, left-right and up-down. Without it an entity moves with the worl
 (1, 1). `Parallax::FIXED`, (0, 0), stays put on the screen: scores and menus.
 `Parallax(Vec2::new(0.5, 1.0))` moves at half speed sideways: far hills.
 
-Guide: [2D games: 5. A world wider than the screen](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
+Guide: [2D games: A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
 
 ### `Text`
 
 Component. Text in the built-in font.
 
-Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d/text.md#layout-with-textstyle).
+Guide: [2D games: Layout with `TextStyle`](2d/text.md#layout-with-textstyle).
 
 | Field | |
 |---|---|
@@ -730,7 +730,7 @@ beside it lines it up, wraps it and changes its font.
 Component, beside a `Text`. How the text is laid out and drawn; everything is off by
 default.
 
-Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d/text.md#layout-with-textstyle).
+Guide: [2D games: Layout with `TextStyle`](2d/text.md#layout-with-textstyle).
 
 | Field | |
 |---|---|
@@ -792,7 +792,7 @@ let font = display.load_font(texture, (8, 10), &widths);
 Names a texture loaded through [`Display`](#display). Small and `Copy`: keep it in a
 resource or a component. Once its texture has been unloaded the id is stale: what uses
 it is not drawn, and it never comes to name another texture
-(see [the rule](levels.md#3-the-rule-what-is-unloaded)).
+(see [the rule](levels.md#the-rule-what-is-unloaded)).
 
 ### `Image`
 
@@ -828,7 +828,7 @@ With several cameras, the one with the highest [`CameraPriority`](#camerapriorit
 used, and among equals the one that was made first. The components under
 [Cameras](#cameras) move a camera for you.
 
-Guide: [Effects: Particles](particles.md#emitters).
+Guide: [Particles: Emitters](particles.md#emitters).
 
 | Field | Default | |
 |---|---|---|
@@ -873,7 +873,7 @@ Component. A coloured light that shines in one direction everywhere: along its
 entity's own −z axis. A sun placed in Blender arrives as an entity with this component,
 with Blender's colour and strength.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 | Field | Default | |
 |---|---|---|
@@ -908,7 +908,7 @@ from above and `ground` from below (the light the ground throws back). A surface
 straight up gets `sky`, one facing straight down gets `ground`, a wall gets halfway
 between.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 **Inserting this resource switches lighting from the one white [`Light`](#light) to
 coloured lights**: every mesh that is not [`unlit`](#mesh3d) is then lit by the
@@ -931,7 +931,7 @@ the vector unit, 82 cycles a triangle instead of 70; baked meshes and games with
 
 Component. A light at its entity's place that shines in all directions and fades with
 distance: a lantern, a torch. **Not run on a console yet.** Guide:
-[Point lights for moving things](lighting.md#point-lights).
+[Light, shadows and sky: Point lights](lighting.md#point-lights).
 
 | Field | Default (`PointLight::new(color, range)`) | |
 |---|---|---|
@@ -1027,7 +1027,7 @@ that rolls keeps a level sky.
 
 Resource. Fog by distance: every mesh takes more of one colour the further it is from
 the camera. Insert it to switch fog on, remove it to switch it off. Guide:
-[Effects](effects/fog.md#fog-by-distance), example `examples/fog`. Any colour, start and end; change
+[Fog, glows and moving textures](effects/fog.md#fog-by-distance), example `examples/fog`. Any colour, start and end; change
 them at any time. On a console the first frame with fog loads the vector unit's two
 programs with fog (1.8 KB, only in a game that has a `Fog`), and fogged meshes are drawn
 there. **Not run on a console yet**: the programs are checked on a model of the vector
@@ -1055,7 +1055,7 @@ at the corners of triangles: cut long floors and walls into pieces of a few metr
 Component, beside a [`Mesh3d`](#mesh3d): the [`Fog`](#fog) leaves this mesh alone. From
 Blender: the custom property `NoFog` on the object.
 
-Guide: [Effects: 3. Leave something out](effects/fog.md#leave-something-out).
+Guide: [Fog, glows and moving textures: Leave something out](effects/fog.md#leave-something-out).
 
 ```rust
 commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from_xyz(-2.0, 1.5, -24.0)));
@@ -1067,7 +1067,7 @@ Component: the entity's [`Mesh3d`](#mesh3d) and those of its children, their chi
 and so on are not drawn, until it is removed. The entities go on moving, animating and
 colliding; a [`BlobShadow`](#blobshadow) stays. For a player the camera has come too
 close to, a thing that blinks, a model kept for later. A game that never uses it has
-none of its code. Guide: [Cameras](camera.md#the-right-stick-and-keeping-out-of-walls).
+none of its code. Guide: [Cameras: The right stick, and keeping out of walls](camera.md#the-right-stick-and-keeping-out-of-walls).
 
 ```rust
 commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it again
@@ -1077,7 +1077,7 @@ commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it 
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
 slides over the mesh. For water, lava, conveyor belts. Guide:
-[Effects](effects/moving-textures.md#textures-that-move). **Not run on a console yet**;
+[Fog, glows and moving textures](effects/moving-textures.md#textures-that-move). **Not run on a console yet**;
 there such a mesh is drawn by the main CPU for now.
 
 | Field | |
@@ -1098,7 +1098,7 @@ stay under about 2047 texels: the graphics chip's coordinates reach no further.
 Resource. A picture as the sky: a wide strip drawn over the [`Sky`](#sky)'s colours
 (or the [`ClearColor`](#clearcolor)), behind everything 3D. It slides sideways as the
 camera turns, comes round again, and follows the horizon up and down. **Not run on a
-console yet.** Guide: [A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
+console yet.** Guide: [Light, shadows and sky: A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
 
 | Field | Default (`SkyPicture::new(texture)`) | |
 |---|---|---|
@@ -1176,7 +1176,7 @@ Component. Draws a mesh at the entity's place in the world (its `GlobalTransform
 children follow their parents), lit by the [`Light`](#light), or by the
 [`Sun`](#sun)s and the [`Ambient`](#ambient) once that exists.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 | Field | Default | |
 |---|---|---|
@@ -1207,7 +1207,7 @@ Keep the scale of a mesh entity the same along all three axes: lighting assumes 
 
 What a mesh does with alpha (the texture's alpha times the mesh's opacity).
 
-Guide: [Effects: 2. A glowing mesh](effects/blend-modes.md#a-glowing-mesh).
+Guide: [Fog, glows and moving textures: A glowing mesh](effects/blend-modes.md#a-glowing-mesh).
 
 | Variant | |
 |---|---|
@@ -1240,7 +1240,7 @@ Component, on the camera's entity: third person, behind and above `target`, look
 it. The entity's `Transform` is all the state it has: set it to put the camera
 somewhere at once.
 
-Guide: [Cameras: 1. A camera that follows](camera.md#a-camera-that-follows).
+Guide: [Cameras: A camera that follows](camera.md#a-camera-that-follows).
 
 | Field | Default (`new`) | |
 |---|---|---|
@@ -1291,7 +1291,7 @@ commands.spawn((
 
 Where a [`FollowCamera`](#followcamera) stands around its target.
 
-Guide: [Cameras: 1. A camera that follows](camera.md#a-camera-that-follows).
+Guide: [Cameras: A camera that follows](camera.md#a-camera-that-follows).
 
 | | |
 |---|---|
@@ -1304,7 +1304,7 @@ Guide: [Cameras: 1. A camera that follows](camera.md#a-camera-that-follows).
 Component: the camera stays where its `Transform` puts it and turns to look at
 `target`, at a point `look_height` (1) above its origin.
 
-Guide: [Cameras: 3. A fixed camera](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
+Guide: [Cameras: Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
 
 ```rust
 commands.spawn((Camera3d::default(), FixedCamera::new(player), Transform::from_xyz(-8.0, 5.0, -8.0)));
@@ -1315,7 +1315,7 @@ commands.spawn((Camera3d::default(), FixedCamera::new(player), Transform::from_x
 Component: the camera moves along a line through a few points, to the place on the line
 nearest to `target`, and looks at the target.
 
-Guide: [Cameras: 4. A camera on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
+Guide: [Cameras: Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
 
 | | |
 |---|---|
@@ -1336,7 +1336,7 @@ Component: turns the entity's `Transform` to `yaw` and `pitch`, which a controll
 right stick changes. Where the entity is stays yours (make the camera a child of the
 player, at its eyes).
 
-Guide: [Cameras: 5. First person](camera/more-cameras.md#a-first-person-camera).
+Guide: [Cameras: A first-person camera](camera/more-cameras.md#a-first-person-camera).
 
 | Field | Default (`new`) | |
 |---|---|---|
@@ -1363,7 +1363,7 @@ commands.spawn((Player, Transform::default())).with_child((
 Component, on a camera's entity: the picture is drawn shaken while that camera is in
 use. The camera's `Transform` is not changed.
 
-Guide: [Cameras: 6. A shake](camera/more-cameras.md#camera-shake).
+Guide: [Cameras: Camera shake](camera/more-cameras.md#camera-shake).
 
 | Field | Default | |
 |---|---|---|
@@ -1392,7 +1392,7 @@ Component, `CameraPriority(pub i32)`: with several cameras the picture is drawn 
 the one with the highest number. A camera without it counts as 0; among equals, the
 camera made first wins.
 
-Guide: [Cameras: 7. Several cameras, and gliding between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
+Guide: [Cameras: Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
 
 ```rust
 commands.entity(door_camera).insert(CameraPriority(1)); // cut to it
@@ -1403,7 +1403,7 @@ commands.entity(door_camera).insert(CameraPriority(1)); // cut to it
 Component, on a camera: when it becomes the camera in use, the view glides to it from
 where it was (place, direction, field of view, near and far) instead of cutting.
 
-Guide: [Cameras: 7. Several cameras, and gliding between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
+Guide: [Cameras: Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
 
 | | |
 |---|---|
@@ -1420,7 +1420,7 @@ commands.spawn((Camera3d::default(), FixedCamera::new(player), CameraBlend::new(
 
 Resource: the viewpoint the last frame was drawn from, shake and blend included.
 
-Guide: [Cameras: 8. A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
+Guide: [Cameras: A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
 
 | Method | |
 |---|---|
@@ -1507,7 +1507,7 @@ Names a loaded scene. `Copy`. Once its scene has been unloaded the id is stale:
 `Scenes` answers `None`, 0 or nothing about it, spawning it gives an empty root, and it
 never comes to name another scene.
 
-Guide: [Cameras: 2. Keeping it out of walls](camera.md#the-right-stick-and-keeping-out-of-walls).
+Guide: [Cameras: The right stick, and keeping out of walls](camera.md#the-right-stick-and-keeping-out-of-walls).
 
 ### `SceneError`
 
@@ -1619,7 +1619,7 @@ Component. A picture in the 3D world that faces the camera, at the entity's
 `Transform`; hidden by whatever is in front of it. Drawn as one sprite of the graphics
 chip, after all meshes.
 
-Guide: [More for models: 1. Billboards](models/billboards-and-copies.md#billboards).
+Guide: [Models, materials and copies: Billboards](models/billboards-and-copies.md#billboards).
 
 | Member | |
 |---|---|
@@ -1650,7 +1650,7 @@ rolls, and no light falls on it.
 Component, beside a [`Mesh3d`](#mesh3d). Swaps `Mesh3d::mesh` by the entity's distance
 from the camera (the camera of the frame before, to the entity's origin).
 
-Guide: [More for models: 2. Level of detail](lod.md#level-of-detail-by-distance).
+Guide: [Levels of detail: Level of detail by distance](lod.md#level-of-detail-by-distance).
 
 | Member | |
 |---|---|
@@ -1713,7 +1713,7 @@ Does not combine with [`Lod`](#lod) or [`Skin`](#skin).
 Component, on the entity with the [`AnimationPlayer`](#animationplayer). Mixes a second
 animation into the one the player plays.
 
-Guide: [More for models: 3. Mixing two animations](animation.md#mixing-two-animations).
+Guide: [Animation: Mixing two animations](animation.md#mixing-two-animations).
 
 | Member | |
 |---|---|
@@ -1767,7 +1767,7 @@ pose under it exactly. Layers send no animation events. Not run on a console yet
 
 One layer of an [`AnimationLayers`](#animationlayers).
 
-Guide: [More for models](models.md).
+Guide: [Models, materials and copies](models.md).
 
 | Member | |
 |---|---|
@@ -1788,7 +1788,7 @@ Which bones a layer moves, by their names in Blender. `Copy`, made without alloc
 (can be a `const`); matched against the scene once. Up to `MASK_NAMES` (8) names besides
 a `bones` list.
 
-Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 | Member | |
 |---|---|
@@ -1809,28 +1809,28 @@ animation does not move stands as in the file. `Additive`: what the layer's anim
 changes from the rest pose (the file's) is added, times the weight; bones it does not
 move are left alone.
 
-Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 ### `Pick`
 
 How a name of a [`BoneMask`](#bonemask) picks bones: `Below` (the bone and all under
 it), `Only` (the bone alone), `NotBelow` (takes the bone and all under it out).
 
-Guide: [More for models](models.md).
+Guide: [Models, materials and copies](models.md).
 
 ### `MAX_LAYERS`
 
 Constant, 8: how many layers one [`AnimationLayers`](#animationlayers) holds (slots
 `0..MAX_LAYERS`).
 
-Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 ### `MASK_NAMES`
 
 Constant, 8: how many names one [`BoneMask`](#bonemask) holds besides its `bones` list;
 more are left out.
 
-Guide: [More for models](models.md).
+Guide: [Models, materials and copies](models.md).
 
 ### `AnimationEvents`
 
@@ -1840,7 +1840,7 @@ each time the animation plays through one of its events. With an
 [`AnimationBlend`](#animationblend) too, the events are those of whichever animation
 has more than half the weight.
 
-Guide: [More for models: 4. Animation events](animation.md#events-at-a-frame-of-an-animation).
+Guide: [Animation: Events at a frame of an animation](animation.md#events-at-a-frame-of-an-animation).
 
 ### `AnimationEvent`
 
@@ -1871,7 +1871,7 @@ Component. Makes its entity a child of a bone (or any named object) of a spawned
 the first frame that object can be found; the entity's `Transform` is then relative to
 the bone, whose own y axis runs along it.
 
-Guide: [More for models: 5. Attaching to a bone](animation.md#attaching-to-a-bone).
+Guide: [Animation: Attaching to a bone](animation.md#attaching-to-a-bone).
 
 | Member | |
 |---|---|
@@ -1916,7 +1916,7 @@ a console yet.
 
 The bones of one leg of a [`FootIk`](#footik), by their Blender names.
 
-Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
+Guide: [Feet on the ground, hands on points: Feet on the ground](ik.md#feet-on-the-ground).
 
 | Member | |
 |---|---|
@@ -1929,7 +1929,7 @@ Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
 Where a [`Leg`](#leg) ends: `Ankle::Bone(name)` (a foot bone, which keeps the turn the
 animation gives it in the world, so it stays level), or `Ankle::AlongShin(length)`.
 
-Guide: [More for models](models.md).
+Guide: [Models, materials and copies](models.md).
 
 ### `HandIk`
 
@@ -1944,7 +1944,7 @@ When a character has both, set `FootIk`'s weight to 0 while the hands hold somet
 (hanging, there is no floor under the feet, and it may move the hips). A job: a game
 without one has none of its code. `examples/climb` shows it. Not run on a console yet.
 
-Guide: [More for models: 8. Hands on points](ik.md#hands-on-points).
+Guide: [Feet on the ground, hands on points: Hands on points](ik.md#hands-on-points).
 
 | Member | |
 |---|---|
@@ -1973,7 +1973,7 @@ turns the whole limb about `root`, the second then turns the lower bone about th
 joint's new place. Out of reach, the limb points straight at the target; too close, it
 folds as far as it can; the bones keep their lengths. No `acos` or `asin`.
 
-Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
+Guide: [Feet on the ground, hands on points: Feet on the ground](ik.md#feet-on-the-ground).
 
 ```rust
 let (first, second) = two_bone_ik(shoulder, elbow, wrist, door_handle, Vec3A::NEG_Z);
@@ -1987,7 +1987,7 @@ Function. `turn_in_parent(turn, parent) -> Quat`: a turn in the world's axes as 
 whose parent is turned `parent` in the world must take it: put it before the bone's own
 `Transform::rotation`.
 
-Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
+Guide: [Feet on the ground, hands on points: Feet on the ground](ik.md#feet-on-the-ground).
 
 ## Levels and loading
 
@@ -1998,7 +1998,7 @@ Not run on a console yet.
 
 Resource. The level in play, and switching to another.
 
-Guide: [Levels and loading: 2. Switching levels](levels.md#2-switching-levels).
+Guide: [Levels and loading: 2. Switching levels](levels.md#switching-and-unloading-levels).
 
 | Method | |
 |---|---|
@@ -2038,7 +2038,7 @@ while there is more to do and `Ok(Some(scene))` when it is loaded; `progress()` 
 to 1. A part is 64 KB of a file, one texture, about 2000 triangles of meshes, or a
 level's collision. A part is not interrupted: one slow read still stops the picture.
 
-Guide: [Levels and loading: 4. A loading screen](levels.md#4-a-loading-screen).
+Guide: [Levels and loading: 4. A loading screen](levels.md#a-loading-screen).
 
 ```rust
 #[derive(Resource)]
@@ -2090,7 +2090,7 @@ has been run on a console yet.
 
 Where a ray or a segment first meets a level's [`Collision`](#collision).
 
-Guide: [Collision and movement: 2. Rays](collision.md#2-rays).
+Guide: [Collision and movement: Rays](collision.md#2-rays).
 
 | Field | |
 |---|---|
@@ -2113,7 +2113,7 @@ These rays see the level's triangles only; [hit queries](#hit-queries) see
 Where a moving ball or capsule first touches a level's [`Collision`](#collision), from
 `sweep_ball` and `sweep_capsule`.
 
-Guide: [Collision and movement: 2b. Sweeps: things that move](collision.md#2b-sweeps-things-that-move).
+Guide: [Collision and movement: Sweeps: things that move](collision.md#2b-sweeps-things-that-move).
 
 | Field | |
 |---|---|
@@ -2145,7 +2145,7 @@ way.
 
 The nearest point of a level to a point, from `Collision::closest_point`.
 
-Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2161,7 +2161,7 @@ every `Collision` together. Every question counts (`ground`, `push_out`, rays, s
 `closest_point`, the overlaps), also those a [`Character`](#character) or a follow
 camera asks.
 
-Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2221,7 +2221,7 @@ Blender can be several pieces. Nothing here runs unless the game calls it.
 
 One straight piece of grab edge.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
+Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 | Field / method | |
 |---|---|
@@ -2270,7 +2270,7 @@ them. Up to `vault_high` the answer is a [`Vault`](#vault), if there is room to 
 top or beyond a wall no thicker than `over`; higher, a [`Grab`](#grab), if there is room
 to hang. A pure function: ask it when the jump button is pressed.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
+Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 ```rust
 if pad.just_pressed(GamepadButton::South) {
@@ -2310,13 +2310,13 @@ Guide: [Collision and movement](collision.md).
 | `normal`, `along` | Out of the wall; along the ledge |
 | `up_to` | Where the feet stand after climbing up, if there is room on top (or beyond a thin wall) |
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
+Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 ### `Climber`
 
 A character's size and reach, for `vault_check`.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
+Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 | Field | Default | |
 |---|---|---|
@@ -2395,7 +2395,7 @@ a number), and rotations. The value and its velocity are the game's, in its own
 component. Used by [`Climb`](#climb) for the body hanging from the hands; also for a
 camera that eases after its target, the height of the hips, soft movement in menus.
 
-Guide: [Collision and movement: 2e. Climbing: the body on a spring](climbing/climb.md#climbing).
+Guide: [Ledges, grabbing and climbing](climbing/climb.md#climbing).
 
 | Member | |
 |---|---|
@@ -2424,7 +2424,7 @@ Component: a ball or a box on an entity with a `Transform`, for asking what touc
 what. Colliders stop nothing: they are listed in [`Overlaps`](#overlaps) when they
 overlap.
 
-Guide: [Collision and movement: 3. Colliders and layers](collision.md#3-colliders-and-layers).
+Guide: [Collision and movement: Colliders and layers](collision.md#3-colliders-and-layers).
 
 | Field | Default | |
 |---|---|---|
@@ -2473,7 +2473,7 @@ Guide: [Collision and movement](collision.md).
 Resource: every pair of [`Collider`](#collider)s that overlapped at the end of the last
 frame (after `Update`, once transforms have been passed down).
 
-Guide: [Collision and movement: 2. Rays](collision.md#2-rays).
+Guide: [Collision and movement: Rays](collision.md#2-rays).
 
 | Method | |
 |---|---|
@@ -2532,7 +2532,7 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
 
 Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
 the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
-[Collision: aim assist](aim.md#aim-assist). A game that never calls it has none of
+[Shots, swings and aiming: Aim assist](aim.md#aim-assist). A game that never calls it has none of
 its code. `examples/aim` shows it alone. Not run on a console yet.
 
 | Field | Default | |
@@ -2561,13 +2561,13 @@ stick *= help.slow;
 Which target an [`Assist`](#assist) takes when several are in its cone: `Centre` (the
 default), the one nearest the middle of the screen; `Nearest`, the one nearest in metres.
 
-Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
 
 #### `AssistHelp`
 
 What an [`Assist`](#assist) does this frame.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | Field | |
 |---|---|
@@ -2581,8 +2581,7 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.m
 
 Aim assist with no list of targets: [`AimTarget`](#aimtarget) on what may be aimed at,
 [`AimAssist`](#aimassist) on the camera, and the help read off its
-[`AimHelp`](#aimhelp). Guide: [Collision: aim assist by
-property](aim.md#aim-assist-by-property). The job is enlisted by the first
+[`AimHelp`](#aimhelp). Guide: [Shots, swings and aiming: Aim assist by property](aim.md#aim-assist-by-property). The job is enlisted by the first
 `AimAssist`: a game without one has none of its code. `examples/aim-targets` checks it.
 Not run on a console yet.
 
@@ -2645,7 +2644,7 @@ Component, added with [`AimAssist`](#aimassist): this frame's help.
 Which colliders a hit query sees. `HitFilter::ALL` (the default): every layer, no
 triggers.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | | |
 |---|---|
@@ -2658,7 +2657,7 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.m
 
 Where a ray or a moving ball first meets a collider.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | Field | |
 |---|---|
@@ -2673,14 +2672,14 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.m
 methods `distance()`, `point()`, `normal()` and `entity()` (`None` for the level) work
 for both.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
+Guide: [Shots, swings and aiming: Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 #### `HitOnce`
 
 Component (or keep it anywhere): remembers which entities a swing has hit, so a blade
 that stays in a target for several frames counts it once.
 
-Guide: [Collision and movement: A swept blade](aim.md#a-swept-blade).
+Guide: [Shots, swings and aiming: A swept blade](aim.md#a-swept-blade).
 
 | Method | |
 |---|---|
@@ -2695,7 +2694,7 @@ How much work the hit queries have been: running totals, as
 there). Fields `queries` (questions asked) and `shapes` (colliders tested exactly);
 `HitStats::total()` and `since(earlier)`.
 
-Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
+Guide: [Shots, swings and aiming: Aim assist](aim.md#aim-assist).
 
 ### `OverlapStarted`
 
@@ -2718,7 +2717,7 @@ fn plates(mut started: MessageReader<OverlapStarted>, players: Query<(), With<Pl
 Message: `OverlapEnded { a, b }`, the two overlap no longer. It also comes when one of
 them is despawned or loses its `Collider`, so an entity it names may be gone.
 
-Guide: [Collision and movement: 3. Colliders and layers](collision.md#3-colliders-and-layers).
+Guide: [Collision and movement: Colliders and layers](collision.md#3-colliders-and-layers).
 
 ### `Character`
 
@@ -2752,7 +2751,7 @@ second (x and z; up and down belong to gravity); `jump` starts a jump if it stan
 stands up if there is room; it returns whether it is crouching. `room_to_stand(&collision,
 feet) -> bool` asks only. `current_height() -> f32` is `crouch_height` while crouching,
 `height` otherwise. With `shape`, `max_drop` and `crouching` left as they are, `walk`
-moves exactly as it always did. Guide: [Collision](characters.md#a-capsule-crouching-and-a-ledge-guard).
+moves exactly as it always did. Guide: [A character that walks and jumps: A capsule, crouching and a ledge guard](characters.md#a-capsule-crouching-and-a-ledge-guard).
 
 ```rust
 fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
@@ -2772,7 +2771,7 @@ means. It does not see `Collider`s or other characters.
 
 How a [`Character`](#character) feels the level.
 
-Guide: [Collision and movement: A capsule, crouching and a ledge guard](characters.md#a-capsule-crouching-and-a-ledge-guard).
+Guide: [A character that walks and jumps: A capsule, crouching and a ledge guard](characters.md#a-capsule-crouching-and-a-ledge-guard).
 
 | | |
 |---|---|
@@ -2786,7 +2785,7 @@ the engine crouches and walks the entity's [`Character`](#character) by it on th
 level's collision and moves its `Transform` (where the feet are). Adding it gives the
 entity a `Character::default()`, a [`CharacterState`](#characterstate) and a
 `Transform` unless it has them. Guide:
-[Moving by intent](characters.md#moving-by-intent-components); `examples/motor`.
+[A character that walks and jumps: Moving by intent (components)](characters.md#moving-by-intent-components); `examples/motor`.
 
 | Field | Default | |
 |---|---|---|
@@ -2954,7 +2953,7 @@ Custom properties set on objects in Blender arrive on their entities.
 Component: `Properties(pub Vec<(String, Value)>)`. All of an object's custom
 properties, the five the engine understands and any of your own.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 | Method | |
 |---|---|
@@ -2978,7 +2977,7 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 A custom property's value, as it arrived from Blender: `Value::Number(f32)` (a number;
 an on/off switch arrives as 1 or 0) or `Value::Text(String)`. Most games never name
 it: [`Properties::number`](#properties) and `Properties::text` give the value in the
-kind asked for. Guide: [From Blender to the PS2](blender-properties.md#behaviour-custom-properties).
+kind asked for. Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 ```rust
 for (name, value) in &properties.0 {
@@ -2998,7 +2997,7 @@ Methods on Bevy's `App`: say once which custom property becomes which component,
 every entity later given [`Properties`](#properties) with it (each object of a spawned
 scene, or by hand) gets the component. A game that registers none has none of this code;
 the engine's own properties need no registering. Guide:
-[Blender: your own properties as components](blender-properties.md#your-own-properties-as-components).
+[Properties in Blender, components in the game: Your own properties as components](blender-properties.md#your-own-properties-as-components).
 
 | Method | |
 |---|---|
@@ -3040,7 +3039,7 @@ with several gives each a name, the property's text (`SpawnPoint` = `north gate`
 the game asks for one: `scenes.spawn_point(level, "north gate")`, without waiting for
 the entities.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 ```rust
 fn place(spawn_points: Query<&GlobalTransform, With<SpawnPoint>>) {
@@ -3054,7 +3053,7 @@ Component, from the property `Rotate` (a number): `Rotate { speed }` turns the e
 about its own up axis by `speed` radians a second; negative turns the other way. A game
 can add it to any entity of its own as well.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 The properties `ScrollU`, `ScrollV` and `NoFog` become [`UvScroll`](#uvscroll) and
 [`NoFog`](#nofog) on every drawn part of the object.
@@ -3065,7 +3064,7 @@ Component, from the property `ColliderMarker` (any value): the object is part of
 level's [`Collision`](#collision) and is not drawn. For blocking something without a
 `COL_` shape of its own, like the pond in `examples/scene`.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 ### `PropSpawn`
 
@@ -3073,7 +3072,7 @@ Component, from the property `PropSpawn` (a prop's name): `PropSpawn { prop }`. 
 collection `PROP_<prop>` is spawned as this entity's child when the level is, with an
 [`AnimationPlayer`](#animationplayer) on this entity if the prop has animations.
 Despawning the entity removes the prop. To place props from code instead (enemies,
-pickups), see `Scenes::spawn_prop` and [markers and templates](levels.md#5-markers-and-templates-from-blender).
+pickups), see `Scenes::spawn_prop` and [markers and templates](levels/placing.md#markers-and-templates).
 
 ## Sound
 
@@ -3179,7 +3178,7 @@ master.
 How to start a sound, for `Audio::play_with`. `Playback::default()` is a plain `play`
 at full volume; name what differs.
 
-Guide: [Sound and music: Everything Playback says](audio.md#everything-playback-says).
+Guide: [Sound and music: Everything `Playback` says](audio.md#everything-playback-says).
 
 | Field | | Default |
 |---|---|---|
@@ -3640,7 +3639,7 @@ after the game's `Update` systems, by `Time::delta()`: stop or slow Bevy's clock
 
 Component. Counts down once. `Delay::new(seconds)`.
 
-Guide: [Time, tweens and random numbers: 2. Timers](time.md#2-timers).
+Guide: [Time, tweens and random numbers: Timers](time.md#2-timers).
 
 | Method | |
 |---|---|
@@ -3668,7 +3667,7 @@ fn explode(bombs: Query<(Entity, &Delay), With<Bomb>>, mut commands: Commands) {
 Component. The wait between two uses of something; ready at first.
 `Cooldown::new(seconds)`.
 
-Guide: [Time, tweens and random numbers: 2. Timers](time.md#2-timers).
+Guide: [Time, tweens and random numbers: Timers](time.md#2-timers).
 
 | Method | |
 |---|---|
@@ -3696,7 +3695,7 @@ Component, `Tween<K>`: takes a value from one state to another over a time. The 
 says what it changes; an entity can carry one tween of each kind. The kinds are types in
 `bevy_ps2::tween`, and each has a constructor:
 
-Guide: [Time, tweens and random numbers: 6. Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
 
 | Constructor | Type | Changes |
 |---|---|---|
@@ -3754,7 +3753,7 @@ sprite animation loops unless told otherwise; see its table). For a tween: `Once
 default), `Loop` (starts again from the beginning, for ever) or `PingPong` (runs back
 the way it came, then forwards again, for ever).
 
-Guide: [Time, tweens and random numbers: 6. Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
 
 ### `Rng`
 
@@ -3763,7 +3762,7 @@ same on the console, on a PC and on the web. It always starts from `Rng::SEED`, 
 game that never calls `seed` plays out the same way in every run. `Rng::new(seed)`
 makes another one, to keep in a resource or component of your own.
 
-Guide: [Time, tweens and random numbers: 7. Random numbers](time.md#7-random-numbers).
+Guide: [Time, tweens and random numbers: Random numbers](time.md#7-random-numbers).
 
 | Method | |
 |---|---|
@@ -3801,7 +3800,7 @@ on a PC and on the web.
 The plugin for everything in this group; `Ps2Plugin` does not include it, so that a
 game without menus does not carry the code.
 
-Guide: [Menus, HUDs and screens: 0. Add the plugin](ui.md#0-add-the-plugin).
+Guide: [Menus, HUDs and screens: Add the plugin](ui.md#0-add-the-plugin).
 
 ```rust
 App::new().add_plugins((Ps2Plugin, UiPlugin))
@@ -3818,7 +3817,7 @@ work while `Time<Virtual>` is paused.
 
 Resource. Which buttons work menus and text boxes.
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 | Field | |
 |---|---|
@@ -3851,7 +3850,7 @@ order they were added. The plugin places them: the first at the menu's own place
 others `spacing` apart below (and beside) it. `Menu::list(row_height)`,
 `Menu::grid(columns, spacing)`; then `.rows(n)`, `.style(style)`, `.no_wrap()`.
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 | Field | |
 |---|---|
@@ -3879,7 +3878,7 @@ Component, on a child of a [`Menu`](#menu). `MenuItem::button(label)`,
 `.step(n)`). The plugin gives the entity a `Text` in the menu's style if it has none,
 and rewrites it when the label, the value or the focus changes.
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 | | |
 |---|---|
@@ -3902,14 +3901,14 @@ How a menu's items look: `scale` (the text size given to an item without a `Text
 `plain` and `focused` (colours), and `marks`: what is written before and after the item
 with the focus (`("* ", " *")`; `("", "")` for nothing).
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 ### `MenuChosen`
 
 Message: confirm was pressed on a button. `menu`, `item` (entities) and `index` (the
 item's place in the menu).
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 ```rust
 fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
@@ -3924,7 +3923,7 @@ fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
 Message: a toggle was switched or a slider moved. `menu`, `item`, `index`, and `value`:
 the slider's new number, or 1 or 0 for a toggle.
 
-Guide: [Menus, HUDs and screens: 1. A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
 
 ### `MenuBack`
 
@@ -3948,7 +3947,7 @@ stretch along their side, the middle both ways. Centred on its entity. Drawn as 
 child sprites, set again only when the component changes.
 `NineSlice::new(texture, border, size)`, then `.region(..)`, `.scale(n)`.
 
-Guide: [Menus, HUDs and screens: 2. Panels, bars and icons](ui.md#2-panels-bars-and-icons).
+Guide: [Menus, HUDs and screens: Panels, bars and icons](ui.md#2-panels-bars-and-icons).
 
 | Field | |
 |---|---|
@@ -3986,7 +3985,7 @@ each frame. The entity's own edge is lined up (for a quad, sprite, panel, bar or
 anything else is a point. Adds [`Parallax::FIXED`](#parallax). For entities without a
 parent.
 
-Guide: [Menus, HUDs and screens: 3. Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
+Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
 
 `Anchor::TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTRE`, `RIGHT`, `BOTTOM_LEFT`,
 `BOTTOM`, `BOTTOM_RIGHT`, or `Anchor::new(Align, VAlign)`.
@@ -4008,13 +4007,13 @@ Resource. `SafeArea { x, y }`: pixels kept clear at the left and right, and at t
 and bottom, for the part of the picture a tube TV hides. Default 32 and 24 (a twentieth
 of the picture on each side). Changing it moves everything anchored.
 
-Guide: [Menus, HUDs and screens: 3. Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
+Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
 
 ### `Fade`
 
 Resource. Fades the whole screen to a colour and back, on real time.
 
-Guide: [Menus, HUDs and screens: 4. A fade between screens](ui.md#4-a-fade-between-screens).
+Guide: [Menus, HUDs and screens: A fade between screens](ui.md#4-a-fade-between-screens).
 
 | Method | |
 |---|---|
@@ -4038,7 +4037,7 @@ fade.start(Color(0, 0, 0), 0.5);
 Message: the frame on the TV shows only the fade's colour. Change the state or the
 level now; the screen stays covered for this frame and the next.
 
-Guide: [Menus, HUDs and screens: 4. A fade between screens](ui.md#4-a-fade-between-screens).
+Guide: [Menus, HUDs and screens: A fade between screens](ui.md#4-a-fade-between-screens).
 
 ### `FadeFinished`
 
@@ -4090,7 +4089,7 @@ commands.spawn((
 
 Message: the player dismissed the last page of the text box `entity`.
 
-Guide: [Menus, HUDs and screens: 6. A text box](ui.md#6-a-text-box).
+Guide: [Menus, HUDs and screens: A text box](ui.md#6-a-text-box).
 
 ## Debugging
 
@@ -4103,7 +4102,7 @@ on a console yet**; they pass their checks on a PC and on the web.
 
 The plugin for everything in this group; `Ps2Plugin` does not include it.
 
-Guide: [Debugging a running game: 6. Keep it out of a release](debugging.md#6-keep-it-out-of-a-release).
+Guide: [Debugging a running game: Keep it out of a release](debugging.md#6-keep-it-out-of-a-release).
 
 ```rust
 App::new().add_plugins((Ps2Plugin, DebugPlugin))
@@ -4121,7 +4120,7 @@ drawing is done in `Last`, after the frame's own picture and before it is shown.
 Resource. Lines, shapes and labels for one frame: asked for every frame from any
 system, drawn after the scene, then forgotten.
 
-Guide: [Debugging a running game: 2. Draw things](debugging.md#2-draw-things).
+Guide: [Debugging a running game: Draw things](debugging.md#2-draw-things).
 
 ```rust
 fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) {
@@ -4169,7 +4168,7 @@ rasteriser). Nothing is allocated per frame.
 
 Resource. The panel of frame time bars and counts.
 
-Guide: [Debugging a running game: 3. The overlay](debugging.md#3-the-overlay).
+Guide: [Debugging a running game: The overlay](debugging.md#3-the-overlay).
 
 | Field | |
 |---|---|
@@ -4207,7 +4206,7 @@ budget line, for a test that reads the picture back.
 Resource. A camera to look round a level with: it takes over from where the picture
 is drawn and leaves the game's cameras alone.
 
-Guide: [Debugging a running game: 4. The fly camera](debugging.md#4-the-fly-camera).
+Guide: [Debugging a running game: The fly camera](debugging.md#4-the-fly-camera).
 
 ```rust
 fn look_around(mut fly: ResMut<FlyCamera>) {
@@ -4236,7 +4235,7 @@ it does nothing.
 
 Resource. Stops, steps and slows the game's clock, which is Bevy's `Time<Virtual>`.
 
-Guide: [Debugging a running game: 5. Pause, single frames, slow motion](debugging.md#5-pause-single-frames-slow-motion).
+Guide: [Debugging a running game: Pause, single frames, slow motion](debugging.md#5-pause-single-frames-slow-motion).
 
 ```rust
 fn stop_here(mut clock: ResMut<DebugTime>) {
@@ -4263,7 +4262,7 @@ all of it is off again, `Time<Virtual>` is put back as the game had it.
 Resource. The button combinations, each a set of buttons that fires when its last one
 goes down; `&[]` switches one off. The game sees the buttons too.
 
-Guide: [Debugging a running game: 1. Add the plugin](debugging.md#1-add-the-plugin).
+Guide: [Debugging a running game: Add the plugin](debugging.md#1-add-the-plugin).
 
 | Field | Default |
 |---|---|

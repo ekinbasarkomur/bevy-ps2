@@ -82,7 +82,7 @@ fs::remove("host:dump.raw")?;                    // delete one
 `fs::open_asset(name)` opens one of the game's own files the same way, wherever the
 game was started from. Reading a file piece by piece is how a level is loaded behind a
 loading screen: 64 KB a frame, so that a frame can be drawn in between
-(see [Levels and loading](levels.md#4-a-loading-screen)). Each `read` still waits for
+(see [Levels and loading](levels.md#a-loading-screen)). Each `read` still waits for
 the device.
 
 | Path | Console | PC | Web |
@@ -193,7 +193,7 @@ this sentence):
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
 | [`jukebox`](audio.md#the-jukebox-example) | the file `examples/jukebox/assets/drift.wav` |  |
 | [`layers`](animation.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
-| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
+| [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/lod.toml` |  |
 | [`music`](audio.md#the-music-example) | the file `examples/music/assets/stereo.wav` |  |
 | [`oops`](troubleshooting.md#the-oops-example) | the file `examples/oops/assets/oops.txt` |  |

@@ -75,9 +75,9 @@ They run once, 40 frames in, and then the program ends.
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 246 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 175; `GamepadButton` at line 196 |
-| [Spawn points](../levels.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 105 |
-| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
-| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 105 |
+| [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 266 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),

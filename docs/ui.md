@@ -576,7 +576,7 @@ the ones in this sentence):
 |---|---|---|
 | [`display`](display.md#the-display-example) | `Bar` at `examples/display/src/lib.rs` line 55 |  |
 | [`gleamway`](examples/gleamway.md) | `NineSlice` at `examples/gleamway/src/demo.rs` line 350; `Bar` at line 352 |  |
-| [`levels`](levels.md#the-levels-example) | `Bar` at `examples/levels/src/lib.rs` line 104 |  |
+| [`levels`](levels/example.md#the-levels-example) | `Bar` at `examples/levels/src/lib.rs` line 104 |  |
 | [`screens`](#the-screens-example) | `NineSlice` at `examples/screens/src/lib.rs` line 177; `Bar` at line 491 |  |
 
 #### Cost and limits

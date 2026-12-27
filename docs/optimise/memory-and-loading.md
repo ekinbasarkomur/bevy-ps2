@@ -111,7 +111,7 @@ Cut loading into small parts, do one each frame, and draw a frame in between.
   (`crates/bevy_ps2/src/scene.rs:919-937`): a part is 64 KB of a file
   (`scene.rs:766`), one texture decoded and copied to video memory, about 2,000
   triangles handed to the renderer, or a level's collision. `Levels::progress()` gives
-  0 to 1 for a loading bar ([A loading screen](../levels.md#4-a-loading-screen)). How
+  0 to 1 for a loading bar ([A loading screen](../levels.md#a-loading-screen)). How
   long a part takes from a disc is not measured, and nothing counts it.
 - **Used in:** no sourced example.
 

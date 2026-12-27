@@ -113,7 +113,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Streaming | Loading the part being approached while the game goes on | [Memory and loading](optimise/memory-and-loading.md#streaming-the-world) |
 | Reader thread | A thread that does the file reading apart from the game's flow | [Memory and loading](optimise/memory-and-loading.md#a-reader-thread) |
 | Pool | Equal slots set aside up front | [Memory and loading](optimise/memory-and-loading.md#fixed-pools) |
-| Mark | "Give back everything loaded after this point" | [Levels and loading](levels.md#3-the-rule-what-is-unloaded) |
+| Mark | "Give back everything loaded after this point" | [Levels and loading](levels.md#the-rule-what-is-unloaded) |
 | Program chaining | Splitting a game into separate programs that load each other | [Program size](optimise/program-size.md#program-chaining-and-code-overlays) |
 | Code overlay | Swapping a piece of code in memory for another | [Program size](optimise/program-size.md#program-chaining-and-code-overlays) |
 | Converter (asset pipeline) | The tools that turn Blender's output into files the console reads | [From Blender to the PS2](BLENDER.md) |

@@ -438,7 +438,7 @@ sentence):
 | [`launches`](assets.md#the-launches-example) | `Checks` at `examples/launches/src/lib.rs` line 247 |  |
 | [`layers`](animation.md#the-layers-example) | `Checks` at `examples/layers/src/lib.rs` line 337 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `Checks` at `examples/ledges/src/lib.rs` line 542 |  |
-| [`levels`](levels.md#the-levels-example) | `Checks` at `examples/levels/src/lib.rs` line 493 |  |
+| [`levels`](levels/example.md#the-levels-example) | `Checks` at `examples/levels/src/lib.rs` line 493 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Checks` at `examples/lod-props/src/lib.rs` line 414 |  |
 | [`menu`](ui.md#the-menu-example) | `Checks` at `examples/menu/src/lib.rs` line 392 |  |
 | [`mist`](effects/fog.md#the-mist-example) | `Checks` at `examples/mist/src/lib.rs` line 85 |  |

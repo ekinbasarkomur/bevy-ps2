@@ -164,7 +164,7 @@ top, down to a mark (`Screen::texture_mark`, `Screen::free_textures_since`). The
 list of free holes on purpose: with 4 MB and textures from 1 KB to 260 KB, holes would
 soon be too small for anything. That is where the rule for unloading comes from: a
 level's things are everything loaded since a mark, and they go together
-(see [Levels and loading](levels.md#3-the-rule-what-is-unloaded)).
+(see [Levels and loading](levels.md#the-rule-what-is-unloaded)).
 
 ## Ids of things that can be unloaded
 

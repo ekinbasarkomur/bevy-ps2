@@ -752,7 +752,7 @@ words looked for are the ones in this sentence):
 | [`launches`](assets.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
 | [`layers`](animation.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
 | [`ledges`](climbing.md#the-ledges-example) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a character that vaults and grabs ledges |
-| [`levels`](levels.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
+| [`levels`](levels/example.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Ps2Plugin` at `examples/lod-props/src/lib.rs` line 171 | Added after a `DisplaySettings` with the frame clock, so the slide past the urns repeats exactly |
 | [`menu`](ui.md#the-menu-example) | `Ps2Plugin` at `examples/menu/src/lib.rs` line 112 | In a tuple with `UiPlugin` and Bevy's `StatesPlugin`: four screens as states |
 | [`mist`](effects/fog.md#the-mist-example) | `Ps2Plugin` at `examples/mist/src/lib.rs` line 110 | Runs posts in fog and a pond whose water flows |

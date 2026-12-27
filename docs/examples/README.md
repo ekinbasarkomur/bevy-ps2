@@ -100,7 +100,7 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`levels`](../levels.md#the-levels-example) | Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers | <img src="../images/examples/levels.png" width="128" alt="levels"> |
+| [`levels`](../levels/example.md#the-levels-example) | Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers | <img src="../images/examples/levels.png" width="128" alt="levels"> |
 
 ## Cameras
 

@@ -480,7 +480,7 @@ words looked for are the ones in this sentence):
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Mesh3d` at `examples/lantern/src/lib.rs` line 197; `Camera3d` at line 312 | Unlit boxes with a colour per face, as baked light |
 | [`layers`](animation.md#the-layers-example) | `Mesh3d` at `examples/layers/src/lib.rs` line 117; `Camera3d` at line 136 | A ground for the animated figure to stand on |
 | [`ledges`](climbing.md#the-ledges-example) | `Mesh3d` at `examples/ledges/src/lib.rs` line 213; `Camera3d` at line 253 | Boxes for the row of blocks and the fence |
-| [`levels`](levels.md#the-levels-example) | `Mesh3d` at `examples/levels/src/lib.rs` line 230 | A `Mesh3d` kept on purpose after its mesh and texture were unloaded: the ids are stale and it is not drawn |
+| [`levels`](levels/example.md#the-levels-example) | `Mesh3d` at `examples/levels/src/lib.rs` line 230 | A `Mesh3d` kept on purpose after its mesh and texture were unloaded: the ids are stale and it is not drawn |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Mesh3d` at `examples/lod-props/src/lib.rs` line 232; `Camera3d` at line 223 | An unlit ground under four urns |
 | [`mist`](effects/fog.md#the-mist-example) | `Mesh3d` at `examples/mist/src/lib.rs` line 143; `Camera3d` at line 124 | A ground of many strips made with `Mesh::new`, posts, a textured pond |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Mesh3d` at `examples/mixes/src/lib.rs` line 110; `Camera3d` at line 215 | Unlit tiles that are added to and taken away from a wall |

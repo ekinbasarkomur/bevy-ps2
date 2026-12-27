@@ -2585,7 +2585,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "try-collisionb2"
+name = "try-char-w-jump12"
 version = "0.12.0"
 dependencies = [
  "bevy_app",
@@ -2595,12 +2595,11 @@ dependencies = [
  "bevy_ps2",
  "bevy_time",
  "bevy_transform",
- "ps2-gs",
  "ps2-rt",
 ]
 
 [[package]]
-name = "try-levels-1"
+name = "try-collisionb7"
 version = "0.12.0"
 dependencies = [
  "bevy_app",
@@ -2608,7 +2607,6 @@ dependencies = [
  "bevy_input",
  "bevy_math",
  "bevy_ps2",
- "bevy_state",
  "bevy_time",
  "bevy_transform",
  "ps2-gs",

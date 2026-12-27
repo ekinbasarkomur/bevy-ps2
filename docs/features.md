@@ -70,10 +70,11 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Sweeps: things that move](collision.md#sweeps-things-that-move) | A ray is a point moving along a line; a sweep is a shape moving along a line | [`sweeps`](collision.md#the-sweeps-example), [`walker`](characters.md#the-walker-example) |
 | [Colliders and layers](collision.md#colliders-and-layers) | A `Collider` is a ball or a box on an entity | [`bumps`](collision.md#the-bumps-example), [`debugs`](debugging.md#the-debugs-example) |
 | [Trigger zones](collision.md#trigger-zones) | A trigger is a place: walk in and something happens | [`bumps`](collision.md#the-bumps-example), [`targets`](aim.md#the-targets-example), [`debugs`](debugging.md#the-debugs-example) |
-| [The character controller](characters.md#the-character-controller-1) | `Character` is a component that walks an entity over a level's collision | [`bumps`](collision.md#the-bumps-example), [`walker`](characters.md#the-walker-example), [`hopper`](examples/hopper.md) |
 | [Characters moved by intent](characters.md#characters-moved-by-intent) | With a `MoveIntent` on an entity the game only says what the character wants: a direction, run, jump, crouch | [`motor`](characters.md#the-motor-example) |
 | [Climbing](climbing/climb.md#climbing) | Once a character hangs from a ledge, a `Climb` moves it: along the ledge hand over hand, up to a ledge above, over the top onto the floor, or off it | [`climb`](climbing/climb.md#the-climb-example) |
 | [Grab points and vaulting](climbing.md#grab-points-and-vaulting) | A ledge (a grab point) is an edge a character can take hold of: where a floor that can be stood on meets a wall below it | [`ledges`](climbing.md#the-ledges-example), [`climb`](climbing/climb.md#the-climb-example) |
+| [The character controller](characters.md#the-character-controller) | `Character` is a component that walks an entity over a level's collision | [`bumps`](collision.md#the-bumps-example), [`walker`](characters.md#the-walker-example), [`hopper`](examples/hopper.md) |
+| [The nearest surface, and overlaps](collision.md#the-nearest-surface-and-overlaps) | Two questions about a shape that stands still: how far is the nearest wall, and does this shape fit here? | |
 
 ## Hits and aiming
 
@@ -98,12 +99,12 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Switching and unloading levels](levels.md#switching-and-unloading-levels) | A game with more than one level keeps one in memory at a time | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
-| [A loading screen](levels.md#a-loading-screen) | A level comes in a part each frame, and a frame is drawn after each part | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
-| [Markers and templates](levels.md#markers-and-templates) | A level says where things are; the game decides what they are | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
+| [Switching and unloading levels](levels.md#switching-and-unloading-levels) | A game with more than one level keeps one in memory at a time | [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
+| [A loading screen](levels.md#a-loading-screen) | A level comes in a part each frame, and a frame is drawn after each part | [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
+| [Markers and templates](levels/placing.md#markers-and-templates) | A level says where things are; the game decides what they are | [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | A custom property set on an object in Blender arrives on its entity in the game | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`gallery`](examples/gallery.md) |
 | [Properties that become components](blender-properties.md#properties-that-become-components) | Say once which Blender custom property becomes which component, and the engine puts that component on every object that has the property | [`aim-targets`](aim.md#the-aim-targets-example) |
-| [Spawn points](levels.md#spawn-points) | A spawn point is an object of the level that says where the player starts | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
+| [Spawn points](levels/placing.md#spawn-points) | A spawn point is an object of the level that says where the player starts | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`levels`](levels/example.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 
 ## Levels of detail
 

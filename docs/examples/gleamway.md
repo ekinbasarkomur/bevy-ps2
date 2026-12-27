@@ -108,10 +108,10 @@ Without a controller it plays itself.
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
 | [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 334 |
 | [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 319 |
-| [Spawn points](../levels.md#spawn-points) | `.spawn_point` at `src/world.rs` line 300 |
-| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
-| [Markers and templates](../levels.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
-| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [Spawn points](../levels/placing.md#spawn-points) | `.spawn_point` at `src/world.rs` line 300 |
+| [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [Markers and templates](../levels/placing.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
+| [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
 | [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 324 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 405; `Camera3d` at line 351 |
 | [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 405 |
