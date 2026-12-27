@@ -1,4 +1,4 @@
-# Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, `KnockOnHit`, `DespawnOnDeath`, …)
+# Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, …)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
 instructions); never run on one. The guide is
@@ -35,8 +35,9 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **The frame of a hit** in `reactions` (thud, ring, 8 sparks, a flash): the work of
   that frame against the one before. Expected well under 0.1 ms on top of the hit
   itself.
-- **Idle cost**: the example has nine reaction jobs on the list. A frame with no
-  message: each looks at an empty reader, and three of them at their few components.
+- **Idle cost**: the example has the engine's reaction jobs on the list, and beside
+  them four systems of `crates/rules` (the push, and the three of a death). A frame
+  with no message: each looks at an empty reader, and three of them at their few components.
   Expected a few microseconds together.
 - **64 things with `SoundOnHit`, `BurstOnHit` and `FlashOnHit`**, 4 hits in a frame:
   each hit goes through all 64 of each kind (hits × things). Expected under 0.1 ms.
