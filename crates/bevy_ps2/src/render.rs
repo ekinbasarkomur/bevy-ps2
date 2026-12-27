@@ -364,6 +364,40 @@ impl Display {
         self.screen.free_textures_since(mark.video);
     }
 
+    /// For streaming (see [`crate::Tiles`]): from now on textures can be given back one
+    /// at a time, and while `reuse` is on a new one takes a freed number.
+    pub(crate) fn stream(&mut self, reuse: bool) {
+        self.textures.begin_later();
+        self.textures.set_reuse(reuse);
+    }
+
+    /// Gives back one texture loaded while streaming: its id is stale from now on. Its
+    /// video memory is in a stretch of its own, emptied by whoever made the stretch.
+    pub(crate) fn free_texture(&mut self, texture: TextureId) {
+        if let Some(&entry) = self.textures.get(texture.0) {
+            self.textures.free(texture.0, entry);
+        }
+    }
+
+    /// Takes `kb` kilobytes of video memory off the stack for good, as a stretch that
+    /// [`Display::set_texture_stretch`] fills: its first block and its end.
+    pub(crate) fn reserve_texture_stretch(&mut self, kb: u32) -> (u32, u32) {
+        let blocks = kb * 4;
+        let start = self.screen.reserve_texture_blocks(blocks);
+        (start, start + blocks)
+    }
+
+    /// Textures loaded from now on go into this stretch (its next free block and its
+    /// end), or onto the stack again with `None`. Returns the stretch as it was.
+    pub(crate) fn set_texture_stretch(
+        &mut self,
+        stretch: Option<(u32, u32)>,
+    ) -> Option<(u32, u32)> {
+        let before = self.screen.texture_arena();
+        self.screen.set_texture_arena(stretch);
+        before
+    }
+
     /// Makes a font from a texture that holds the characters from space to `~` (ASCII
     /// 32 to 126) in a grid: sixteen to a row, six rows, row by row, each in a cell of
     /// `cell` texels (width, height) with the character at the left of its cell.

@@ -104,9 +104,12 @@ gamepad is port 2.
 
 **In the PC's window**, a click in the window takes the mouse: the cursor is hidden
 while it is over the window. Escape gives the mouse back; Escape while the mouse is free
-closes the window. The window cannot hold the pointer inside it, so at the edge of the
-screen the mouse stops turning the stick; move it back. A gamepad is not read in the
-window yet.
+closes the window. The window cannot hold the pointer inside it, so while the game has
+the mouse (and its window is in front) the cursor is put back at the window's centre
+whenever it wanders far from it, and only your movement counts: on macOS and Windows the
+mouse turns the stick without end, as on the web page. On Linux the cursor is not moved,
+so at the edge of the screen the mouse stops turning the stick; move it back. A gamepad
+is not read in the window yet.
 
 F1, in both, starts the game again playing by itself (see
 [Games that play by themselves](#games-that-play-by-themselves)).

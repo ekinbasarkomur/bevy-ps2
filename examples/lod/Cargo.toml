@@ -1,0 +1,16 @@
+[package]
+name = "lod"
+description = "Tower Watch: versions by distance. A prop in four versions, each its own file, drawn in the one for its distance and loaded only near it, hidden far away; and a mesh with six versions all in memory (Lod). No flicker at a switching distance."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
