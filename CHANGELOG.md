@@ -905,6 +905,21 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **A game with property rules and no kinds carried the kinds' code.** Since kinds
+  arrived, the first `app.property` brought in what builds a kind (`KindOf`,
+  `UnknownKind`), what finds the objects a property names, a remove command for each
+  rule's type, and three queries, one of which named `ChildOf` and with it everything
+  a hierarchy needs. On the console `bumps` had grown from 2072 to 2149 KiB, `hopper`
+  from 2239 to 2329 and `gleamway` from 3185 to 3249. They are now 2114, 2276 and
+  3230 KiB (`doors` 2647 → 2626, `workflow` 2601 → 2599). The list of rules keeps a
+  function pointer for kinds and one for references, set by the first use of each;
+  the two observers read the world directly; `Ready` is written by a command queued
+  last. What a scene gets, and in which order, is unchanged. What remains over the
+  size before kinds, about 40 KiB, is what plain rules gained too: a copy of a prop
+  may set its prop's properties again, and every scene sends `Ready`. The first rule
+  of a game now costs about 106 KiB on the console and the first kind 15 KiB more
+  ([Program size](docs/inside/program-size.md#2-the-fix-features-become-jobs)). Not
+  run on a console.
 - **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
   A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
   every frame, and one far enough off a side **showed up on the other**: the chip's

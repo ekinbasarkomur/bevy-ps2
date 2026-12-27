@@ -147,6 +147,55 @@ builds compile each crate as one piece ([below](#one-piece-a-crate-in-every-rele
 costs nothing: both are derived again, and the size guard's six programs came out the
 same to the byte. So: run the size guard, and trust it.
 
+**A property rule carried the kinds' code.** The same rule holds inside one feature.
+`app.property` (a custom property from Blender becomes a component) and kinds
+([the workflow pages](../workflow/README.md)) share one list of rules and the two
+observers that act on it. When kinds were merged, a game that had only property rules
+grew by 64 to 97 KiB on the console, though it had no kind. Building the same example
+on each merge in turn showed which merge it was, and `tools/size-by-crate.py` on the
+two programs named the functions that had arrived. There were four causes, and each has
+a pattern that removes it:
+
+- **What builds a kind, and what finds the objects a property names, were called
+  directly** by the observer that settles a scene. Now the list keeps a function
+  pointer for each, set by the first `app.kind` and the first `app.property_object` or
+  `app.property_in_scene`. A game that calls neither names neither function, and with
+  them go `KindOf` and `UnknownKind`: every type of component a command inserts is
+  about 6 KiB of code.
+- **The observers asked for queries.** Each set of components a query names is code of
+  its own, and one of the three named `ChildOf`. A component that a query names is
+  registered, and registering `ChildOf` brings in everything a hierarchy needs (its
+  hooks, `Children`): about 20 KiB in `hopper`, which has no hierarchy. The observers
+  now take `&World` and read with `world.get::<T>()`, which looks a type up and
+  registers nothing.
+- **`entity.remove::<T>()` was written in the closure of every rule**, so each rule's
+  type had a remove command of its own: 3 KiB a rule. One function now takes the
+  component off by its `TypeId`.
+- An observer that reads the whole world cannot also write a message, so `Ready` is
+  written by a command queued last. The order things happen in is unchanged.
+
+| Console program | Before kinds | With kinds merged | Now |
+|---|---|---|---|
+| `bumps` (two rules) | 2072 KiB | 2149 KiB | **2114 KiB** |
+| `hopper` (two rules) | 2239 KiB | 2329 KiB | **2276 KiB** |
+| `gleamway` (two rules) | 3185 KiB | 3249 KiB | **3230 KiB** |
+| `doors` (one rule) | | 2647 KiB | **2626 KiB** |
+| `workflow` (four kinds) | | 2601 KiB | **2599 KiB** |
+| `scene` with one rule added | 2007 KiB | 2103 KiB | **2054 KiB** |
+| `scene` with a rule and a kind | | 2103 KiB | **2069 KiB** |
+
+What is left over "before kinds", about 40 KiB, is what kinds gave to plain property
+rules as well, and it cannot be told from the code whether a game's files use it: a
+copy of a prop may set its prop's properties again, which takes a second observer
+(for the whole scene, once it is spawned) and the code that sorts a copy's values
+from its prop's; and every scene sends `Ready` and gets a `SceneReady`. About 1.5 KiB
+is the one rule for switches (`Value::is_on`).
+
+**So the first `app.property` of a game costs about 106 KiB** on the console (`scene`:
+1948 KiB without a rule, 2054 KiB with one; it was 58 KiB before kinds), and **the
+first kind 15 KiB on top**. A further rule costs little beyond the command that
+inserts its component. None of these programs has been run on a console since.
+
 **What it costs in time.** Three tests a frame of "is anything on this list", three of
 "has a method asked for its job", and a call through a pointer where a feature draws.
 Nothing per triangle. The three runners replace some twenty systems that each did

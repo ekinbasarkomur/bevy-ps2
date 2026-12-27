@@ -188,6 +188,18 @@ and `Points` = 50: the kind gives it `Crate`, the rule gives it `Points(50)`.
 `app.kind_property("Type")` makes the engine read `Type` instead. The list file says
 so, and the add-on follows.
 
+## What kinds cost a program
+
+On the console, where a program may take 4 MiB: the first `app.property` rule of a
+game brings in about 106 KiB (the two observers, the list of rules, what settles a
+copy of a prop, `Ready`), and the first kind 15 KiB on top (what builds a kind,
+`KindOf`, `UnknownKind`). Measured by adding a rule, then a kind, to
+[`examples/scene`](../examples.md#scene): 1948, 2054 and 2069 KiB. After that a kind
+costs what its own `setup` and systems are; a field is its name, type and default. A
+game with neither a rule nor a kind has none of it.
+[Program size](../inside/program-size.md#2-the-fix-features-become-jobs) tells how
+that was kept true.
+
 ## Try changing
 
 Each was done on `examples/workflow`; the result is what happened.
