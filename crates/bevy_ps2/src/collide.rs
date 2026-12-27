@@ -67,7 +67,10 @@ impl Collision {
     /// How far along `along` (0..=1) the line from `from` first meets a triangle, and
     /// that triangle's direction (not of length 1).
     #[optimize(speed)]
-    fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+    pub(crate) fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.cast(from, along);
+        }
         if self.triangles.is_empty() {
             return None;
         }
@@ -81,7 +84,8 @@ impl Collision {
         // The part of the line that is over the grid.
         let (mut enter, mut leave) = (0.0f32, 1.0f32);
         for axis in 0..2 {
-            // A level wider than the grid keeps everything further out in its last cells.
+            // (The cells grow so a level fits in 64 a side; a full row is still taken as
+            // open-ended, a guard for a corner rounded just past the last cell.)
             let width = if size[axis] == 64 {
                 f32::MAX
             } else {
@@ -1016,6 +1020,23 @@ fn capsule_move(
     Some(hit)
 }
 
+/// `app.property::<Character>("Character")`: a character of the usual sizes, changed by
+/// the numbers beside the property: `Radius`, `Height`, `Step` and `Jump`. The property
+/// is a switch: off (0, not ticked, `off`) makes nothing
+/// ([`Value::is_on`](crate::Value::is_on)).
+impl crate::FromProperty for Character {
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let usual = Character::default();
+        value.is_on().then_some(Character {
+            radius: all.number("Radius").unwrap_or(usual.radius),
+            height: all.number("Height").unwrap_or(usual.height),
+            step: all.number("Step").unwrap_or(usual.step),
+            jump: all.number("Jump").unwrap_or(usual.jump),
+            ..usual
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1750,5 +1771,31 @@ mod tests {
                 std::println!("{count} colliders {name}: {micros:.1} us a frame, {pairs} pairs");
             }
         }
+    }
+
+    #[test]
+    fn blender_properties_make_a_character() {
+        use crate::{FromProperty, Properties, Value};
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("Character"), Value::Number(1.0)),
+            (String::from("Radius"), Value::Number(0.25)),
+            (String::from("Height"), Value::Number(1.2)),
+            (String::from("Step"), Value::Number(0.2)),
+            (String::from("Jump"), Value::Number(9.0)),
+        ]);
+        let small = Character::from_property(&Value::Number(1.0), &all).unwrap();
+        let usual = Character::default();
+        let expected = Character {
+            radius: 0.25,
+            height: 1.2,
+            step: 0.2,
+            jump: 9.0,
+            ..usual
+        };
+        assert_eq!(small, expected);
+        // Alone: the usual character.
+        let plain = Character::from_property(&Value::Number(1.0), &Properties::default());
+        assert_eq!(plain, Some(usual));
     }
 }

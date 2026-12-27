@@ -317,13 +317,20 @@ def properties_read():
     found.update(name.rstrip(".") for name in re.findall(r'startswith\("(Event\.)"\)', converter))
     defaults = re.search(r"^DEFAULTS = \{(.*?)^\}", read("tools", "lod.py"), re.M | re.S)
     found.update(re.findall(r'^    "(\w+)":', defaults.group(1) if defaults else "", re.M))
-    # Properties a component of the engine is made from when a game registers it
-    # (`impl FromProperty for AimTarget` reads "AimTarget" and, beside it, "AimHeight").
+    # So is every property an engine component reads when it is made from one (an
+    # `impl FromProperty`: the property's own value, and the others it looks at beside it).
+    # (Written `impl FromProperty`, `impl crate::FromProperty` or with a type parameter;
+    # `impl FromScene` is the same for a rule that waits for the object's whole scene.
+    # The property's own name is in the sentence above the impl, as the line a game
+    # writes: `app.property::<T>("Name")`.)
+    lists = r'^(?:pub\(crate\) )?const \w+: \[&str; \d+\] = \[(.*?)\];'
     for path in sorted(os.listdir(os.path.join(ROOT, "crates", "bevy_ps2", "src"))):
         source = read("crates", "bevy_ps2", "src", path).split("\nmod tests")[0] if path.endswith(".rs") else ""
-        for made in re.finditer(r"^impl (?:crate::)?FromProperty for (\w+) \{(.*?)^\}", source, re.M | re.S):
-            found.add(made.group(1))
-            found.update(re.findall(r'\.(?:number|text|has|is_on)\("([A-Z]\w*)"\)', made.group(2)))
+        for above, body in re.findall(r"((?:^///[^\n]*\n)*)^impl(?:<[^>\n]*>)? (?:crate::)?From(?:Property|Scene) for [\w<>]+ \{\n(.*?)^\}",
+                                      source, re.M | re.S):
+            found.update(re.findall(r'"([A-Z]\w*)"', body))
+            found.update(re.findall(r'app\.property(?:_in_scene)?::<[^(\n]*>\("([A-Z]\w*)"\)', above))
+        found.update(re.findall(r'"([A-Z]\w*)"', " ".join(re.findall(lists, source, re.M | re.S))))
     return found
 
 

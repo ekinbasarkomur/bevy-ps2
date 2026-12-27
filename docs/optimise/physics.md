@@ -5,8 +5,11 @@ pushed about, and the cheaper tricks that look like physics: springs, particles 
 sticks, a car on four rays. All of it runs on the main CPU (EE); some of it suits the
 vector unit VU0 later.
 
-**Status: the engine has no physics.** Every technique on this page is **not built** in
-`bevy_ps2`. What exists is [the physics trial](../physics-trial.md): one small game
+**Status: the engine has no rigid bodies.** Two techniques on this page are built in
+`bevy_ps2`: the [critically damped spring](#critically-damped-spring) and
+[ragdolls, ropes and chains of points and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks)
+([`Ragdoll`](../reference.md#ragdoll)); neither has run on a console. The rest are **not
+built**. What exists for them is [the physics trial](../physics-trial.md): one small game
 built on three physics engines (`crates/physics-trial`) and run on a console, to find
 out what the console can afford. It is not offered to games; its own prototype says it
 "exists to be measured, not to be shipped" ([`own.rs`](../../crates/physics-trial/src/own.rs)).
@@ -31,7 +34,8 @@ are [at the end of the page](#sources).
 | [Limiting contacts](#limiting-contacts-and-shrinking-the-solvers-data) | not built | no |
 | [Swept-sphere guard](#swept-sphere-guard) | not built | no |
 | [Critically damped spring](#critically-damped-spring) | built, not run on a console | no |
-| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | not built | no |
+| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | built, not run on a console (ragdolls, ropes, chains; no cloth) | no |
+| [A rope as one component](#ragdoll-rope-and-cloth-from-particles-and-sticks) (the same points and sticks, in a line) | built, not run on a console (`Rope`) | no |
 | [Raycast vehicle](#raycast-vehicle) | not built | no |
 
 ---
@@ -296,9 +300,11 @@ Verlet's method, instead of rigid bodies with joints.
 | | |
 |---|---|
 | Runs on | main CPU first; its regular shape suits VU0 later |
-| Our status | **not built** |
-| Evidence | searched `verlet`, `ragdoll`, `rope`, `cloth`: only a comment on double-sided meshes |
-| Reach for it | a ragdoll from jointed rigid bodies that is too dear or unstable; no counter |
+| Our status | **built, not run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn |
+| Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
+| Reach for it | a body that goes limp, a rope or a chain; `Ragdoll::speed()`, `stretch()` and the step's time (`examples/ragdoll` prints it) |
+| The rope alone | **built, not run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
+| Evidence for it | `examples/rope` (18 checks on a PC and the web); guide: [Ropes, chains and cables](../rope.md) |
 
 **How it works:**
 
@@ -327,6 +333,14 @@ A rope is a line of points; a cloth a grid of them.
 **Pros:** apart from the square root, nearly all additions and subtractions; stable;
 short code. Even the square root in the distance rule can be replaced by an
 approximation.
+
+**In the engine** (measured on a PC, release): a step of a 17-point person is 20 to
+40 µs; thrown down steps it comes to rest in 250 steps (median), every rigid stick within
+1 % at rest and about 5 % off (up to 15 %) while it tumbles. Two things beyond the six
+above made it settle on steps: the points that touch the level are held outside the
+surface they touched in every round (not only at the end), and a point touching the level
+that would move less than 4 mm along it stays put (grip). The console's cost is not
+measured.
 
 **Used in:** Hitman: Codename 47. Its corpses "consist of particles connected by stick
 constraints"; "the number of relaxation iterations used in Hitman vary between 1 and 10

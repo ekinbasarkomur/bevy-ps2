@@ -43,6 +43,7 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 | `vu1_queue_micros`, `vu1_meshes` | Many meshes: each costs a fixed hand-off | Fewer, larger meshes |
 | `vu1_wait_micros` | Many triangles, or many large ones: the vector unit and the graphics chip are the limit | Fewer triangles; less overdraw |
 | `culled_meshes` | (A count, not a cost: meshes out of view, skipped for almost nothing) | Splitting a level into pieces lets more of it be skipped |
+| `culled_2d`, `culled_billboards` | (Counts too: quads and 2D sprites wholly off the screen, and billboards out of view. Nothing is sent to the graphics chip for them) | A scrolling 2D game may leave its whole level spawned: what is off the screen costs its place being worked out and no more |
 
 For each of these, [From symptom to technique](optimise/README.md#from-symptom-to-technique)
 in the optimisation catalog lists what to try.

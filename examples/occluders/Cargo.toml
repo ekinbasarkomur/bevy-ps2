@@ -1,0 +1,24 @@
+[package]
+name = "occluders"
+description = "Occluders: a street of tall blocks with hundreds of small things behind them; what stands wholly behind a block is not drawn, the picture is the same to the pixel with occlusion on and off, and the numbers on screen show the meshes and triangles left out."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# The occluders drawn as lines (`draw_occluders`): each box, and a line from everything
+# left out to the box that hides it; □ shows and hides them. Built without it
+# (`--no-default-features`) the example is the same, without the lines.
+debug = ["bevy_ps2/debug"]

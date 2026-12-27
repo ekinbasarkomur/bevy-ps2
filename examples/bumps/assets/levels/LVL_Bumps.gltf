@@ -61,7 +61,8 @@
       "extras": {
         "Trigger": "sphere",
         "Layers": 4,
-        "Mask": 0
+        "Mask": 0,
+        "Finish": true
       }
     }
   ],

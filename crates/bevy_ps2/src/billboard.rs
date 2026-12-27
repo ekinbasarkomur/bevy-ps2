@@ -116,8 +116,10 @@ impl Billboard {
 /// the entity's scale across and up.
 #[derive(Clone, Copy)]
 pub(crate) struct Item {
+    /// Whose it is, and where that is: what the draw distance looks at.
+    pub(crate) entity: Entity,
     billboard: Billboard,
-    at: Vec3,
+    pub(crate) at: Vec3,
     scale: Vec2,
     /// Filled in while drawing: its rectangle on screen, its distance in front of the
     /// camera and its depth (see [`place`]).
@@ -193,6 +195,7 @@ fn enlist(mut world: DeferredWorld, _: HookContext) {
 
 /// What says how a billboard looks this frame.
 type Shown = (
+    Entity,
     &'static Billboard,
     &'static GlobalTransform,
     Option<&'static mut SpriteAnimation>,
@@ -209,33 +212,38 @@ fn collect(world: &mut World, state: &mut State, delta: Duration) {
     let mut items = core::mem::take(&mut extra.billboards);
     items.clear();
     let seconds = delta.as_secs_f32();
-    jobs::each::<Shown>(world, state, |(billboard, at, animation, has_sprite)| {
-        let mut billboard = *billboard;
-        if let Some(mut animation) = animation {
-            // (With a `Sprite` on the entity too, the plugin's own system has already
-            // moved the animation on this frame.)
-            if !has_sprite && !animation.paused && !animation.finished() {
-                animation.advance(seconds);
+    jobs::each::<Shown>(
+        world,
+        state,
+        |(entity, billboard, at, animation, has_sprite)| {
+            let mut billboard = *billboard;
+            if let Some(mut animation) = animation {
+                // (With a `Sprite` on the entity too, the plugin's own system has already
+                // moved the animation on this frame.)
+                if !has_sprite && !animation.paused && !animation.finished() {
+                    animation.advance(seconds);
+                }
+                billboard.texture = animation.sheet.texture;
+                billboard.region = Some(animation.sheet.region(animation.frame()));
             }
-            billboard.texture = animation.sheet.texture;
-            billboard.region = Some(animation.sheet.region(animation.frame()));
-        }
-        // The entity's scale across and up: the lengths of its first two axes.
-        let place = at.affine();
-        let scale = Vec2::new(
-            ps2_rt::float::sqrt(place.matrix3.x_axis.length_squared()),
-            ps2_rt::float::sqrt(place.matrix3.y_axis.length_squared()),
-        );
-        // Grows until it has held the most billboards there have been at once.
-        items.push(Item {
-            billboard,
-            at: place.translation.into(),
-            scale,
-            rect: (0, 0, 0, 0),
-            distance: 0.0,
-            depth: 0,
-        });
-    });
+            // The entity's scale across and up: the lengths of its first two axes.
+            let place = at.affine();
+            let scale = Vec2::new(
+                ps2_rt::float::sqrt(place.matrix3.x_axis.length_squared()),
+                ps2_rt::float::sqrt(place.matrix3.y_axis.length_squared()),
+            );
+            // Grows until it has held the most billboards there have been at once.
+            items.push(Item {
+                entity,
+                billboard,
+                at: place.translation.into(),
+                scale,
+                rect: (0, 0, 0, 0),
+                distance: 0.0,
+                depth: 0,
+            });
+        },
+    );
     if let Some(extra) = crate::render::extra(world) {
         extra.billboards = items;
     }
@@ -248,7 +256,7 @@ pub(crate) type Draw = fn(
     &View,
     &dyn Fn(TextureId) -> Option<(Texture, u32, u32)>,
     &mut Vec<Item>,
-) -> u32;
+) -> (u32, u32);
 
 /// The colour scale of the graphics chip: 128 is "unchanged".
 fn half(v: u8) -> u8 {
@@ -256,25 +264,32 @@ fn half(v: u8) -> u8 {
 }
 
 /// Draws the frame's billboards over the finished 3D picture. Returns how many were
-/// in view.
+/// in view, and how many were left out because they were not.
 pub(crate) fn draw(
     screen: &Screen,
     packet: &mut Packet,
     view: &View,
     textures: &dyn Fn(TextureId) -> Option<(Texture, u32, u32)>,
     items: &mut Vec<Item>,
-) -> u32 {
+) -> (u32, u32) {
     // Out of view ones go; soft ones are put last, the farthest of them first.
     let mut soft = false;
+    let all = items.len();
+    let (width, height) = (screen.width as i32, screen.height as i32);
     items.retain_mut(|item| {
         let Some(placed) = place(view, &item.billboard, item.at, item.scale) else {
             return false;
         };
         (item.rect, item.distance, item.depth) = placed;
+        // Nothing left of it at this distance, or wholly off a side of the screen:
+        // gone too, before it is sorted, its texture looked up or anything sent for it.
+        if !on_screen(item.rect, width, height) {
+            return false;
+        }
         soft |= item.billboard.cutout.is_none();
-        // (Nothing left of it at this distance: gone too.)
-        item.rect.2 > item.rect.0 && item.rect.3 > item.rect.1
+        true
     });
+    let culled = (all - items.len()) as u32;
     if soft {
         items.sort_unstable_by(|a, b| {
             let (a_soft, b_soft) = (a.billboard.cutout.is_none(), b.billboard.cutout.is_none());
@@ -324,7 +339,13 @@ pub(crate) fn draw(
         }
     }
     screen.begin_2d(packet);
-    drawn
+    (drawn, culled)
+}
+
+/// Whether any pixel of a billboard's rectangle (left, top, right, bottom) is on a
+/// screen of that size.
+fn on_screen(rect: (i32, i32, i32, i32), width: i32, height: i32) -> bool {
+    rect.0.max(0) < rect.2.min(width) && rect.1.max(0) < rect.3.min(height)
 }
 
 #[cfg(test)]
@@ -367,6 +388,77 @@ mod tests {
         let down = Transform::IDENTITY.looking_to(Vec3::NEG_Y, Vec3::NEG_Z);
         let (right, up) = basis(down.rotation, true);
         assert!((right.length() - 1.0).abs() < 1e-4 && up == Vec3::Y);
+    }
+
+    #[test]
+    fn a_rectangle_wholly_off_the_screen_is_not_one_on_it() {
+        // Left, top, right, bottom on a 640 by 448 screen.
+        assert!(on_screen((0, 0, 640, 448), 640, 448));
+        assert!(on_screen((-50, -50, 1, 1), 640, 448));
+        assert!(on_screen((639, 447, 700, 500), 640, 448));
+        // Off each side; touching an edge is off.
+        assert!(!on_screen((-50, 100, 0, 200), 640, 448));
+        assert!(!on_screen((640, 100, 700, 200), 640, 448));
+        assert!(!on_screen((100, -30, 200, 0), 640, 448));
+        assert!(!on_screen((100, 448, 200, 500), 640, 448));
+        // Nothing of it left.
+        assert!(!on_screen((100, 100, 100, 200), 640, 448));
+    }
+
+    #[test]
+    fn what_is_off_the_screen_is_counted_and_not_sent() {
+        use crate::{Color, Display, FrameStats, Ps2Plugin, Quad};
+        use bevy_app::{App, Startup};
+        const WHITE: Color = Color(255, 255, 255);
+        const RED: Color = Color(255, 0, 0);
+        let mut app = App::new();
+        app.add_plugins(Ps2Plugin)
+            .add_systems(Startup, |mut commands: Commands| {
+                let quad = |color, x: f32, z: f32| {
+                    (
+                        Quad {
+                            size: Vec2::splat(16.0),
+                            color,
+                        },
+                        Transform::from_xyz(x, 0.0, z),
+                    )
+                };
+                // In the middle; and three off the screen, drawn after it. One of
+                // them is one turn of the chip's coordinates (4096 pixels) to the
+                // right: sent, it lands on the middle.
+                commands.spawn(quad(WHITE, 0.0, 0.0));
+                commands.spawn(quad(RED, 4096.0, 1.0));
+                commands.spawn(quad(RED, -400.0, 1.0));
+                commands.spawn((
+                    Quad {
+                        size: Vec2::splat(16.0),
+                        color: RED,
+                    },
+                    Transform::from_xyz(0.0, 300.0, 1.0),
+                ));
+                commands.spawn((Camera3d::default(), Transform::IDENTITY));
+                // Billboards: in front, off to the left, off above, behind.
+                for at in [
+                    Vec3::new(0.0, 0.0, -10.0),
+                    Vec3::new(-100.0, 0.0, -10.0),
+                    Vec3::new(0.0, 100.0, -10.0),
+                    Vec3::new(0.0, 0.0, 10.0),
+                ] {
+                    commands.spawn((picture(), Transform::from_translation(at)));
+                }
+            });
+        app.finish();
+        app.cleanup();
+        app.update();
+        app.update();
+        let profile = app.world().resource::<FrameStats>().profile;
+        assert_eq!(profile.culled_2d, 2 + 1);
+        assert_eq!(profile.culled_billboards, 3);
+        assert_eq!(app.world().resource::<FrameStats>().quads, 4);
+        let screen = &app.world().resource::<Display>().screen;
+        let picture = ps2_gs::readback::Snapshot::take(screen);
+        let middle = picture.pixel(screen.width / 2, screen.height / 2);
+        assert_eq!(middle, WHITE.pixel(), "{middle:#x}");
     }
 
     fn view() -> View {

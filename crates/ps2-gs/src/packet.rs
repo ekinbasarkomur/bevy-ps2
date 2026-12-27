@@ -117,17 +117,26 @@ impl Packet {
         self
     }
 
-    /// Number of register writes since the last send.
-    pub fn len(&self) -> usize {
+    /// Number of register writes since the last send. A packet with none may still
+    /// hold image data: see [`is_empty`](Self::is_empty).
+    pub fn writes(&self) -> usize {
         self.writes
     }
 
-    /// True when the packet holds nothing to send.
+    /// Size in quadwords (tags, writes and image data); 0 exactly when the packet
+    /// [is empty](Self::is_empty). (It used to count register writes only, so a packet
+    /// of nothing but image data had a length of 0 and was not empty. That count is
+    /// [`writes`](Self::writes) now.)
+    pub fn len(&self) -> usize {
+        self.q.len()
+    }
+
+    /// True when the packet holds nothing to send: no register write and no image data.
     pub fn is_empty(&self) -> bool {
         self.q.is_empty()
     }
 
-    /// Size in quadwords (tags, writes and image data).
+    /// Size in quadwords (tags, writes and image data): the same as [`len`](Self::len).
     pub fn quadwords(&self) -> usize {
         self.q.len()
     }
@@ -205,4 +214,28 @@ fn wait_dma() {
         idle,
         "the graphics chip stopped accepting data (DMA channel 2 is stuck)"
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_packet_has_no_length_exactly_when_it_is_empty() {
+        let mut packet = Packet::new();
+        assert!(packet.is_empty());
+        assert_eq!((packet.len(), packet.writes()), (0, 0));
+        // Image data alone: nothing was written to a register, and it is not empty.
+        // (`len` used to be 0 here.)
+        packet.image(&[0; 8]);
+        assert!(!packet.is_empty());
+        assert_eq!(packet.writes(), 0);
+        assert_eq!(packet.len(), 3); // a tag and two quadwords of pixels
+        assert_eq!(packet.len(), packet.quadwords());
+        // Register writes: a tag for the run, and one quadword each.
+        let mut packet = Packet::new();
+        packet.reg(0x3f, 0).reg(0x3f, 0);
+        assert!(!packet.is_empty());
+        assert_eq!((packet.len(), packet.writes()), (3, 2));
+    }
 }

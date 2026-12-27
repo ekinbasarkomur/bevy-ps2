@@ -34,6 +34,9 @@ a chapter by topic (tools/doc-page.py starts one, and says how each is known).
   "Not sorted yet".
 - Every page that was folded into a chapter (tools/doc-moves.tsv) must lead to a page
   and heading that exist: the site keeps the old address alive from that list.
+- Every such property must also be listed in tools/engine-properties.json, the table the
+  converter's checks and the Blender add-on go by; and what that table lists of today's
+  engine must be named in docs/blender/in-the-game.md.
 
 Settings: every cargo feature of a crate in crates/, and every environment variable the
 build, the tools or a running game reads, must be named in docs/settings.md.
@@ -165,6 +168,18 @@ for name in sorted(properties):
                             f"tools/doc-page.py property {name} --chapter=docs/<chapter>.md)")
     if f"`{name}" not in blender:
         undocumented.append(f"docs/blender/in-the-game.md (the table of every property and name) does not name the custom property `{name}`")
+# The one table the tools go by (the converter's checks, the Blender add-on) has every
+# one of them too, and names nothing of today's engine that the guide leaves out.
+import json
+table = json.loads(read("tools/engine-properties.json"))
+listed = {entry["name"]: entry for entry in table["properties"]}
+patterns = tuple(pattern["pattern"].split("<")[0] for pattern in table.get("patterns", []))
+for name in sorted(properties):
+    if name not in listed and not (patterns and (name + ".").startswith(patterns)):
+        undocumented.append(f"tools/engine-properties.json does not list the custom property `{name}`")
+for name, entry in sorted(listed.items()):
+    if not entry.get("arrives_with") and f"`{name}" not in blender:
+        undocumented.append(f"docs/blender/in-the-game.md does not name `{name}`, which tools/engine-properties.json lists")
 for name in doc_page.CONVENTIONS:
     if name not in places["properties"]:
         undocumented.append(f"the name Blender must use, \"{doc_page.CONVENTIONS[name]}\", has no section with that heading in a chapter of docs/")

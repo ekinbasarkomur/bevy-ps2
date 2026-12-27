@@ -8,7 +8,7 @@
 //! src/             this file
 //! ```
 //!
-//! Five copies of one figure stand in a row, left to right:
+//! Five copies of one figure stand in a row at the front, left to right:
 //!
 //! 1. **walk, aim on top**: the player plays "Walk"; a layer plays "Aim" on the bones of
 //!    [`BoneMask::from_bone`]`("Torso")` (the torso, the head and the arms), eased in
@@ -18,6 +18,12 @@
 //! 4. **aim**: "Aim" alone, over the whole body: what the masked bones must match;
 //! 5. **walk, aim, breathe**: as the first, and a second layer adds "Breathe" on top
 //!    ([`LayerMode::Additive`]), on every bone ([`BoneMask::all`]).
+//!
+//! Behind them stand three more, each walking with the aim layer on from the start and
+//! losing it halfway through the test, each another way: eased out over 0.3 seconds
+//! ([`Layer::fade_to`]), over no time at all, and stopped ([`Layer::stop`]). From then
+//! on they must be the second copy exactly: "Walk" does not move the head, so a layer
+//! that left its last pose behind would leave the head turned.
 //!
 //! Every frame the checks compare the bones of the copies: under the mask the first
 //! copy's are the fourth's, outside it the second's; the third's are the second's
@@ -50,6 +56,9 @@ const BREATHE: usize = 1;
 const UPPER: BoneMask = BoneMask::from_bone("Torso");
 /// The seconds the aim takes to come in.
 const FADE: f32 = 0.5;
+/// How many copies there are, and the frame the last four lose their aim layer.
+const COPIES: usize = 9;
+const TAKE_OUT_FRAME: u32 = 150;
 /// The figure's bones, as make-assets.py names them; the first six are under the mask.
 const MASKED: [&str; 6] = [
     "Torso",
@@ -63,7 +72,7 @@ const UNMASKED: [&str; 8] = [
     "Root", "Hips", "Thigh.L", "Shin.L", "Foot.L", "Thigh.R", "Shin.R", "Foot.R",
 ];
 
-/// Which copy an entity is (0..5, left to right).
+/// Which copy an entity is (0..5, left to right; 5..9 behind them).
 #[derive(Component, Clone, Copy)]
 struct Place(usize);
 
@@ -92,6 +101,11 @@ struct Story {
     /// most that turn was off the x axis (radians).
     breath: f32,
     breath_off_axis: f32,
+    /// The four copies whose layer was taken out (eased, at once, stopped, and the
+    /// whole `AnimationLayers` component removed): frames compared since it was out,
+    /// and the most their masked bones were off the walk alone.
+    out_frames: [u32; 4],
+    left_behind: [f32; 4],
 }
 
 fn main() {
@@ -101,7 +115,7 @@ fn main() {
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (start, controls, hud))
+        .add_systems(Update, (start, controls, take_out, hud))
         .add_systems(First, (watch, checks).chain())
         .run();
 }
@@ -120,11 +134,13 @@ fn setup(
     let figure = scenes
         .load("characters/CH_Layered.scn", &mut display, &mut meshes)
         .unwrap_or_else(|error| panic!("could not load the figure: {error:?}"));
-    for n in 0..5 {
-        let mut entity = commands.spawn((
-            Place(n),
-            Transform::from_xyz((n as f32 - 2.0) * 1.3, 0.0, 0.0),
-        ));
+    for n in 0..COPIES {
+        let at = if n < 5 {
+            Vec3::new((n as f32 - 2.0) * 1.3, 0.0, 0.0)
+        } else {
+            Vec3::new((n as f32 - 6.0) * 1.3, 0.0, -1.6)
+        };
+        let mut entity = commands.spawn((Place(n), Transform::from_translation(at)));
         if n != 1 && n != 3 {
             entity.insert(AnimationLayers::new());
         }
@@ -153,7 +169,7 @@ fn setup(
     }
 }
 
-/// Once all five players are there, starts them in the same frame, so that every
+/// Once all the players are there, starts them in the same frame, so that every
 /// animation is as far through as the others.
 fn start(
     scenes: Res<Scenes>,
@@ -162,7 +178,7 @@ fn start(
     mut copies: Query<(&Place, &mut AnimationPlayer, Option<&mut AnimationLayers>)>,
 ) {
     let Some(figure) = figure else { return };
-    if story.started || copies.iter().count() < 5 {
+    if story.started || copies.iter().count() < COPIES {
         return;
     }
     let number = |name: &str| {
@@ -180,6 +196,9 @@ fn start(
             }
             2 => {
                 layers.layer(AIM, aim, 0.0, UPPER);
+            }
+            5.. => {
+                layers.layer(AIM, aim, 1.0, UPPER);
             }
             _ => {
                 layers.layer(AIM, aim, 1.0, UPPER);
@@ -222,6 +241,38 @@ fn controls(
     }
 }
 
+/// Halfway through the test the four copies at the back lose their aim layer, each
+/// another way.
+fn take_out(
+    stats: Res<FrameStats>,
+    mut copies: Query<(Entity, &Place, &mut AnimationLayers)>,
+    mut commands: Commands,
+) {
+    if stats.frame != TAKE_OUT_FRAME {
+        return;
+    }
+    for (entity, copy, mut layers) in &mut copies {
+        if copy.0 == 8 {
+            // The component itself goes: the bones only its layer moved go back too.
+            commands.entity(entity).remove::<AnimationLayers>();
+            continue;
+        }
+        let Some(layer) = layers.get_mut(AIM) else {
+            continue;
+        };
+        match copy.0 {
+            5 => {
+                layer.fade_to(0.0, 0.3);
+            }
+            6 => {
+                layer.fade_to(0.0, 0.0);
+            }
+            7 => layer.stop(),
+            _ => {}
+        }
+    }
+}
+
 /// How far apart two poses of a bone are: how far apart their turns are as four
 /// numbers (q and −q are the same turn), plus the distance between their places in
 /// metres. (Not the angle between the turns: worked out with an arc cosine, that is
@@ -244,10 +295,20 @@ fn watch(
     if !story.started || stats.frame > CHECK_FRAME {
         return;
     }
-    let mut players: [Option<&AnimationPlayer>; 5] = [None; 5];
+    let mut players: [Option<&AnimationPlayer>; COPIES] = [None; COPIES];
     let mut fading = false;
+    // Whether each of the last four copies' layers is out: no weight left, stopped, or
+    // the component gone.
+    let mut out = [false; 4];
     for (copy, player, layers) in &copies {
         players[copy.0] = Some(player);
+        if copy.0 == 8 {
+            out[3] = layers.is_none();
+        } else if copy.0 >= 5 {
+            out[copy.0 - 5] = layers
+                .and_then(|layers| layers.get(AIM))
+                .is_some_and(|layer| layer.animation().is_none() || layer.weight == 0.0);
+        }
         if copy.0 == 0 {
             fading = layers
                 .and_then(|layers| layers.get(AIM))
@@ -273,6 +334,19 @@ fn watch(
     for name in ["Thigh.L", "Thigh.R"] {
         if let (Some(now), Some(rest)) = (bone(1, name), rest(name)) {
             story.stride = story.stride.max(now.rotation.angle_between(rest.rotation));
+        }
+    }
+    for (n, out) in out.into_iter().enumerate() {
+        if !out || stats.frame <= TAKE_OUT_FRAME {
+            continue;
+        }
+        story.out_frames[n] += 1;
+        for name in MASKED {
+            let off = match (bone(5 + n, name), bone(1, name)) {
+                (Some(a), Some(b)) => apart(&a, &b),
+                _ => f32::MAX,
+            };
+            story.left_behind[n] = story.left_behind[n].max(off);
         }
     }
     if fading {
@@ -340,7 +414,9 @@ fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &Ani
     println!(
         "frame {}: {} frames compared; masked bones from the aim alone {:.6}, the others \
          from the walk alone {:.6}; weight 0 differed on {} frames; stride {:.3} rad; \
-         breath {:.4} rad, {:.4} rad off the x axis; mask picked {} objects; work {} us",
+         breath {:.4} rad, {:.4} rad off the x axis; mask picked {} objects; layers taken \
+         out (eased, at once, stopped, component removed) left {:?} behind over {:?} frames; \
+         work {} us",
         stats.frame,
         story.frames,
         story.masked_off,
@@ -350,6 +426,8 @@ fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &Ani
         story.breath,
         story.breath_off_axis,
         aim.map_or(0, |layer| layer.mask_size()),
+        story.left_behind,
+        story.out_frames,
         stats.work_micros
     );
     t.check(
@@ -379,6 +457,15 @@ fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &Ani
     t.check(
         "the additive breath turns the torso up to 4 degrees, about its x axis only",
         story.breath > 0.05 && story.breath < 0.0705 && story.breath_off_axis < 0.01,
+    );
+    t.check(
+        "a layer taken out leaves no pose behind: eased out, at once, or stopped (1e-6)",
+        story.out_frames[..3].iter().all(|&frames| frames > 100)
+            && story.left_behind[..3].iter().all(|&off| off <= 1e-6),
+    );
+    t.check(
+        "removing the whole AnimationLayers component leaves no pose behind either (1e-6)",
+        story.out_frames[3] > 100 && story.left_behind[3] <= 1e-6,
     );
     t.check("something was drawn", stats.triangles > 100);
     t.report(); // the test runner stops here; the copies are yours from now on

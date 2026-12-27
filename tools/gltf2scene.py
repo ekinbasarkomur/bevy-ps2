@@ -26,14 +26,29 @@ What is carried over:
     value is a time or a list of times in seconds into that animation. (Also a custom
     property of an action, by the event's name alone, where the exporter writes those:
     it does in its "Actions" animation mode, not in "NLA Tracks".)
-  - custom properties of objects (numbers, on/off, text): the game reads them to give
-    objects behaviour. The engine itself knows a few (docs/BLENDER.md): among them
+  - custom properties of objects (numbers, on/off, text; a list of numbers as text with
+    spaces between, a list of names with commas between, a pointer to an object or a
+    collection as its name): the game reads them to give objects behaviour. With the
+    game's list of them (`--properties=<assets>/properties.json`, which tools/assets.py
+    passes when the file is there; tools/props.py, docs/workflow/) every object's
+    properties are checked: an unknown name, a value of the wrong type or out of its
+    range is a warning, a `Kind` the game does not have stops the build
+    (`--unknown-kind=warn` makes that a warning too).
+  - copies of props placed as collection instances: an empty with a `PropSpawn` property
+    (or `InstanceOf` = the collection's whole name, which is not kept) keeps its place
+    and properties and loses the copy of the collection's objects under it (the game
+    spawns the prop there). The engine itself knows a few (docs/BLENDER.md): among them
     `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
   - levels of detail (tools/lod.py, docs/lod.md): a mesh over its triangle budget is
     simplified, and coarser versions `<name>_LOD1`, ... are added as asked, by the
     game's settings (`--lod-settings=<assets>/lod.toml`, which tools/assets.py passes)
     and the objects' custom properties; `--lod-cache=<folder>` remembers the results
+  - pieces for the draw distance (docs/draw-distance.md): a mesh object with the
+    setting `DrawCell` (metres; a custom property of the object, or `DrawCell` in the
+    game's `lod.toml` for every model, a folder or a file, or `--draw-cell=<metres>`)
+    is cut into pieces over a grid of that size, each drawn or left out by itself.
+    0, the default, cuts nothing
 Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
@@ -42,7 +57,7 @@ The file format is described in crates/bevy_ps2/src/scene.rs, which reads it.
 import io, json, math, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lod, qoi
+import lod, props, qoi
 
 VERSION = 3
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
@@ -140,32 +155,124 @@ class Gltf:
         return rows
 
 
-def properties_of(node, notes):
-    """An object's custom properties as (name, value) pairs: values are numbers or text."""
+def properties_of(node, notes, table=None):
+    """An object's custom properties as (name, value) pairs: values are numbers or text.
+    `table` is the game's list of properties, if it has one (tools/props.py): it says
+    which lists of numbers are vectors and which names lose a collection's prefix."""
     out = []
     extras = node.get("extras")
     if not isinstance(extras, dict):
         return out
+    kind = props.plain(extras.get(table.kind_property)) if table else None
     for key, value in extras.items():
         # `Event.<animation>.<name>` is an animation event, not a property of the object.
         if key.startswith("Event.") and key.count(".") >= 2:
             continue
-        # The level-of-detail settings are for the converter (tools/lod.py), not the game.
-        if key in lod.KEYS:
+        # The level-of-detail settings are for the converter (tools/lod.py), not the game;
+        # so is the note of which collection an instance is a copy of.
+        if key in lod.KEYS or key in lod.OTHER_KEYS or key == "InstanceOf":
             continue
-        # A property written as a small table with one entry ({"speed": 2}) counts as
-        # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
-        if isinstance(value, dict) and len(value) == 1:
-            value = next(iter(value.values()))
-        if isinstance(value, bool):
-            value = 1.0 if value else 0.0
-        if isinstance(value, (int, float)):
-            out.append(text(key) + struct.pack("<Bf", 0, float(value)))
-        elif isinstance(value, str):
-            out.append(text(key) + struct.pack("<B", 1) + text(value))
+        # A number, an on/off switch or text as it is. A property written as a small
+        # table with one entry ({"speed": 2}) counts as that entry's value. A list of
+        # numbers (a vector, a colour) is kept as text with spaces between, a list of
+        # names with commas between, and a pointer to an object or a collection as
+        # its name (crates/bevy_ps2/src/fields.rs has the rules).
+        entry = table.entry(key, kind if isinstance(kind, str) else None) if table else None
+        kept = props.stored(key, value, entry)
+        if isinstance(kept, float):
+            out.append(text(key) + struct.pack("<Bf", 0, kept))
+        elif isinstance(kept, str):
+            out.append(text(key) + struct.pack("<B", 1) + text(kept))
         else:
-            notes.append(f"object '{node.get('name')}': property '{key}' is neither a number nor text, left out")
+            notes.append(f"object '{node.get('name')}': property '{key}' is neither a number, text nor a list of them, left out")
     return out[:255]
+
+
+def check_properties(nodes, order, table, stem, options):
+    """Checks every object's custom properties against the game's list (tools/props.py,
+    docs/workflow/validation.md). Prints a warning for each problem; a `Kind` the game
+    does not have stops the build, unless `--unknown-kind=warn` was given."""
+    names = {nodes[index].get("name", "") for index in order}
+    errors = 0
+    for index in order:
+        node = nodes[index]
+        for problem in props.check_object(node.get("extras"), table, names):
+            stop = problem.level == "error" and options.get("unknown-kind", "fail") != "warn"
+            errors += stop
+            print(f"gltf2scene:   {'ERROR' if stop else 'warning'}: {stem}: object '{node.get('name')}': {problem.message}")
+    if errors:
+        fail(f"{stem}: {errors} object{'s name' if errors > 1 else ' names'} a kind the game does not have (see above). "
+             "Fix the name in Blender, add the kind in the game, or build with unknown_kind = \"warn\" (docs/workflow/validation.md)")
+
+
+def drop_instance_copies(doc, path, notes):
+    """A collection instance in Blender (Add > Collection Instance) is exported as an
+    empty with a whole copy of the collection's objects under it, and nothing that says
+    which collection it was. So the empty says it itself, in a custom property: either
+    `PropSpawn` (the game spawns that prop there) or `InstanceOf` with the collection's
+    whole name (the Blender add-on writes both; so can a person). The copy is then left
+    out: the empty's children that are named like the top-level objects of the
+    collection's own file. Returns whether anything was dropped."""
+    nodes = doc.get("nodes", [])
+    dropped = False
+    for node in nodes:
+        extras = node.get("extras")
+        if not isinstance(extras, dict) or not node.get("children"):
+            continue
+        whole = props.stored("InstanceOf", extras.get("InstanceOf"), None)
+        prop = props.stored("PropSpawn", extras.get("PropSpawn"), None)
+        if not isinstance(whole, str):
+            if not isinstance(prop, str):
+                continue
+            whole = f"PROP_{prop}"
+        tops = top_names(path, whole)
+        if tops is None:
+            notes.append(f"object '{node.get('name')}': {whole} was not found beside this file, so the objects under it are kept as they are")
+            continue
+        kept = [child for child in node["children"] if nodes[child].get("name") not in tops]
+        if len(kept) != len(node["children"]):
+            dropped = True
+            node["children"] = kept
+            if not kept:
+                del node["children"]
+    return dropped
+
+
+def top_names(path, collection):
+    """The names of the top-level objects of a prop or character collection, read from
+    its exported file: in its folder beside this file's folder, or in this file's own."""
+    here = os.path.dirname(os.path.abspath(path))
+    home = "characters" if collection.startswith("CH_") else "props"
+    for folder in (os.path.join(os.path.dirname(here), home), here):
+        for ending in (".glb", ".gltf"):
+            file = os.path.join(folder, collection + ending)
+            if os.path.isfile(file):
+                doc = Gltf(file).doc
+                nodes = doc.get("nodes", [])
+                scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+                children = {child for node in nodes for child in node.get("children", [])}
+                roots = scene.get("nodes", [i for i in range(len(nodes)) if i not in children])
+                return {nodes[index].get("name") for index in roots}
+    return None
+
+
+def used_by_scene(doc):
+    """The meshes and materials that the objects of the exported scene use."""
+    nodes = doc.get("nodes", [])
+    children = {child for node in nodes for child in node.get("children", [])}
+    scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+    todo = list(scene.get("nodes", [i for i in range(len(nodes)) if i not in children]))
+    meshes, materials = set(), set()
+    while todo:
+        node = nodes[todo.pop()]
+        todo += node.get("children", [])
+        if "mesh" in node:
+            meshes.add(node["mesh"])
+    for mesh in meshes:
+        for primitive in doc["meshes"][mesh]["primitives"]:
+            if "material" in primitive:
+                materials.add(primitive["material"])
+    return meshes, materials
 
 
 def events_of(name, extras, number, duration, notes):
@@ -300,9 +407,131 @@ def automatic_lods(nodes, parent_of, roots, read, variant, material_info, textur
                 parent_of[len(nodes) - 1] = parent_of[index]
             siblings.insert(at, len(nodes) - 1)
             at += 1
-        if any(level > 3 for level, _, _ in levels):
-            notes.append(f"object '{name}': the engine's Lod uses up to _LOD3 today; the versions after it are drawn as objects of their own")
+        if any(level > 31 for level, _, _ in levels):
+            notes.append(f"object '{name}': the engine's Lod reads up to _LOD31 from names; the versions after it are drawn as objects of their own")
     return report
+
+
+def draw_cell(value, where, notes):
+    """A `DrawCell` setting as metres, or None for one that is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        notes.append(f"{where}: 'DrawCell' must be a number of metres (0 for none), left out")
+        return None
+    return float(value)
+
+
+def file_draw_cell(stem, prefix, options, notes):
+    """The piece size of a file's objects that say nothing themselves: `--draw-cell`,
+    else the game's settings file (`[default]`, then the folder's table, then the
+    file's; a later one wins), else 0."""
+    cell = 0.0
+    path = options.get("lod-settings")
+    if path and os.path.isfile(path):
+        tables = lod.read_toml(path)
+        for table in ("default", lod.kind_of(stem, prefix), stem):
+            if table and isinstance(tables.get(table), dict) and "DrawCell" in tables[table]:
+                found = draw_cell(tables[table]["DrawCell"], f"{os.path.basename(path)} [{table}]", notes)
+                cell = cell if found is None else found
+    if "draw-cell" in options:
+        try:
+            cell = max(0.0, float(options["draw-cell"]))
+        except ValueError:
+            fail(f"--draw-cell={options['draw-cell']}: not a number of metres")
+    return cell
+
+
+def cut_part(part, cell):
+    """One mesh part cut over a grid of `cell` metres across x and z (the mesh's own
+    axes): each triangle goes, whole, to the square its middle is in. Returns the
+    pieces in the order of their squares; each has only the corners it uses, with their
+    normals, texture coordinates and colours as they were. Nothing is cut through: a
+    triangle on a line between two squares is in one of them and reaches into the other.
+    A part that fits in one square (no wider or deeper than `cell`) is returned as it is."""
+    columns, indices = part["columns"], part["indices"]
+    positions = columns[0]
+    # A mesh no larger than one square stays whole, wherever the grid's lines fall: a
+    # crate standing on a line is not cut in four.
+    used = [positions[i] for i in set(indices)]
+    if not used or all(max(p[axis] for p in used) - min(p[axis] for p in used) <= cell for axis in (0, 2)):
+        return [part]
+    squares = {}
+    for start in range(0, len(indices), 3):
+        corners = indices[start : start + 3]
+        x = sum(positions[i][0] for i in corners) / 3.0
+        z = sum(positions[i][2] for i in corners) / 3.0
+        squares.setdefault((math.floor(x / cell), math.floor(z / cell)), []).extend(corners)
+    if len(squares) < 2:
+        return [part]
+    pieces = []
+    for square in sorted(squares):
+        new_number, kept, piece_indices = {}, [], []
+        for index in squares[square]:
+            if index not in new_number:
+                new_number[index] = len(kept)
+                kept.append(index)
+            piece_indices.append(new_number[index])
+        pieces.append(dict(part, columns=[[column[i] for i in kept] if column else [] for column in columns], indices=piece_indices))
+    return pieces
+
+
+def cut_into_pieces(doc, nodes, read, stem, prefix, options, notes):
+    """The pieces for the draw distance: cuts the mesh of every object whose `DrawCell`
+    setting is over 0 (see cut_part); `read` is changed in place, and each piece is then
+    written as a mesh of its own, which the engine draws or leaves out by itself.
+    Left whole, with a note: a mesh bent by an armature, an animated object, and an
+    object with levels of detail (each version would need the same pieces). Returns the
+    report: (object, cell, triangles of each piece)."""
+    if stem.startswith("COL_"):
+        return []
+    default = file_draw_cell(stem, prefix, options, notes)
+    animated = {channel["target"].get("node") for animation in doc.get("animations", []) for channel in animation["channels"]}
+    names = {node.get("name", "") for node in nodes}
+    asked = {}
+    for index, node in enumerate(nodes):
+        if "mesh" not in node:
+            continue
+        name = node.get("name", "")
+        cell = default
+        extras = node.get("extras")
+        if isinstance(extras, dict) and "DrawCell" in extras:
+            found = draw_cell(extras["DrawCell"], f"object '{name}'", notes)
+            cell = cell if found is None else found
+        if cell <= 0:
+            continue
+        coarser = coarser_name(name)
+        if "skin" in node or any(part["columns"][4] for part in read[node["mesh"]]):
+            why = "it is bent by an armature"
+        elif index in animated:
+            why = "it is animated"
+        elif (coarser and coarser[0] in names) or f"{name}_LOD1" in names:
+            why = "it has levels of detail"
+        else:
+            why = None
+        if why:
+            # (Only worth a word where somebody asked for this object by name.)
+            if isinstance(extras, dict) and "DrawCell" in extras:
+                notes.append(f"object '{name}': not cut into pieces (DrawCell), as {why}")
+            continue
+        known = asked.setdefault(node["mesh"], (cell, name))
+        if known[0] != cell:
+            notes.append(f"object '{name}' shares its mesh with '{known[1]}': cut by that object's DrawCell of {known[0]:g} m")
+    report = []
+    for mesh, (cell, name) in asked.items():
+        pieces = [piece for part in read[mesh] for piece in cut_part(part, cell)]
+        if len(pieces) > len(read[mesh]):
+            read[mesh] = pieces
+            report.append((name, cell, [len(piece["indices"]) // 3 for piece in pieces]))
+    return report
+
+
+def describe_pieces(report):
+    lines = []
+    for name, cell, triangles in report:
+        lines.append(
+            f"pieces '{name}': {sum(triangles):,} triangles in {len(triangles)} pieces of {cell:g} m "
+            f"({min(triangles)} to {max(triangles)} triangles a piece, {sum(triangles) / len(triangles):.0f} on average)"
+        )
+    return lines
 
 
 def simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_files, max_size, cache, notes, report):
@@ -367,6 +596,11 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     stem = os.path.splitext(os.path.basename(path))[0]
     notes = []
     options = options or {}
+    # The game's list of properties and kinds, if it has one.
+    table = props.Table.load(options["properties"]) if os.path.isfile(options.get("properties") or "") else None
+    # Copies of props under collection instances are left out, and with them the meshes
+    # and materials that nothing else uses.
+    used = used_by_scene(doc) if drop_instance_copies(doc, path, notes) else None
 
     # Textures: only the ones a material uses as its base colour.
     texture_files, texture_of_image, texture_wrap = [], {}, []
@@ -374,7 +608,12 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     # For the smaller textures of the automatic levels of detail: each material's
     # (colour, texture, flags, cutoff), and each texture's picture and repeat.
     material_info, texture_source = [], []
-    for material in doc.get("materials", []):
+    for number, material in enumerate(doc.get("materials", [])):
+        if used and number not in used[1]:
+            # (Kept as an entry, so that the others keep their numbers.)
+            materials_out.append(struct.pack("<4BhBB", 255, 255, 255, 255, -1, 0, 128))
+            material_info.append(([255, 255, 255, 255], -1, 0, 128))
+            continue
         pbr = material.get("pbrMetallicRoughness", {})
         color = pbr.get("baseColorFactor", [1, 1, 1, 1])
         picture = pbr.get("baseColorTexture")
@@ -428,9 +667,9 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     # coarser versions before they are written. Each glTF primitive becomes one mesh; a
     # glTF mesh is a run of them.
     read = []
-    for mesh in doc.get("meshes", []):
+    for number, mesh in enumerate(doc.get("meshes", [])):
         parts = []
-        for primitive in mesh["primitives"]:
+        for primitive in mesh["primitives"] if not used or number in used[0] else []:
             if primitive.get("mode", 4) != 4:
                 notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
                 continue
@@ -520,6 +759,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
         nodes, parent_of, roots, read, variant, material_info, texture_files, stem, prefix, max_size, options, notes
     )
 
+    piece_report = cut_into_pieces(doc, nodes, read, stem, prefix, options, notes)
+
     meshes_out, mesh_runs = [], []
     # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
     geometry = []
@@ -559,6 +800,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     for root in roots:
         visit(root)
 
+    if table:
+        check_properties(nodes, order, table, stem, options)
     lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights", [])
     nodes_out = []
     for index in order:
@@ -602,7 +845,7 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
             *node.get("scale", [1, 1, 1]),
             *extra,
         )
-        properties = properties_of(node, notes)
+        properties = properties_of(node, notes, table)
         out += struct.pack("<B", len(properties)) + b"".join(properties)
         nodes_out.append(out)
 
@@ -720,6 +963,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
                 "triangles: cut the level into tiles of 512 m or less (one COL_ collection each)."
             )
     for line in describe_lods(lod_report, read, mesh_runs, meshes_out, material_info, texture_files, texture_source, gltf):
+        print(f"gltf2scene:   {line}")
+    for line in describe_pieces(piece_report):
         print(f"gltf2scene:   {line}")
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
@@ -911,10 +1156,12 @@ def ledge_rules(options):
 
 
 def ledge_mark(node):
+    """What an object of a COL_ collection says about its edges. The two properties are
+    switches (see `lod.switch_on`): `NoGrab` = off is the same as no `NoGrab`."""
     extras = node.get("extras") if isinstance(node.get("extras"), dict) else {}
-    if extras.get("NoGrab"):
+    if lod.switch_on(extras.get("NoGrab")):
         return MARK_NONE
-    if extras.get("Ledge"):
+    if lod.switch_on(extras.get("Ledge")):
         return MARK_LEDGE
     return MARK_PLAIN
 
@@ -1159,7 +1406,45 @@ def describe_ledges(ledges):
     )
 
 
+def self_test():
+    """Checks the cutting into pieces on a flat grid of 8 by 8 squares of 4 m."""
+    positions = [(x * 4.0, 0.0, z * 4.0) for z in range(9) for x in range(9)]
+    colours = [(x / 8.0, z / 8.0, 0.5, 1.0) for z in range(9) for x in range(9)]
+    indices = []
+    for z in range(8):
+        for x in range(8):
+            a, b, c, d = z * 9 + x, z * 9 + x + 1, (z + 1) * 9 + x, (z + 1) * 9 + x + 1
+            indices += [a, c, b, b, c, d]
+    part = {"name": "Grid", "columns": [positions, [], [], colours, []], "indices": indices, "material": 0}
+    checks = []
+    pieces = cut_part(part, 16.0)
+    checks.append(("32 m cut at 16 m: four pieces of 32 triangles", [len(p["indices"]) // 3 for p in pieces] == [32] * 4))
+    whole = sorted(tuple(sorted(positions[i] for i in indices[t : t + 3])) for t in range(0, len(indices), 3))
+    cut = sorted(tuple(sorted(p["columns"][0][i] for i in p["indices"][t : t + 3])) for p in pieces for t in range(0, len(p["indices"]), 3))
+    checks.append(("every triangle is in exactly one piece, unchanged", whole == cut))
+    checks.append(("each piece keeps only its own corners (25)", all(len(p["columns"][0]) == 25 for p in pieces)))
+    checks.append(("colours follow their corners", all(p["columns"][3][i] == colours[positions.index(p["columns"][0][i])] for p in pieces for i in range(25))))
+    checks.append(("empty columns stay empty", all(p["columns"][1] == [] and p["columns"][4] == [] for p in pieces)))
+    checks.append(("a cell larger than the mesh leaves it whole", cut_part(part, 64.0) == [part]))
+    small = {"name": "Crate", "columns": [[(-1.0, 0.0, -1.0), (1.0, 0.0, -1.0), (1.0, 0.0, 1.0), (-1.0, 0.0, 1.0)], [], [], [], []], "indices": [0, 1, 2, 0, 2, 3], "material": 0}
+    checks.append(("a small mesh across a grid line stays whole", cut_part(small, 16.0) == [small]))
+    checks.append(("8 m: sixteen pieces", len(cut_part(part, 8.0)) == 16))
+    notes = []
+    checks.append(("a setting that is not a number is refused", draw_cell("big", "x", notes) is None and len(notes) == 1 and draw_cell(32, "x", notes) == 32.0))
+    marks = [ledge_mark({"extras": extras}) for extras in ({"NoGrab": "off"}, {"NoGrab": "false"}, {"NoGrab": 0}, {"Ledge": "no"}, {"Ledge": False}, {})]
+    checks.append(("NoGrab and Ledge switched off are as if they were not there", marks == [MARK_PLAIN] * 6))
+    marks = [ledge_mark({"extras": extras}) for extras in ({"NoGrab": 1}, {"NoGrab": "on"}, {"NoGrab": True, "Ledge": True}, {"Ledge": 1.0}, {"Ledge": "yes"}, {"NoGrab": "off", "Ledge": "on"})]
+    checks.append(("switched on they mark the object", marks == [MARK_NONE, MARK_NONE, MARK_NONE, MARK_LEDGE, MARK_LEDGE, MARK_LEDGE]))
+    failed = [name for name, passed in checks if not passed]
+    for name, passed in checks:
+        print(f"  {'ok  ' if passed else 'FAIL'} {name}")
+    print(f"gltf2scene: self-test: {len(checks) - len(failed)} of {len(checks)} passed")
+    sys.exit(1 if failed else 0)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     options = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if len(args) not in (1, 2, 3):

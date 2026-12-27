@@ -113,7 +113,10 @@ A mesh whose bounding ball is wholly outside the view is never sent.
 - **For:** levels and scenes larger than the view.
 - **Our status:** **built, run on a console** (the test); the converter splitting a level
   into view-sized pieces is **not built** (`docs/ROADMAP.md`, "Static level geometry
-  merged into view-sized pieces"). Counter: `Profile::culled_meshes`.
+  merged into view-sized pieces"). The other direction is **built, not run on a
+  console**: the converter cuts a large mesh into pieces over a grid (`DrawCell`), and
+  a draw distance leaves the far pieces out before this test
+  ([Draw distance](../draw-distance.md)). Counter: `Profile::culled_meshes`.
 - **Used in:** Sony's 2003 talk says only "Use culling if possible" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 22); bounding balls are not described.
 
 **How it works.** When a mesh loads, a ball around it is worked out. Each frame the ball

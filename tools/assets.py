@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepares a game's asset files for the console: called by ./x before every build.
 
-    tools/assets.py <assets-folder> <out-folder>
+    tools/assets.py <assets-folder> <out-folder> [--unknown-kind=warn]
 
 What it does with each file in the assets folder and the folders inside it (a game's
 Blender exports go by kind into assets/levels/, collision/, props/ and characters/):
@@ -13,6 +13,10 @@ Blender exports go by kind into assets/levels/, collision/, props/ and character
     mono samples at 24,000 a second, the format `Audio::play_music` plays from a file
   - `lod.toml` at the top of the folder: the game's settings for the automatic levels of
     detail, read by the converter and not copied (tools/lod.py, docs/lod.md)
+  - `properties.json` at the top of the folder: the game's list of properties and kinds
+    (tools/props.py, docs/workflow/), which the converter checks every object against
+    and which is not copied. A `Kind` the game does not have stops the build, or with
+    `--unknown-kind=warn` is only a warning
   - `.blend`, `.blend1`, `.bin` next to a .gltf, and files starting with "." are left out
   - everything else (`.qoi`, `.wav`, `.obj`, ...) is copied as it is
 
@@ -22,9 +26,11 @@ import os, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-if len(sys.argv) != 3:
+flags = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+arguments = [a for a in sys.argv[1:] if not a.startswith("--")]
+if len(arguments) != 2:
     sys.exit(__doc__)
-source, out = sys.argv[1], sys.argv[2]
+source, out = arguments
 shutil.rmtree(out, ignore_errors=True)
 os.makedirs(out)
 if not os.path.isdir(source):
@@ -36,6 +42,11 @@ PICTURES = (".png", ".jpg", ".jpeg", ".bmp")
 lod_options = {
     "lod-settings": os.path.join(source, "lod.toml"),
     "lod-cache": os.path.join(os.path.dirname(os.path.abspath(out)), ".lod-cache"),
+    # The game's list of properties and kinds, which every object's custom properties
+    # are checked against when the file is there (tools/props.py), and what a `Kind`
+    # that the game does not have does: "fail" (the default) or "warn".
+    "properties": os.path.join(source, "properties.json"),
+    "unknown-kind": flags.get("unknown-kind") or "fail",
 }
 # Where each kind of Blender collection is exported to, by the prefix of its name.
 FOLDERS = {"LVL_": "levels", "COL_": "collision", "PROP_": "props", "CH_": "characters"}
@@ -59,6 +70,9 @@ for relative in files_in(source):
         continue
     # The level-of-detail settings are for the converter, not the game (docs/lod.md).
     if relative == "lod.toml":
+        continue
+    # The list of properties and kinds is for the converter and the Blender add-on.
+    if relative == "properties.json":
         continue
     target_folder = os.path.join(out, folder)
     os.makedirs(target_folder, exist_ok=True)

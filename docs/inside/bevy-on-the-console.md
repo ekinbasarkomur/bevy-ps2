@@ -213,13 +213,11 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 1. Installs the clock above, and makes sure no controller is left rumbling however the
    program ends.
-2. Sets up time, input and transforms. It does not add Bevy's `TimePlugin` or
-   `InputPlugin` (since 0.11.0: [chapter 5](program-size.md#42-time-without-bevys-time-plugin)).
-   It does what `TimePlugin` does itself: the four clocks, the system that steps
-   them, delayed commands and the fixed-step loop, without the system that only runs
-   when the program exits. For input it registers only the two gamepad messages a game
-   uses (`GamepadConnectionEvent`, `GamepadRumbleRequest`). And it adds the engine's
-   own version of Bevy's transform plugin (below).
+2. Sets up what three of Bevy's plugins would, without adding them: the clocks and
+   fixed steps of `TimePlugin`, the `Gamepad`s of `InputPlugin` (filled in by the
+   engine's own system, see [Input](../input.md) and
+   [Performance](../performance.md) for why), and the engine's own version of Bevy's
+   transform plugin (below).
 3. Opens the screen (PAL or NTSC, as the console is set or as the game asked), and
    inserts the resources a game may ask for: the `Display`, `ClearColor`, `FrameStats`,
    `Meshes`, `Scenes`, `Audio` and others.
@@ -227,8 +225,8 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 | Schedule | System | What it does |
 |---|---|---|
-| `First` | `input::read_controller` | Reads both controller ports and writes what changed into the `Gamepad` components |
-| `PreUpdate` | `jobs::run_early` | Jobs of features in use that must run before the game: level switches, the action map |
+| `First` | `input::read_controller` | Reads both controller ports and tells Bevy what changed |
+| `PreUpdate` | `jobs::run_early` | Jobs of features in use that must run before the game: level switches, the action map, then each entity's `ActionState` from it |
 | `Update` | the game's own systems | |
 | `PostUpdate` | `jobs::run` | Jobs that move things: animations, tweens, timers ([chapter 5](program-size.md#2-the-fix-features-become-jobs)) |
 | `PostUpdate` | Bevy's transform propagation (the engine's version) | Works out each entity's place in the world from its parents |
@@ -238,21 +236,23 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 5. Sets the runner.
 
+The same frame from a game's side (where its systems go, and what they see of the
+engine's work) is in [The engine's place in the frame](../lifecycle/engine.md).
+
 ### The controller as a Bevy `Gamepad`
 
-The controller is read through PS2SDK's controller library (`ps2-pad`). Up to 0.10.1
-each change was handed to Bevy as a raw gamepad event, which Bevy's own `InputPlugin`
-turned into the `Gamepad` component. Since 0.11.0 the engine writes each change
-straight into the `Gamepad` component itself, as Bevy's system would
-([`crates/bevy_ps2/src/input.rs`](../../crates/bevy_ps2/src/input.rs);
-[chapter 5](program-size.md#43-input-without-bevys-input-plugin) says why). For a game
-nothing changed: it asks `gamepad.pressed(GamepadButton::South)` for ✕, as it would on
-a PC with any gamepad ([Input](../input.md)).
+The controller is read through PS2SDK's controller library (`ps2-pad`), and each change
+is written straight into Bevy's `Gamepad` component by the engine's own system
+(`input::read_controller`, in `First`). A game asks `gamepad.pressed(GamepadButton::South)` for ✕, as it
+would on a PC with any gamepad ([Input](../input.md)).
 
-One thing differs from Bevy's default. Bevy's input filter drops stick changes smaller
-than 0.01, which is more than one step of a PS2 stick, so the smallest movements of a
-stick would be lost. The engine passes every step through. Bevy's `GamepadSettings`
-changes nothing here; the engine's own `DeadZone` sets a dead zone.
+Bevy's own filter for gamepads (`GamepadSettings`) is not used. Its default dropped
+stick changes smaller than 0.01, which is more than one step of a PS2 stick, so the
+smallest movements of a stick were lost. Writing the `Gamepad` directly lets every step
+through: sticks are reported as the controller sends them, and any button with a value
+above 0 counts as pressed. A `GamepadSettings` component on the entity changes
+nothing; a game that wants a dead zone sets the engine's own
+([Input: a dead zone for the sticks](../input.md#a-dead-zone-for-the-sticks)). Not run on a console yet.
 
 ### Transforms: Bevy's, minus a walk through everything
 

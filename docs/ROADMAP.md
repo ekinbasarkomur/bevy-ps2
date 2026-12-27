@@ -54,7 +54,7 @@ are targets, not measurements. Where each technique stands today is in the
 | | 5. *A body on a spring*: a critically damped spring and a pendulum; one dynamic capsule with gravity and level collision, held to a grab point. | Climbing hand over hand works and stays steady at 50 and 60 Hz. |
 | | 6. *Hit queries*: a ray that also says which entity it hit; a capsule sweep for a blade between two frames. | A shot at the centre of the screen and a swing find their targets. |
 | After 1 | **Only when a measurement calls for it**, each with its counter: double buffering in VU1 memory and the early kick (`vu1_wait_micros` over 1 ms); levels of detail and impostors for open maps (`triangles`, `vu1_wait_micros`); skinning on VU1 (bones over budget after VU0); more users of VU0. | Each one shows a gain on a console, before and after, or is taken out again. |
-| 2 | **Physics bodies and ragdolls.** Rigid bodies with sleeping and a budget of awake bodies per level, joints, then ragdolls, rope and cloth made of points and sticks. | The bodies a level allows stay inside their time on a console, and all are asleep soon after they come to rest. |
+| 2 | **Physics bodies and ragdolls.** Rigid bodies with sleeping and a budget of awake bodies per level, joints, then ragdolls, rope and cloth made of points and sticks (ragdolls, ropes and chains are built, `Ragdoll`, not yet run on a console; cloth and rigid bodies are not). | The bodies a level allows stay inside their time on a console, and all are asleep soon after they come to rest. |
 | 3 | **An open world.** The level cut into tiles, each with its mesh, collision, grab points and objects, streamed in by a reader thread as the player moves. | A world larger than memory is crossed on a console without a loading screen. |
 
 ## Next
@@ -130,9 +130,23 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - To do on a console: run `levels`; time a level's parts from a disc and over the
   development link; see that `rally` and `scene` cost what they did.
 - Known limits: one read of 64 KB or one texture still stops the picture (a reader
-  thread would cure it; see music below); unloading is everything since a mark, never
-  one thing from the middle; sounds are not unloaded; the same prop asked for by two
+  thread would cure it; see music below); unloading one thing from the middle is only
+  for what streaming loaded; sounds are not unloaded; the same prop asked for by two
   levels is read again with each.
+
+### Large worlds (unreleased, not run on a console yet)
+- Done on PC and web: `Tiles`, a world of square tiles loaded and given back around
+  the player a part each frame, in fixed slots (a stretch of video memory each), with
+  collision and ledges across tiles as one level and the ledges along tile edges left
+  out; objects spawned within a spawn radius and prop files loaded within a larger load
+  radius, per object from Blender properties; props in any number of versions by
+  distance, only the versions near their distance in memory; `Lod` with any number of
+  meshes and a distance beyond which nothing is drawn. Guide: [Large worlds](tiles.md);
+  examples `fields`, `streaming`, `lod`.
+- To do on a console: build and run the three examples; time a tile's parts from a disc.
+- Known limits: no reader thread yet (a part's read stops its frame); the converter
+  does not cut a level into tiles; a tile that began loading finishes before it can
+  leave.
 
 ### Collision and movement (unreleased, not run on a console yet)
 - Done on PC and web: rays and segments against a level (`Collision::ray`,

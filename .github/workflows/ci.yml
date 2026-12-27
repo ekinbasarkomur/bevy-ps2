@@ -75,6 +75,14 @@ jobs:
       # the console, and the test harness's parallel threads trip it up.
       - name: cargo test
         run: cargo test -p ps2-gs -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+      # docs/lifecycle ("How a game runs"): the pages' small snippets are compiled, and
+      # every Rust snippet in the chapter is code of that file or of an example.
+      - name: The snippets of the chapter on how a game runs
+        run: cargo test -p lifecycle --test pages
+      # docs/ecs-and-state-machines.md: the same for the guide's snippets, which are
+      # code of examples/bot, of its tests/guide.rs, or of the examples it quotes.
+      - name: The snippets of the guide to ECS and state machines
+        run: cargo test -p bot --test guide
 
   pc:
     name: Examples on PC
@@ -95,6 +103,10 @@ jobs:
         run: python3 -m pip install --user --break-system-packages -r requirements.txt
       - name: The automatic levels of detail (simplifier, settings, the auto-lod example's files)
         run: python3 tools/lod.py --self-test
+      - name: The checks of custom properties (the rules, and the converter on the workflow example's two levels)
+        run: python3 tools/props.py --self-test
+      - name: The pieces for the draw distance (the converter's cutting of large meshes)
+        run: python3 tools/gltf2scene.py --self-test
       - name: Build every example
         run: cargo build --workspace --bins
       - name: Run every example's checks

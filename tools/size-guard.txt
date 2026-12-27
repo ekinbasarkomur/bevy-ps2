@@ -1,9 +1,10 @@
-# Recorded on CI (GitHub's Linux runners, run 50493838756), the machine every merge is
-# checked on. Builds elsewhere differ by the paths in panic messages; a Mac build came
-# out about 8 KB smaller, so it passes against these figures too.
-web hello 28501 2048
-web quads 1702449 6144
-web rally 2212593 6144
-ps2 hello 210249 2048
-ps2 quads 1678653 6144
-ps2 rally 2165317 6144
+# Recorded on a Mac (Apple silicon) when release builds went to one code-generation unit
+# a crate (0.13). The machine every merge is checked on is CI (GitHub's Linux runners):
+# its builds differ by the paths in panic messages, so if CI's figures differ, record
+# CI's here.
+web hello 28329 2048
+web quads 1619215 6144
+web rally 2109226 6144
+ps2 hello 208969 2048
+ps2 quads 1558333 6144
+ps2 rally 2004677 6144

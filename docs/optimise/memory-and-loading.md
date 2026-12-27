@@ -6,9 +6,9 @@ unloading without leaving holes, worlds larger than memory, and sound. Read it w
 heap or video memory fills, when the picture stops while loading, or before you design
 a world that does not fit in one level. Program size has [its own page](program-size.md).
 
-**Status:** of the ten techniques here, two are built and only run on a PC and the web
-(unloading to a mark, loading a part each frame); four are partly built; four are not
-built. None has been timed on a console. The [status table](status.md) has them all.
+**Status:** of the ten techniques here, four are built and only run on a PC and the web
+(unloading to a mark, loading a part each frame, a level in tiles, streaming the world);
+four are partly built; two are not built. None has been timed on a console. The [status table](status.md) has them all.
 
 **Where the numbers come from.** *(console)*: measured on a PlayStation 2. *(PC)*:
 measured on a PC; for memory that means the same budgets the console has, since the PC
@@ -151,9 +151,13 @@ mesh, collision, list of objects and bounding ball.
 - **Runs on:** the converter (cutting); main CPU (using the tiles).
 - **For:** a level that cannot be culled, loaded in parts or simplified far away because
   it is one piece.
-- **Our status:** **not built.** One collision grid per level, 4 m cells by default, at
-  most 64 a side (`crates/bevy_ps2/src/scene.rs`); the converter
-  (`tools/gltf2scene.py`) suggests a cell size for that one grid but has no tiling.
+- **Our status:** **built, not run on a console.** [`Tiles`](../tiles.md) loads a
+  world of square tiles, each an ordinary level (`LVL_`, `COL_`) exported around its
+  middle, and answers collision and ledges across them as one level
+  (`crates/bevy_ps2/src/tiles.rs`). Each tile still has one collision grid of at most
+  64 cells a side, whose cells grow to cover a wider one (a 512 m tile: 8 m cells). The
+  converter does not cut a level into tiles: they are made in Blender
+  ([From Blender](../BLENDER.md#a-world-in-tiles)). Example `fields`.
 - **Used in:** no sourced example of fixed tiles (Jak and Daxter's world is in levels,
   two at a time, see [streaming](#streaming-the-world)).
 
@@ -176,8 +180,16 @@ goes on.
 
 - **Runs on:** main CPU and the I/O processor.
 - **For:** a world that does not fit in 26 MiB, without loading screens.
-- **Our status:** **not built** ([Roadmap](../ROADMAP.md#levels-and-loading-unreleased-not-run-on-a-console-yet),
-  known limits). What exists: loading a part a frame, and marks.
+- **Our status:** **built, not run on a console.** [`Tiles`](../tiles.md): tiles
+  around the player loaded a part a frame within a time budget, nearest first, and
+  given back in any order from fixed slots (a stretch of video memory each; the heap
+  measured per slot against a budget); inside them, objects spawned within a spawn
+  radius and prop files loaded within a larger load radius; props in versions by
+  distance, only those near their distance in memory. Per-object radii from Blender
+  properties. Measured on a PC: a 128 m tile of 512 triangles keeps 103 KB of heap and
+  2 KB of video memory; loading takes at most 1.3 to 4.4 ms a frame. No reader thread
+  yet: a part's read still stops the frame it is in. Examples `fields`, `streaming`,
+  `lod`.
 - **Used in:** Jak and Daxter: "levels could be moved in and out of memory without
   stalling gameplay" ([postmortem](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-)),
   and when loading falls behind, Jak trips and falls (the state `target-load-wait` in

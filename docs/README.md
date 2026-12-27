@@ -16,6 +16,11 @@ first run to a disc image, assuming you know none of them.
   [Bevy in brief](bevy-in-brief.md): just enough to read and change the examples.
 - **Want to make a game?** Start with [Getting started](getting-started.md), then build
   [Your first game](first-game.md).
+- **Coming from Godot or Unity, and asking "where does my code go"?** Read
+  [How a game runs](lifecycle/README.md): startup, every frame, states, pausing, and
+  where the engine's own work falls, with one example that writes the order down.
+  Then [ECS and state machines](ecs-and-state-machines.md): how to cut a game into
+  components, systems and states, with a bot built in five steps.
 - **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
@@ -135,6 +140,44 @@ it costs on the console.
 | [Frame counters and the `debugs` example](debugging/counters-and-example.md) | How long a frame took, how many triangles, how much memory: `FrameStats`; a tour of the `debugs` example |
 | [Testing a game](testing.md) | How a game checks itself, and how to run those checks on a PC, in a browser and on a console |
 | [Troubleshooting](troubleshooting.md) | Crash screens, build errors, and what the tools' messages mean |
+
+## Blender as the editor
+
+Blender in the place of Godot's editor: the object tree is the scene tree, a `PROP_`
+collection is a saved scene, custom properties are exported variables, and a **kind**
+(one Rust type) is the script. A Blender add-on shows it all in one panel. One short
+page a topic; every page quotes `examples/workflow`.
+
+| Page | What is in it |
+|---|---|
+| [From Godot to Blender + bevy-ps2](workflow/README.md) | The overview: each Godot idea and what it is here; which way the truth flows between Rust and Blender |
+| [Kinds](workflow/kinds.md) | What an object is, as a Rust type in a file of its own: `setup` once for each object, systems over all of them |
+| [When code runs](workflow/systems.md) | Startup, every frame, on entering and leaving a state, when a level is ready: where `_ready` and `_process` went |
+| [Fields and their types](workflow/fields.md) | A kind's parameters; every type with Godot's `@export` beside it; ranges, units, groups, tooltips |
+| [Number fields](workflow/field-number.md) | Numbers and whole numbers, ranges, steps, units |
+| [Switch fields](workflow/field-switch.md) | On or off, and properties that count by being there |
+| [Text fields](workflow/field-text.md) | Text on one line or several |
+| [Choice fields](workflow/field-choice.md) | One of a fixed set of names |
+| [Flags fields](workflow/field-flags.md) | Several of a fixed set of names, as bits |
+| [Colour fields](workflow/field-color.md) | A colour, with or without see-through; a game-wide colour |
+| [Vector fields](workflow/field-vector.md) | Two or three numbers, and which way is up |
+| [Angle fields](workflow/field-angle.md) | Degrees on screen, radians in the game |
+| [A reference to another object](workflow/field-object.md) | A field that names another object and arrives as its `Entity` |
+| [A reference to an asset](workflow/field-asset.md) | A prop, level, picture, sound, animation, spawn point or kind by name, with a picker that fits |
+| [Lists](workflow/field-list.md) | Several values in one field |
+| [Copies and what they may change](workflow/overrides.md) | A prop's root holds the defaults; a copy sets its own; where a value comes from |
+| [Properties that name other things](workflow/scene-rules.md) | `property_in_scene`: a component that names another object or a sound file, on any object; the engine's own (`LookFor`, `Follow`, `Hurtbox`, the sounds and bursts on a hit) |
+| [The order things happen in](workflow/order.md) | Entities, property rules, copies, references, kinds, `Ready`, `LevelLoaded` |
+| [Spawners and bots](workflow/spawners.md) | A bot is a kind with a `MoveIntent`; `Spawner` makes them over time; keeping the dead dead |
+| [The list file](workflow/list-file.md) | `assets/properties.json`: written from the Rust code by every build, read by the tools |
+| [Checks](workflow/validation.md) | What the converter and the panel catch: typing mistakes, wrong types, ranges, unknown kinds |
+| [Installing the add-on](workflow/addon-install.md) | The zip, where the panel is, how it finds the game and follows the code by itself |
+| [The panel](workflow/addon-panel.md) | Every part of the Object panel and every button |
+| [Roles: what a name makes of a collection](workflow/addon-roles.md) | Levels, collision, props, characters, coarser versions, and the buttons that rename |
+| [Placing copies of a prop](workflow/addon-copies.md) | Collection instances: what Blender exports for one, and what the add-on and the converter do |
+| [Levels of detail from the panel](workflow/addon-lod.md) | The converter's settings as rows, where each value comes from, a preview |
+| [Hints in the 3D view](workflow/addon-hints.md) | Distances as rings, references as lines, kinds as labels |
+| [The Scene / Game tab](workflow/addon-game.md) | Which game, the export button, Check scene, Fix renamed |
 
 ## Optimising for the console
 

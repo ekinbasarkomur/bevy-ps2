@@ -633,7 +633,7 @@ pub fn checks(
     if let (Screen::Game, Ok(player), Some((eye, follow)), Some(collision)) = (
         screen,
         players.single(),
-        run.camera.and_then(|camera| cameras.get(camera).ok()),
+        cameras.single().ok(),
         levels.scene().and_then(|level| scenes.collision(level)),
     ) && probe.here > 1
     {

@@ -4,6 +4,7 @@
 #   ./x <ps2|pc|web> <game> [--release] [--test | --run] [--features=<list>] [--opt=<setting>]
 #   ./x new <name>               start your own game in games/<name>/ from a template
 #   ./x new <path>               ... or in a folder of its own anywhere, e.g. ~/games/mygame
+#   ./x props <game>             write the game's list of properties and kinds → <game>/assets/properties.json
 #   ./x gallery [--run]          every example on one web site, with its code → target/gallery/
 #   ./x gallery --docs [--run]   only the book (docs/ as web pages) → target/gallery/docs/
 #
@@ -37,6 +38,12 @@
 # video memory they take, sound, bytes), and a warning where a PS2's budget is exceeded or
 # close; --report prints the lists behind it (tools/build-report.py, docs/performance.md).
 #
+# A game that registers kinds or properties (app.add_kind, app.property, ...) has a list of
+# them in assets/properties.json, for the converter's checks and the Blender add-on. Every
+# build brings it up to date first when the game's code has changed (a PC build of the game
+# with bevy_ps2's `describe` feature, in target/describe/, run once); --no-props leaves the
+# step out, and ./x props <game> does only that step, for any game (docs/workflow/).
+#
 # --test works the same on all three: the program prints "PS2TEST status=N" and that N is
 # the exit code. Debug builds keep overflow checks and debug assertions; release builds do not.
 #
@@ -50,7 +57,7 @@ set -e
 CALLED_FROM=$PWD
 cd "$(dirname "$0")"
 PATH=$HOME/.cargo/bin:$PATH
-usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
@@ -106,9 +113,11 @@ if [ "$PLATFORM" = new ]; then
     echo "created $DEST (art/, assets/, src/, its own Cargo.toml and ./x): cd $DEST && ./x web --run"
     exit 0
 fi
-PROFILE=debug; ACTION=build; REPORT=; FEATURES=; OPT=default
+PROFILE=debug; ACTION=build; REPORT=; FEATURES=; OPT=default; PROPS=auto
+[ "$PLATFORM" != props ] || { PROPS=only; [ $# = 0 ] || usage; }
 for arg in "$@"; do
     case $arg in
+        --no-props) PROPS= ;;
         --features=*) FEATURES=${arg#--features=} ;;
         --opt=*) OPT=${arg#--opt=} ;;
         --release) PROFILE=release ;;
@@ -146,7 +155,7 @@ if [[ $NAME == */* || $NAME == . || $NAME == .. ]]; then
 elif [ -d "games/$NAME" ]; then HOME_DIR=games/$NAME; else HOME_DIR=examples/$NAME; fi
 if [ -z "$OWN" ]; then
     [ -d "$HOME_DIR" ] || { echo "no such game: $NAME (have: $(ls -d games/*/ examples/*/ 2>/dev/null | xargs -n1 basename | tr '\n' ' '))"; exit 64; }
-    FLAGS=(-p "$NAME")
+    FLAGS=(-p "$NAME"); DESCRIBE=(-p "$NAME")
 else
     [ -f "$HOME_DIR/Cargo.toml" ] && [ -d "$HOME_DIR/src" ] ||
         { echo "$HOME_DIR is not a game: a game is a folder with a Cargo.toml and src/ (./x new <path> makes one)"; exit 64; }
@@ -184,6 +193,7 @@ else
         awk '/^\[/ { on = /^\[profile\./ } on' Cargo.toml
     } > "$T/bevy-ps2.toml"
     FLAGS=(--manifest-path "$HOME_DIR/Cargo.toml" --target-dir "$T" --config "$T/bevy-ps2.toml")
+    DESCRIBE=(--manifest-path "$HOME_DIR/Cargo.toml" --config "$T/bevy-ps2.toml")
 fi
 [ $PROFILE = release ] && FLAGS+=(--release)
 [ -z "$FEATURES" ] || FLAGS+=(--features "$FEATURES")
@@ -204,9 +214,46 @@ rustflags() {
     CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${flags[*]}")
     export CARGO_ENCODED_RUSTFLAGS
 }
+# The game's list of properties and kinds, assets/properties.json: what its Rust code
+# registers, joined with the engine's table (tools/props.py). The game is built for this
+# machine with bevy_ps2's `describe` feature into a target folder of its own (so that
+# the feature does not make the ordinary builds compile the engine again) and run once:
+# it writes its registrations and ends. Skipped when nothing it depends on has changed
+# since the last time, and for a game that registers nothing.
+#   props_step [force]
+props_step() {
+    local force=${1:-} out=$HOME_DIR/assets/properties.json work=$T/describe/lists sum sources
+    if [ -z "$force" ]; then
+        grep -rqsE 'add_kind|\.kind\(|\.property(_with|_object|_objects|_default)?(::<|\()|\.describe(_kind)?\(' "$HOME_DIR/src" || return 0
+    fi
+    if ! grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml"; then
+        [ -z "$force" ] || echo "props: $NAME does not use bevy_ps2: it has no properties to list"
+        return 0
+    fi
+    sources=$(find "$HOME_DIR/src" -name '*.rs' | sort)
+    sum=$(cat $sources "$HOME_DIR/Cargo.toml" crates/bevy_ps2/src/fields.rs crates/bevy_ps2/src/properties.rs \
+        crates/bevy_ps2/src/kinds.rs crates/bevy_ps2/src/describe.rs tools/engine-properties.json tools/props.py | cksum)
+    [ -n "$force" ] || [ ! -f "$out" ] || [ "$(cat "$work/$NAME.stamp" 2>/dev/null)" != "$sum" ] || return 0
+    mkdir -p "$work"; rm -f "$work/$NAME.json"
+    rustflags
+    if cargo build "${DESCRIBE[@]}" --features bevy_ps2/describe --target-dir "$T/describe" &&
+        PS2_PROPS=$work/$NAME.json PS2_FAST=1 "$T/describe/debug/$NAME" > "$work/$NAME.log" 2>&1 && [ -f "$work/$NAME.json" ]; then
+        python3 -I tools/props.py merge "$work/$NAME.json" "$out" --game="$NAME" && echo "$sum" > "$work/$NAME.stamp"
+    else
+        echo "props: WARNING: could not list $NAME's properties and kinds: the game did not build or run on this machine"
+        echo "props: WARNING: (see above, and $work/$NAME.log). $out is left as it was and may be out of date:"
+        echo "props: WARNING: the converter's checks and the Blender add-on go by that file."
+        [ -z "$force" ] || exit 1
+    fi
+}
+if [ "$PROPS" = only ]; then props_step force; exit 0; fi
+[ -z "$PROPS" ] || props_step
 # The game's asset files, converted for the console, land in target/assets/<game>/.
+# (`unknown_kind = "warn"` under [package.metadata.ps2]: an object whose `Kind` the game
+# does not have is a warning and not the end of the build.)
 ASSETS=$T/assets/$NAME
-python3 tools/assets.py "$HOME_DIR/assets" "$ASSETS"
+UNKNOWN_KIND=$(toml "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' unknown_kind)
+python3 tools/assets.py "$HOME_DIR/assets" "$ASSETS" ${UNKNOWN_KIND:+--unknown-kind="$UNKNOWN_KIND"}
 # Copies the prepared asset files into a folder, if there are any.
 # The folder is shared by every game built for that platform, so the files the previous
 # build put there are removed first (their names are kept in a list beside them): a game
