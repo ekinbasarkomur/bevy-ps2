@@ -367,6 +367,19 @@ fn walk(world: &mut World, state: &mut State, delta: Duration) {
             .and_then(|&MoveRelativeTo(camera)| axes(world, camera))
             .unwrap_or((Vec3::NEG_Z, Vec3::X));
         let (mut character, mut at) = (*character, *at);
+        // A character that has never walked does not know yet that it stands on
+        // anything (`grounded` is only found by walking), so a jump asked for in its
+        // first frame was not made, and was forgotten. For that one frame, with a jump
+        // wanted: stand first, without moving, to find the ground. (The state tells the
+        // two apart: after any walk it is airborne whenever `grounded` is false.)
+        if intent.jump && !character.grounded && was.grounded() {
+            let mut stood = character;
+            let feet = stood.walk(collision, at.translation, Vec3::ZERO, false, seconds);
+            if stood.grounded {
+                character = stood;
+                at.translation = feet;
+            }
+        }
         let before = character;
         let crouched = character.crouch(collision, at.translation, intent.crouch);
         let wish = intent.wish.clamp_length_max(1.0);
@@ -672,6 +685,40 @@ mod tests {
 
     #[test]
     fn the_state_changes_only_when_it_is_different() {
+    #[test]
+    fn a_jump_asked_for_in_the_first_frame_is_made() {
+        let (mut app, _) = app();
+        let jump = MoveIntent {
+            jump: true,
+            ..MoveIntent::default()
+        };
+        // On the floor, and never walked: it does not know yet that it stands.
+        let walker = app.world_mut().spawn(jump).id();
+        frames(&mut app, 1);
+        assert_eq!(state(&app, walker), CharacterState::Rising);
+        assert!(!intent(&mut app, walker).jump);
+        assert_eq!(count::<Jumped>(&mut app), 1);
+        // The same height as a jump from a character that had stood for a while.
+        let stood = app.world_mut().spawn(MoveIntent::default()).id();
+        frames(&mut app, 3);
+        let first = app.world_mut().spawn(jump).id();
+        intent(&mut app, stood).jump = true;
+        frames(&mut app, 1);
+        assert_eq!(feet(&app, first).y, feet(&app, stood).y);
+        assert_eq!(count::<Jumped>(&mut app), 2);
+        // In the air there is nothing to jump from: it falls as one that asked for
+        // nothing does, no faster, and tells of no jump.
+        let high = Transform::from_xyz(5.0, 3.0, 0.0);
+        let asked = app.world_mut().spawn((jump, high)).id();
+        let quiet = app.world_mut().spawn((MoveIntent::default(), high)).id();
+        frames(&mut app, 1);
+        assert_eq!(state(&app, asked), CharacterState::Falling);
+        assert_eq!(feet(&app, asked), feet(&app, quiet));
+        assert!(feet(&app, asked).y < 3.0);
+        assert!(!intent(&mut app, asked).jump);
+        assert_eq!(count::<Jumped>(&mut app), 0);
+    }
+
         let (mut app, _) = app();
         let walker = app.world_mut().spawn(MoveIntent::default()).id();
         #[derive(Resource, Default)]
