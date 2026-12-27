@@ -231,7 +231,7 @@ The rest of the game reads `Intent` and never knows the difference. The script r
 only while `bevy_ps2::self_play()` is true: always under test and on the console, but
 not in the PC's window or on the web page, where a person plays from the first frame
 (until F1 asks the game to play by itself; see
-[Input](input.md#games-that-play-by-themselves)). `examples/bricks`,
+[Input](input/more.md#games-that-play-by-themselves)). `examples/bricks`,
 `forage`, `hopper`, `menu` and `jukebox` are written this way. Make such checks
 tolerant ("at least two gems"), not exact: float results can differ in the last bit
 between a console and a PC, and a bouncing ball turns a last bit into a different game
@@ -260,7 +260,7 @@ is back, and a test runner has none. A second port takes a second recording, an
 `unplugged(frames)` step pulls the controller out, and a recording taken from a real
 player (`Controllers::record`, then `Recording::save`) can be loaded from the game's
 assets and played the same way. All of it is in
-[Input](input.md#recorded-input-for-tests); `examples/players` is checked this way.
+[Input](input/more.md#recorded-input-for-tests); `examples/players` is checked this way.
 
 `bevy_ps2::self_play()` is not a way to ask whether the game runs under `--test`: it is
 true on a console too, where a person may well be playing. A game that is meant to be
@@ -392,8 +392,8 @@ None: this is set in code.
 
 - [`selftest`](#the-selftest-example): checks of the basics, with no picture.
 - [`triangle`](measuring.md#the-triangle-example): reads the framebuffer back.
-- [`quads`](getting-started.md#the-quads-example): a picture compared with a console's checksum.
-- [`players`](input.md#the-players-example): checked through recorded input.
+- [`quads`](first-programs.md#the-quads-example): a picture compared with a console's checksum.
+- [`players`](input/more.md#the-players-example): checked through recorded input.
 
 #### Used in
 
@@ -406,50 +406,50 @@ sentence):
 | [`aim`](aim.md#the-aim-example) | `Checks` at `examples/aim/src/lib.rs` line 438 |  |
 | [`aim-targets`](aim.md#the-aim-targets-example) | `Checks` at `examples/aim-targets/src/lib.rs` line 427 |  |
 | [`assets`](assets.md#the-assets-example) | `Checks` at `examples/assets/src/lib.rs` line 108 |  |
-| [`auto-lod`](lod.md#the-auto-lod-example) | `Checks` at `examples/auto-lod/src/lib.rs` line 241 |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Checks` at `examples/auto-lod/src/lib.rs` line 241 |  |
 | [`beep`](audio.md#the-beep-example) | `Checks` at `examples/beep/src/lib.rs` line 76 |  |
 | [`bigvram`](measuring.md#the-bigvram-example) | `Checks` at `examples/bigvram/src/lib.rs` line 172 |  |
 | [`bilin`](measuring.md#the-bilin-example) | `Checks` at `examples/bilin/src/lib.rs` line 854 |  |
 | [`blends`](measuring.md#the-blends-example) | `Checks` at `examples/blends/src/lib.rs` line 328 |  |
 | [`bricks`](examples/bricks.md) | `Checks` at `examples/bricks/src/lib.rs` line 413 |  |
 | [`bumps`](collision.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 646 |  |
-| [`cameras`](camera.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 659 |  |
-| [`climb`](climbing.md#the-climb-example) | `Checks` at `examples/climb/src/lib.rs` line 596 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 659 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `Checks` at `examples/climb/src/lib.rs` line 596 |  |
 | [`cubes`](models.md#the-cubes-example) | `Checks` at `examples/cubes/src/lib.rs` line 104 |  |
 | [`debugs`](debugging.md#the-debugs-example) | `Checks` at `examples/debugs/src/lib.rs` line 190 |  |
 | [`display`](display.md#the-display-example) | `Checks` at `examples/display/src/lib.rs` line 74 |  |
-| [`dusk`](lighting.md#the-dusk-example) | `Checks` at `examples/dusk/src/lib.rs` line 80 |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | `Checks` at `examples/dusk/src/lib.rs` line 80 |  |
 | [`echoes`](audio.md#the-echoes-example) | `Checks` at `examples/echoes/src/lib.rs` line 483 |  |
 | [`ecs-bench`](measuring.md#the-ecs-bench-example) | `Checks` at `examples/ecs-bench/src/lib.rs` line 37 |  |
-| [`embers`](particles.md#the-embers-example) | `Checks` at `examples/embers/src/lib.rs` line 142 |  |
-| [`extras`](models.md#the-extras-example) | `Checks` at `examples/extras/src/lib.rs` line 173 |  |
+| [`embers`](particles/examples.md#the-embers-example) | `Checks` at `examples/embers/src/lib.rs` line 142 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `Checks` at `examples/extras/src/lib.rs` line 173 |  |
 | [`feet`](ik.md#the-feet-example) | `Checks` at `examples/feet/src/lib.rs` line 385 |  |
 | [`files`](assets.md#the-files-example) | `Checks` at `examples/files/src/lib.rs` line 11 |  |
-| [`fog`](effects.md#the-fog-example) | `Checks` at `examples/fog/src/lib.rs` line 70 |  |
+| [`fog`](effects/fog.md#the-fog-example) | `Checks` at `examples/fog/src/lib.rs` line 70 |  |
 | [`forage`](examples/forage.md) | `Checks` at `examples/forage/src/lib.rs` line 459 |  |
-| `fullcolour` | `Checks` at `examples/fullcolour/src/lib.rs` line 174 |  |
+| [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `Checks` at `examples/fullcolour/src/lib.rs` line 174 |  |
 | [`gallery`](examples/gallery.md) | `Checks` at `examples/gallery/src/lib.rs` line 278 |  |
 | [`gamepad`](input.md#the-gamepad-example) | `Checks` at `examples/gamepad/src/lib.rs` line 16 |  |
 | [`gleamway`](examples/gleamway.md) | `Checks` at `examples/gleamway/src/demo.rs` line 738 |  |
-| `grabs` | `Checks` at `examples/grabs/src/lib.rs` line 376 |  |
+| [`grabs`](climbing.md#the-grabs-example) | `Checks` at `examples/grabs/src/lib.rs` line 376 |  |
 | [`hopper`](examples/hopper.md) | `Checks` at `examples/hopper/src/lib.rs` line 388 |  |
 | [`jukebox`](audio.md#the-jukebox-example) | `Checks` at `examples/jukebox/src/lib.rs` line 376 |  |
-| [`lantern`](lighting.md#the-lantern-example) | `Checks` at `examples/lantern/src/lib.rs` line 121 |  |
+| [`lantern`](lighting/examples.md#the-lantern-example) | `Checks` at `examples/lantern/src/lib.rs` line 121 |  |
 | [`launches`](assets.md#the-launches-example) | `Checks` at `examples/launches/src/lib.rs` line 247 |  |
 | [`layers`](animation.md#the-layers-example) | `Checks` at `examples/layers/src/lib.rs` line 337 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `Checks` at `examples/ledges/src/lib.rs` line 542 |  |
 | [`levels`](levels.md#the-levels-example) | `Checks` at `examples/levels/src/lib.rs` line 493 |  |
-| `lod-props` | `Checks` at `examples/lod-props/src/lib.rs` line 414 |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | `Checks` at `examples/lod-props/src/lib.rs` line 414 |  |
 | [`menu`](ui.md#the-menu-example) | `Checks` at `examples/menu/src/lib.rs` line 392 |  |
-| [`mist`](effects.md#the-mist-example) | `Checks` at `examples/mist/src/lib.rs` line 85 |  |
-| [`mixes`](effects.md#the-mixes-example) | `Checks` at `examples/mixes/src/lib.rs` line 74 |  |
-| [`models`](models.md#the-models-example) | `Checks` at `examples/models/src/lib.rs` line 130 |  |
+| [`mist`](effects/fog.md#the-mist-example) | `Checks` at `examples/mist/src/lib.rs` line 85 |  |
+| [`mixes`](effects/blend-modes.md#the-mixes-example) | `Checks` at `examples/mixes/src/lib.rs` line 74 |  |
+| [`models`](models/materials.md#the-models-example) | `Checks` at `examples/models/src/lib.rs` line 130 |  |
 | [`motor`](characters.md#the-motor-example) | `Checks` at `examples/motor/src/lib.rs` line 658 |  |
 | [`music`](audio.md#the-music-example) | `Checks` at `examples/music/src/lib.rs` line 75 |  |
-| [`pictures`](2d.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 |  |
-| [`players`](input.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 |  |
+| [`pictures`](2d/pictures.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 |  |
+| [`players`](input/more.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 |  |
 | [`puppet`](animation.md#the-puppet-example) | `Checks` at `examples/puppet/src/lib.rs` line 258 |  |
-| [`quads`](getting-started.md#the-quads-example) | `Checks` at `examples/quads/src/lib.rs` line 168 |  |
+| [`quads`](first-programs.md#the-quads-example) | `Checks` at `examples/quads/src/lib.rs` line 168 |  |
 | [`rally`](examples/rally.md) | `Checks` at `examples/rally/src/lib.rs` line 544 |  |
 | [`saves`](saves.md#the-saves-example) | `Checks` at `examples/saves/src/lib.rs` line 42 |  |
 | [`scene`](examples/scene.md) | `Checks` at `examples/scene/src/lib.rs` line 266 |  |
@@ -457,10 +457,10 @@ sentence):
 | [`selftest`](#the-selftest-example) | `Checks` at `examples/selftest/src/lib.rs` line 28 |  |
 | [`shades`](measuring.md#the-shades-example) | `Checks` at `examples/shades/src/lib.rs` line 280 |  |
 | [`slots`](saves.md#the-slots-example) | `Checks` at `examples/slots/src/lib.rs` line 158 |  |
-| [`sparks`](particles.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 |  |
-| [`sprites`](2d.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 |  |
+| [`sparks`](particles/examples.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 |  |
+| [`sprites`](2d/pictures.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 |  |
 | [`stress`](measuring.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 |  |
-| `surfaces` | `Checks` at `examples/surfaces/src/lib.rs` line 102 |  |
+| [`surfaces`](effects.md#the-surfaces-example) | `Checks` at `examples/surfaces/src/lib.rs` line 102 |  |
 | [`sweeps`](collision.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 |  |
 | [`targets`](aim.md#the-targets-example) | `Checks` at `examples/targets/src/lib.rs` line 618 |  |
 | [`texels`](measuring.md#the-texels-example) | `Checks` at `examples/texels/src/lib.rs` line 293 |  |
@@ -486,7 +486,7 @@ sentence):
 - Reference: [`FrameStats`](reference.md#framestats), [`Color`](reference.md#color),
   [`Recording`](reference.md#recording)
 - Related features: [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame),
-  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves),
+  [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves),
   [Random numbers that repeat](time.md#random-numbers-that-repeat), [Crash screens](troubleshooting.md#crash-screens)
 
 ## The examples of this chapter

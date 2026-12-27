@@ -161,7 +161,7 @@ web. Only that one place is tried.
 
 #### Blender properties
 
-- [`full-png`](2d.md#picturefullpng-file-names): the `.full.png` name keeps every colour.
+- [`full-png`](2d/pictures.md#picturefullpng-file-names): the `.full.png` name keeps every colour.
 - [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections): what `load_level` loads.
 
 #### Example program
@@ -179,29 +179,29 @@ this sentence):
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
 | [`assets`](#the-assets-example) | the file `examples/assets/assets/chime.wav` |  |
-| [`auto-lod`](lod.md#the-auto-lod-example) | the file `examples/auto-lod/assets/lod.toml` |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | the file `examples/auto-lod/assets/lod.toml` |  |
 | [`bumps`](collision.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
-| [`climb`](climbing.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
-| [`dusk`](lighting.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
+| [`climb`](climbing/climb.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
 | [`echoes`](audio.md#the-echoes-example) | the file `examples/echoes/assets/day.wav` |  |
-| [`extras`](models.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` |  |
 | [`feet`](ik.md#the-feet-example) | the file `examples/feet/assets/characters/CH_Strider.glb` |  |
-| `fullcolour` | the file `examples/fullcolour/assets/gradient-reduced.png` |  |
+| [`fullcolour`](2d/pictures.md#the-fullcolour-example) | the file `examples/fullcolour/assets/gradient-reduced.png` |  |
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/gate.png` |  |
-| `grabs` | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
+| [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
 | [`jukebox`](audio.md#the-jukebox-example) | the file `examples/jukebox/assets/drift.wav` |  |
 | [`layers`](animation.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
 | [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
-| `lod-props` | the file `examples/lod-props/assets/lod.toml` |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/lod.toml` |  |
 | [`music`](audio.md#the-music-example) | the file `examples/music/assets/stereo.wav` |  |
 | [`oops`](troubleshooting.md#the-oops-example) | the file `examples/oops/assets/oops.txt` |  |
-| [`pictures`](2d.md#the-pictures-example) | the file `examples/pictures/assets/hills.qoi` |  |
+| [`pictures`](2d/pictures.md#the-pictures-example) | the file `examples/pictures/assets/hills.qoi` |  |
 | [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |  |
-| `surfaces` | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |
+| [`surfaces`](effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |
 
 #### Cost and limits
 
@@ -280,18 +280,17 @@ sentence):
 | [`bilin`](measuring.md#the-bilin-example) | `fs` at `examples/bilin/src/lib.rs` line 765 |  |
 | [`blends`](measuring.md#the-blends-example) | `fs` at `examples/blends/src/lib.rs` line 287 |  |
 | [`cubes`](models.md#the-cubes-example) | `fs` at `examples/cubes/src/lib.rs` line 159 |  |
-| [`dusk`](lighting.md#the-dusk-example) | `fs` at `examples/dusk/src/lib.rs` line 413 |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | `fs` at `examples/dusk/src/lib.rs` line 413 |  |
 | [`files`](#the-files-example) | `fs` at `examples/files/src/lib.rs` line 16 |  |
-| [`fog`](effects.md#the-fog-example) | `fs` at `examples/fog/src/lib.rs` line 329 |  |
-| `fullcolour` | `fs` at `examples/fullcolour/src/lib.rs` line 126 |  |
-| [`lantern`](lighting.md#the-lantern-example) | `fs` at `examples/lantern/src/lib.rs` line 698 |  |
-| [`mist`](effects.md#the-mist-example) | `fs` at `examples/mist/src/lib.rs` line 497 |  |
-| [`models`](models.md#the-models-example) | `fs` at `examples/models/src/lib.rs` line 191 |  |
+| [`fog`](effects/fog.md#the-fog-example) | `fs` at `examples/fog/src/lib.rs` line 329 |  |
+| [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `fs` at `examples/fullcolour/src/lib.rs` line 126 |  |
+| [`lantern`](lighting/examples.md#the-lantern-example) | `fs` at `examples/lantern/src/lib.rs` line 698 |  |
+| [`mist`](effects/fog.md#the-mist-example) | `fs` at `examples/mist/src/lib.rs` line 497 |  |
+| [`models`](models/materials.md#the-models-example) | `fs` at `examples/models/src/lib.rs` line 191 |  |
 | [`oops`](troubleshooting.md#the-oops-example) | `fs` at `examples/oops/src/lib.rs` line 35 |  |
-| [`pictures`](2d.md#the-pictures-example) | `fs` at `examples/pictures/src/lib.rs` line 169 |  |
+| [`pictures`](2d/pictures.md#the-pictures-example) | `fs` at `examples/pictures/src/lib.rs` line 169 |  |
 | [`shades`](measuring.md#the-shades-example) | `fs` at `examples/shades/src/lib.rs` line 265 |  |
-| [`sprites`](2d.md#the-sprites-example) | `fs` at `examples/sprites/src/lib.rs` line 202 |  |
-| `surfaces` | `fs` at `examples/surfaces/src/lib.rs` line 608 |  |
+| [`sprites`](2d/pictures.md#the-sprites-example) | `fs` at `examples/sprites/src/lib.rs` line 202 |  |
 | [`texels`](measuring.md#the-texels-example) | `fs` at `examples/texels/src/lib.rs` line 258 |  |
 | [`triangle`](measuring.md#the-triangle-example) | `fs` at `examples/triangle/src/lib.rs` line 51 |  |
 
@@ -354,13 +353,13 @@ None: it runs by itself.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 90 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 90 |
 | [Assets by name](#assets-by-name) | the file `assets/chime.wav` |
 | [Sound effects](audio.md#sound-effects) | `Audio` at `src/lib.rs` line 50 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 37 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 95 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 83; `Camera3d` at line 70 |
-| [Materials](models.md#materials) | `.textured` at `src/lib.rs` line 83 |
+| [Materials](models/materials.md) | `.textured` at `src/lib.rs` line 83 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 108 |
 - **Engine types:** [`Audio`](reference.md#audio),
   [`Camera3d`](reference.md#camera3d), [`ClearColor`](reference.md#clearcolor),
@@ -487,7 +486,7 @@ Cross: count a press and save. Triangle: start counting from nothing again.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 138 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 138 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 150 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 184; `GamepadButton` at line 196 |

@@ -41,6 +41,7 @@ it costs on the console.
 | [Rust in brief](rust-in-brief.md) | Just enough of the Rust language to read and change the examples |
 | [Bevy in brief](bevy-in-brief.md) | How a Bevy game is made of entities, components and systems, with small examples |
 | [Getting started](getting-started.md) | What to install, then your first run on a PC, in a browser and on a console |
+| [Your first two programs](first-programs.md) | Guided tours of `hello` (the smallest program) and `quads` (the first picture): the code in reading order, what the checks prove, changes to try |
 | [Your first game](first-game.md) | A small game made step by step from `./x new`, with checks that it works |
 | [A whole small game](showcase.md) | A finished game of two levels, and which part of the engine each of its pieces uses |
 | [The examples' gallery](gallery.md) | Every example running in a web page, with its code, its files and its models; how to build the gallery yourself |
@@ -49,18 +50,30 @@ it costs on the console.
 
 | Page | What is in it |
 |---|---|
-| [2D games](2d.md) | Sprite sheets and animation, tile maps, a scrolling camera, text on screen, fonts from a picture |
+| [2D games](2d.md) | The rules of 2D in one place, rectangles and sprites: the first things a 2D game draws |
+| [Pictures](2d/pictures.md) | Picture files and their colours, `.full.png`, and tours of the `pictures`, `fullcolour` and `sprites` examples |
+| [Text and fonts](2d/text.md) | Text on screen: measuring, lining up, wrapping, a shadow; a font of your own from a picture |
+| [Sheets, tile maps, scrolling](2d/sheets-and-tiles.md) | Animation from a sprite sheet, a level made of tiles, a camera that follows over a wide world, parallax |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
 
 ## 3D basics
 
 | Page | What is in it |
 |---|---|
-| [Models, materials and copies](models.md) | 3D meshes and materials, flat sprites that face the camera, many copies of one mesh, hiding things |
-| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras |
-| [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
+| [Models, materials and copies](models.md) | The first 3D picture: a mesh, a camera and a light; shapes made in code; the `cubes` example |
+| [Materials](models/materials.md) | Colour, texture, lit or unlit, smooth or flat, see-through; the `models` example |
+| [Billboards, copies and hiding](models/billboards-and-copies.md) | Flat pictures that face the camera, many copies of one mesh as one entity, hiding an entity and all under it; the `extras` example |
+| [Cameras](camera.md) | A camera that follows the player, turns with the right stick and stays out of walls; when cameras move in the frame and what they cost |
+| [More cameras](camera/more-cameras.md) | A fixed camera, one on a rail, first person, a shake, several cameras and glides between them, world to screen; the `cameras` example |
+| [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, point lights; what is not built yet |
+| [Blob shadows and a sky](lighting/shadows-and-sky.md) | A soft shadow under what moves, that follows the ground; a sky of three colours or a picture |
+| [The two examples](lighting/examples.md) | `dusk` and `lantern`: the code in reading order, what the checks prove, changes to try |
 | [Fog, glows and moving textures](effects.md) | Fog by distance, additive and subtractive blending, water and other textures that slide; the Blender properties for each |
+| [Fog by distance](effects/fog.md) | The `Fog` resource, making the horizon join, `NoFog` on what must stay clear; the `mist` and `fog` examples |
+| [Textures that move](effects/moving-textures.md) | `UvScroll` for water and waterfalls, which way a texture moves, `ScrollU` and `ScrollV` from Blender |
+| [Blend modes: glow and shade](effects/blend-modes.md) | `Blend::Add` and `Blend::Subtract` on rectangles, sprites and meshes, the formula, `Blend` from Blender; the `mixes` example |
 | [Particles](particles.md) | Sparks, smoke, dust and embers: emitters, what each setting does, and the two examples |
+| [The two examples](particles/examples.md) | `embers` and `sparks`: the code in reading order, what the checks prove, changes to try |
 
 ## Blender and worlds
 
@@ -78,10 +91,12 @@ it costs on the console.
 |---|---|
 | [A character that walks and jumps](characters.md) | The character controller: a capsule on the level's collision, steps, slopes, jumps; moved by a call or by an intent component |
 | [Ledges, grabbing and climbing](climbing.md) | Grab points found on the level's edges, vaulting, climbing with the body on a spring; `NoGrab` and `Ledge` from Blender |
+| [Climbing](climbing/climb.md) | Hanging from a ledge and moving along it hand over hand, with the body on a spring; the `climb` example |
 | [Animation](animation.md) | Animations and bones from Blender, mixing and cross-fading, events at a frame, layers, things attached to a bone |
 | [Feet on the ground, hands on points](ik.md) | Two-bone inverse kinematics: legs that stand on uneven ground, hands that reach a point |
 | [Shots, swings and aiming](aim.md) | What a shot or a swing hits, aim assist, and marking in Blender what can be aimed at |
-| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
+| [Input](input.md) | Reading the controller: buttons, sticks, dead zones, pressure; the keys and mouse that stand in for it on a PC and in a browser; the `gamepad` example |
+| [Two players, actions, rumble, recordings](input/more.md) | A second controller, an action map the player can rebind, rumble, recorded input and games that play by themselves; the `players` example |
 
 ## Sound, saves and time
 
@@ -113,7 +128,9 @@ it costs on the console.
 | [Vector unit 0: the CPU's helper](optimise/vu0.md) | Macro mode, which the engine uses, and micro mode, which it does not yet |
 | [The graphics chip](optimise/gs.md) | Video memory, palettes, filling, blend modes, fog, shadows, decals, baked light, sky, noise, bloom, water, 2D, split screen |
 | [Distances: load, spawn, draw](distances.md) | The three distances round the player that decide what a far thing costs: in memory or not, in the world or not, drawn or not; which to use when |
-| [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
+| [Levels of detail](lod.md) | Less detail far away: the settings at a glance, `Lod` and versions made by hand in Blender (`_LOD1` names, `LodDistance`) |
+| [Automatic levels of detail](lod/automatic.md) | A high-detail model cut by the converter to the console's budget, with coarser versions and smaller textures; every setting, in `lod.toml` or as a Blender property |
+| [The two examples](lod/examples.md) | `auto-lod` and `lod-props`: the code in reading order, what the checks prove, changes to try |
 | [Memory and loading](optimise/memory-and-loading.md) | The memory budgets, unloading to a mark, loading without freezing, tiles, streaming a world, pools, sound |
 | [Program size](optimise/program-size.md) | Keeping a program under 4 MiB: the map by crate, unused code, chaining and overlays |
 | [The status table](optimise/status.md) | Every technique of the catalog, whether the engine has it, the evidence, and the six pieces of Phase 1 |

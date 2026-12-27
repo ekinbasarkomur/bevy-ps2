@@ -152,7 +152,7 @@ guide. None of it has been run on a console yet. In short:
   on a console**: the formula `((A - B) * C >> 7) + D`, the rounding of its product,
   and where a result above 255 or below 0 stops. A glow can therefore differ by a
   step between a PC and a console until `examples/blends` has been run on a console
-  ([what is not confirmed](effects.md#what-is-not-confirmed)). A game that uses
+  ([what is not confirmed](effects/blend-modes.md#what-is-not-confirmed)). A game that uses
   neither mode is not affected.
 - **Smooth (bilinear) textures are not offered**, on any platform. The software chip
   holds a candidate for them that was **not measured on a console** and that nothing
@@ -267,7 +267,7 @@ something a program names.
 - Reference: [`Ps2Plugin`](reference.md#ps2plugin),
   [Settings: environment variables](settings.md#3-environment-variables)
 - Related features: [Keyboard and mouse as the controller](input.md#keyboard-and-mouse-as-the-controller),
-  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves),
+  [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves),
   [More memory than a PS2 has](#more-memory-than-a-ps2-has)
 
 ### More memory than a PS2 has

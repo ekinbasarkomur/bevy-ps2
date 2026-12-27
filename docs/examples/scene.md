@@ -54,7 +54,7 @@ They run once, 40 frames in, and then the program ends.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 93 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 93 |
 | [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
 | [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
@@ -75,7 +75,7 @@ They run once, 40 frames in, and then the program ends.
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 246 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 175; `GamepadButton` at line 196 |
-| [Spawn points](../levels.md#spawn-points-1) | `SpawnPoint` at `src/lib.rs` line 105 |
+| [Spawn points](../levels.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 105 |
 | [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
 | [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |

@@ -133,7 +133,7 @@ fn setup(mut input: ResMut<UiInput>) {
 }
 ```
 
-For buttons the player can change, hand the menus three [actions](input.md#an-action-map)
+For buttons the player can change, hand the menus three [actions](input/more.md#an-action-map)
 instead; the buttons above are then not read at all:
 
 ```rust
@@ -204,7 +204,7 @@ fn show_health(player: Res<Player>, mut bars: Query<&mut Bar, With<Health>>) {
 with a frame, put the bar on a panel: spawn it as the panel's child, a little in front.
 
 **An icon** is a sprite from a sheet, which needs nothing new:
-`sheet.sprite(3, Vec2::splat(16.0))` ([sprite sheets](2d.md#2-pictures-from-a-sheet)).
+`sheet.sprite(3, Vec2::splat(16.0))` ([sprite sheets](2d/sheets-and-tiles.md#sprite-sheets-and-animation)).
 
 Panels and bars are made of ordinary sprites and quads: the plugin keeps nine sprites
 (two quads) as children of the entity. So they sort by `translation.z` like everything
@@ -467,7 +467,7 @@ fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
 | `UiInput::confirm` | `South` (✕) | The button that chooses |
 | `UiInput::back`, `also_back` | `North` (△), `Some(East)` (○) | The buttons that go back |
 | `UiInput::repeat_delay`, `repeat_every` | 0.4 s, 0.12 s | How a held direction repeats |
-| `UiInput::actions` | `None` | Three [actions](input.md#an-action-map-1) read instead of the buttons |
+| `UiInput::actions` | `None` | Three [actions](input/more.md#an-action-map) read instead of the buttons |
 
 #### Blender properties
 
@@ -510,7 +510,7 @@ sentence):
   [`MenuChosen`](reference.md#menuchosen), [`MenuChanged`](reference.md#menuchanged),
   [`MenuBack`](reference.md#menuback)
 - Related features: [Pause](#pause), [Anchors and the TV's safe area](#anchors-and-the-tvs-safe-area),
-  [An action map](input.md#an-action-map-1), [Text](2d.md#text)
+  [An action map](input/more.md#an-action-map), [Text](2d/text.md#text)
 
 ### Panels, bars and icons
 
@@ -596,7 +596,7 @@ the ones in this sentence):
 - Reference: [`NineSlice`](reference.md#nineslice), [`Bar`](reference.md#bar),
   [`UiPlugin`](reference.md#uiplugin)
 - Related features: [Anchors and the TV's safe area](#anchors-and-the-tvs-safe-area),
-  [Sprites](2d.md#sprites), [Sprite sheets and animation](2d.md#sprite-sheets-and-animation),
+  [Sprites](2d.md#sprites), [Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation),
   [Rectangles](2d.md#rectangles)
 
 ### Anchors and the TV's safe area
@@ -676,7 +676,7 @@ the ones in this sentence):
 - Reference: [`Anchor`](reference.md#anchor), [`SafeArea`](reference.md#safearea),
   [`UiPlugin`](reference.md#uiplugin)
 - Related features: [Panels, bars and icons](#panels-bars-and-icons), [Menus](#menus),
-  [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169), [Text](2d.md#text)
+  [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169), [Text](2d/text.md#text)
 
 ### Fades between screens
 
@@ -934,7 +934,7 @@ words looked for are the ones in this sentence):
 - Guide: [Menus, HUDs and screens: 6. A text box](#6-a-text-box)
 - Reference: [`TextBox`](reference.md#textbox),
   [`TextBoxFinished`](reference.md#textboxfinished), [`UiInput`](reference.md#uiinput)
-- Related features: [Text](2d.md#text), [Fonts from a picture](2d.md#fonts-from-a-picture),
+- Related features: [Text](2d/text.md#text), [Fonts from a picture](2d/text.md#fonts-from-a-picture),
   [Panels, bars and icons](#panels-bars-and-icons), [Menus](#menus)
 
 ## The examples of this chapter
@@ -980,13 +980,13 @@ START: pause. In a test and on a console a recording plays the first seconds.
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 263 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 183 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 183 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 381 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 103 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 349; `GamepadButton` at line 358 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 169 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 169 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 392 |
 | [Menus](#menus) | `Menu` at `src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |
 | [Pause](#pause) | `Paused` at `src/lib.rs` line 66 |
@@ -1073,15 +1073,14 @@ The source has 20 `.check(` calls: some run more than once, or only on some plat
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 465 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 |
-| [Sprite sheets and animation](2d.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 178 |
-| [Tile maps](2d.md#tile-maps) | `SpriteSheet` at `src/lib.rs` line 178 |
-| [A scrolling 2D camera and parallax](2d.md#a-scrolling-2d-camera-and-parallax) | `Parallax` at `src/lib.rs` line 485 |
+| [Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 178 |
+| [A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax) | `Parallax` at `src/lib.rs` line 485 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 267 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 816 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 770; `GamepadButton` at line 310 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 365 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 365 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 907 |
 | [Menus](#menus) | `Menu` at `src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |
 | [Panels, bars and icons](#panels-bars-and-icons) | `NineSlice` at `src/lib.rs` line 177; `Bar` at line 491 |

@@ -318,7 +318,7 @@ Keep a third-person camera out of walls: come in at once, ease back out.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | `FollowCamera` with `walls` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs), `keep_out` with `Collision::segment`); [Cameras: keeping it out of walls](../camera.md#2-keeping-it-out-of-walls); `console-todo/camera.md` |
+| Evidence | `FollowCamera` with `walls` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs), `keep_out` with `Collision::segment`); [Cameras: keeping it out of walls](../camera.md#the-right-stick-and-keeping-out-of-walls); `console-todo/camera.md` |
 | Reach for it | the camera goes into a wall or looks from behind one |
 
 **How it works.** Test from the character's head to where the camera wants to be. If
@@ -343,7 +343,7 @@ Two subtleties:
 margin), not a ball, and eases out with an exponential blend (`lerp` by speed × seconds);
 it comes in at once (the cut is applied after the easing). `.ball(radius)` makes it
 sweep a ball, and `.spring()` eases with a critically damped spring, as described here
-([Cameras](../camera.md#2-keeping-it-out-of-walls), `examples/walker`).
+([Cameras](../camera.md#the-right-stick-and-keeping-out-of-walls), `examples/walker`).
 
 ---
 

@@ -364,8 +364,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | `AnimationPlayer` at `examples/climb/src/lib.rs` line 350; `.animation` at line 469 |  |
-| [`extras`](models.md#the-extras-example) | `AnimationPlayer` at `examples/extras/src/lib.rs` line 334; `.animation` at line 295 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `AnimationPlayer` at `examples/climb/src/lib.rs` line 350; `.animation` at line 469 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `AnimationPlayer` at `examples/extras/src/lib.rs` line 334; `.animation` at line 295 |  |
 | [`feet`](ik.md#the-feet-example) | `AnimationPlayer` at `examples/feet/src/lib.rs` line 249; `.animation` at line 304 |  |
 | [`gallery`](examples/gallery.md) | `AnimationPlayer` at `examples/gallery/src/lib.rs` line 210 |  |
 | [`gleamway`](examples/gleamway.md) | `AnimationPlayer` at `examples/gleamway/src/world.rs` line 591; `.animation` at line 665 |  |
@@ -442,7 +442,7 @@ There is nothing to set. These are fixed:
 
 - [`puppet`](#the-puppet-example): a fish of 200 triangles bent by five bones.
 - [`scene`](examples/scene.md): a flag of 24 triangles on four bones.
-- [`extras`](models.md#the-extras-example): the same fish, with a box riding on its fin.
+- [`extras`](models/billboards-and-copies.md#the-extras-example): the same fish, with a box riding on its fin.
 
 #### Used in
 
@@ -452,7 +452,7 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`extras`](models.md#the-extras-example) | `Skin` at `examples/extras/src/lib.rs` line 427 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `Skin` at `examples/extras/src/lib.rs` line 427 |  |
 | [`puppet`](#the-puppet-example) | `Skin` at `examples/puppet/src/lib.rs` line 196 |  |
 | [`scene`](examples/scene.md) | `Skin` at `examples/scene/src/lib.rs` line 255 |  |
 
@@ -522,7 +522,7 @@ None: this is set in code.
 
 #### Example program
 
-- [`extras`](models.md#the-extras-example): a fish that mixes and cross-fades its animations.
+- [`extras`](models/billboards-and-copies.md#the-extras-example): a fish that mixes and cross-fades its animations.
 
 #### Used in
 
@@ -532,7 +532,7 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`extras`](models.md#the-extras-example) | `AnimationBlend` at `examples/extras/src/lib.rs` line 300 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `AnimationBlend` at `examples/extras/src/lib.rs` line 300 |  |
 
 #### Cost and limits
 
@@ -598,7 +598,7 @@ fn footsteps(scenes: Res<Scenes>, mut audio: ResMut<Audio>, sounds: Res<Sounds>,
 
 #### Example program
 
-- [`extras`](models.md#the-extras-example): a fish with `Event.Swim.Beat` and `Event.Roll.Over`
+- [`extras`](models/billboards-and-copies.md#the-extras-example): a fish with `Event.Swim.Beat` and `Event.Roll.Over`
   on its armature; the beats of its tail are counted.
 
 #### Used in
@@ -609,7 +609,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`extras`](models.md#the-extras-example) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 |  |
 
 #### Cost and limits
 
@@ -758,7 +758,7 @@ hand, insert a new `BoneAttachment`.
 
 #### Example program
 
-- [`extras`](models.md#the-extras-example): a box that rides on a fish's fin while the fish
+- [`extras`](models/billboards-and-copies.md#the-extras-example): a box that rides on a fish's fin while the fish
   mixes its animations.
 
 #### Used in
@@ -769,7 +769,7 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`extras`](models.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
 
 #### Cost and limits
 
@@ -845,12 +845,12 @@ if let Some(walk) = scenes.animation(player.scene(), "Walk") {
 
 - [`scene`](examples/scene.md): `Idle` and `Walk` on `CH_Walker`, `Wave` on the flag,
   `Bob` on the lantern.
-- [`puppet`](#the-puppet-example) and [`extras`](models.md#the-extras-example): `Idle`, `Swim`
+- [`puppet`](#the-puppet-example) and [`extras`](models/billboards-and-copies.md#the-extras-example): `Idle`, `Swim`
   and `Roll` on `CH_Lumen`.
 - [`gallery`](examples/gallery.md): `Bob` on `PROP_Buoy`.
 - [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `Idle` and
   `Walk`.
-- [`climb`](climbing.md#the-climb-example) and [`feet`](ik.md#the-feet-example): `Stand` and `March`;
+- [`climb`](climbing/climb.md#the-climb-example) and [`feet`](ik.md#the-feet-example): `Stand` and `March`;
   [`layers`](#the-layers-example): `Walk`, `Aim` and `Breathe`. Their files are written
   by scripts, with the names an export would have.
 
@@ -862,8 +862,8 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | `.animation` at `examples/climb/src/lib.rs` line 469 |  |
-| [`extras`](models.md#the-extras-example) | `.animation` at `examples/extras/src/lib.rs` line 295 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `.animation` at `examples/climb/src/lib.rs` line 469 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `.animation` at `examples/extras/src/lib.rs` line 295 |  |
 | [`feet`](ik.md#the-feet-example) | `.animation` at `examples/feet/src/lib.rs` line 304 |  |
 | [`gleamway`](examples/gleamway.md) | `.animation` at `examples/gleamway/src/world.rs` line 665 |  |
 | [`layers`](#the-layers-example) | `.animation` at `examples/layers/src/lib.rs` line 170 |  |
@@ -927,11 +927,11 @@ BoneAttachment::new(puppet, "Fin"),
 
 #### Shown by
 
-- [`extras`](models.md#the-extras-example): `BoneAttachment::new(puppet, "Fin")` hangs a mesh on
+- [`extras`](models/billboards-and-copies.md#the-extras-example): `BoneAttachment::new(puppet, "Fin")` hangs a mesh on
   the fish's `Fin` bone.
 - [`layers`](#the-layers-example): `BoneMask::from_bone("Torso")` plays an animation on
   the torso and all under it.
-- [`climb`](climbing.md#the-climb-example) and [`feet`](ik.md#the-feet-example): the hands' and legs'
+- [`climb`](climbing/climb.md#the-climb-example) and [`feet`](ik.md#the-feet-example): the hands' and legs'
   bones are found by name with `scenes.entity_named`.
 - [`puppet`](#the-puppet-example) and [`scene`](examples/scene.md): boned meshes (the
   fish, the flag) whose bones arrive by name.
@@ -944,8 +944,8 @@ the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | `.entity_named` at `examples/climb/src/lib.rs` line 544 |  |
-| [`extras`](models.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `.entity_named` at `examples/climb/src/lib.rs` line 544 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
 | [`feet`](ik.md#the-feet-example) | `.entity_named` at `examples/feet/src/lib.rs` line 349 |  |
 | [`layers`](#the-layers-example) | `BoneMask` at `examples/layers/src/lib.rs` line 50; `.entity_named` at line 258 |  |
 | [`levels`](levels.md#the-levels-example) | `.entity_named` at `examples/levels/src/lib.rs` line 384 |  |
@@ -1016,7 +1016,7 @@ for event in events.read() {
 
 #### Shown by
 
-- [`extras`](models.md#the-extras-example): the armature `LumenRig` of `CH_Lumen` has
+- [`extras`](models/billboards-and-copies.md#the-extras-example): the armature `LumenRig` of `CH_Lumen` has
   `Event.Swim.Beat` = `[0.25, 0.75]` and `Event.Roll.Over` = `0.75`; the example reads the
   messages and checks that they arrive.
 
@@ -1028,7 +1028,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`extras`](models.md#the-extras-example) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` |  |
 
 #### Limits and messages
 
@@ -1093,7 +1093,7 @@ fish. In a test and on a console a script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 120 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 120 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
 | [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Tank.glb` |
 | [`CH_<Name>` collections](BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
@@ -1104,7 +1104,7 @@ fish. In a test and on a console a script plays the first seconds.
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 88 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 132 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 135; `GamepadButton` at line 154 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 144 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 144 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 258 |
 - **Engine types:** [`AnimationPlayer`](reference.md#animationplayer),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
@@ -1174,7 +1174,7 @@ breathing off or on.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 146 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 146 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 111; `SceneId` at line 74 |
 | [`CH_<Name>` collections](BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Layered.glb` |
 | [Animations from Blender](#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 162; `.animation` at line 170 |
@@ -1185,7 +1185,7 @@ breathing off or on.
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 100 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 197 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 198; `GamepadButton` at line 209 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 201 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 201 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 117; `Camera3d` at line 136 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 337 |
 - **Engine types:** [`AnimationLayers`](reference.md#animationlayers),

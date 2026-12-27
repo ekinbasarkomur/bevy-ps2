@@ -71,7 +71,7 @@ name, the description or a tag; the tags beside it filter by one tag.
   same module, `web/player.js`. Under the picture: **Restart**, **Pause**, **Play by
   itself** and **Full size**. The game waits for you; **Play by itself** (or F1) starts
   it again playing by itself, as its test does (see
-  [Input](input.md#games-that-play-by-themselves)). The game has the keyboard while its
+  [Input](input/more.md#games-that-play-by-themselves)). The game has the keyboard while its
   picture has the orange frame; click anywhere else and the arrow keys scroll the page
   again. Clicking the picture also takes the mouse, for the right stick; Escape gives it
   back.
@@ -142,20 +142,23 @@ A row for a page in a folder that comes right after another page's row (the rows
 page: the sidebar shows it indented under it. A diagram in `docs/images/` may be an SVG
 file; it keeps its white background in the dark theme.
 
-**Folders of short pages.** The book prefers many short pages to a few long ones.
-`docs/features/`, `docs/examples/` and `docs/properties/` each hold one short page per
-feature, example program and Blender property, and `docs/README.md` lists only each
-folder's index (`features/README.md`). The index says what is in the folder the same
-way `docs/README.md` does for the book: each `##` heading with a table is a
-sub-category, each row a page. On the site such a folder is a group of its own at the
-top of the sidebar; its sub-categories fold away, and the one the page is in is open.
-A short page has a trail above its title (folder › sub-category, both links), and its
-previous and next pages stay inside its folder. The indexes' tables are written by
-`tools/doc-page.py index` from the pages, each of which names its category on a
-`Category:` line ([Contributing](../CONTRIBUTING.md#chapters-where-examples-features-and-properties-are-explained));
-the site shows that line as the trail. A picture in a page of a folder is written
-`../images/<file>`, and a small one in a table as
+**Chapters, and the small games' pages.** The book is chapters by topic: an example, a
+Blender property or a feature is a section of its topic's chapter, not a page
+([Contributing](../CONTRIBUTING.md#chapters-where-examples-features-and-properties-are-explained)).
+The one folder with an index of its own is `docs/examples/`: `docs/README.md` lists its
+index (`examples/README.md`), a table of every example, and the pages in the folder are
+the small complete games. The index says which pages are in the folder the same way
+`docs/README.md` does for the book: each `##` heading with a table is a sub-category,
+each row that links to a page of the folder is that page. On the site the folder is a
+group at the end of the sidebar; its sub-categories fold away, and the one the page is
+in is open. Such a page has a trail above its title (folder › sub-category, both links),
+and its previous and next pages stay inside the folder. A picture in a page of a folder
+is written `../images/<file>`, and a small one in a table as
 `<img src="../images/examples/<name>.png" width="128" alt="<name>">`.
+
+**Old addresses.** A page that was folded into a chapter keeps its address on the site:
+`tools/doc-moves.tsv` lists each old page with where its text went, and the builder
+writes a page at the old address that leads there.
 
 A page that the contents do not list still gets its page, under "More pages" at the
 end of the sidebar; the self-test counts that as a mistake. A row may also name a file

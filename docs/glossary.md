@@ -35,7 +35,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Vertex, corner | One of a triangle's three points: position, normal, texture point and colour | [Vector unit 1](optimise/vu1.md#vu1-program-and-batches) |
 | Vertex program (VU1 microprogram) | The small program that works on every corner | [Architecture](ARCHITECTURE.md#the-vector-unit-vu1) |
 | Texture | A picture laid over a surface | [Assets and file names](assets.md) |
-| UV, texture coordinates | Where a corner falls in its texture | [Effects](effects.md#water-and-other-moving-textures) |
+| UV, texture coordinates | Where a corner falls in its texture | [Effects](effects/moving-textures.md#textures-that-move) |
 | Normal | The direction a surface faces; used for light | [Light, shadows and sky](lighting.md) |
 | Batch | A group of triangles sent to the vector unit at once; at most 110 here | [Vector unit 1](optimise/vu1.md#vu1-program-and-batches) |
 | Fill rate, overdraw | The graphics chip's painting of pixels; painting the same pixel more than once | [The graphics chip](optimise/gs.md#fewer-see-through-surfaces-and-a-particle-budget) |
@@ -46,7 +46,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Near plane, far plane | The distances where the camera starts and stops drawing | [Cameras](camera.md) |
 | Triangle strip | A run where each new corner makes a triangle with the two before it | [Vector unit 1](optimise/vu1.md#triangle-strips) |
 | Level of detail (LOD) | A version with fewer triangles for a far object | [More for models](lod.md#level-of-detail-by-distance) |
-| Impostor, billboard | A picture on a rectangle facing the camera, in place of an object | [More for models](models.md#1-billboards) |
+| Impostor, billboard | A picture on a rectangle facing the camera, in place of an object | [More for models](models/billboards-and-copies.md#billboards) |
 | Instancing | Drawing one mesh in many places without copying its data | [Vector unit 1](optimise/vu1.md#instancing) |
 | Double buffering (in a vector unit) | Splitting its memory in two, filling one half while the other is worked on | [Vector unit 1](optimise/vu1.md#double-buffering-in-vu1-memory) |
 | Early kick | Starting the drawing and going on to the next frame's work without waiting | [Vector unit 1](optimise/vu1.md#early-kick) |
@@ -54,18 +54,18 @@ pages it links to. A word missing here is likely explained where it is first use
 | Mipmap | Smaller copies of a texture, made ahead of time | [The graphics chip](optimise/gs.md#mipmaps-and-bilinear-filtering) |
 | Bilinear filtering | Mixing the four nearest texture pixels when reading a texture | [The graphics chip](optimise/gs.md#mipmaps-and-bilinear-filtering) |
 | See-through (alpha-blended, transparent) | A surface drawn mixed with what is behind it | [Effects](effects.md) |
-| Blend mode | How a pixel joins the colour behind it | [Effects](effects.md#glow-additive-and-subtractive-blending) |
+| Blend mode | How a pixel joins the colour behind it | [Effects](effects/blend-modes.md#blend-modes-glow-and-shade) |
 | Additive, subtractive | Blending that adds the colour to what is behind, or takes it away | [The graphics chip](optimise/gs.md#blend-modes) |
-| Fog | Colour turning towards one colour with distance | [Effects](effects.md#fog) |
+| Fog | Colour turning towards one colour with distance | [Effects](effects/fog.md#fog-by-distance) |
 | Decal | A mark stuck on a surface: a bullet hole, a footprint | [The graphics chip](optimise/gs.md#decals) |
-| Blob shadow | A dark round shape under a character | [Light, shadows and sky](lighting.md#3-a-shadow-under-moving-things) |
-| Baking | Working something out ahead of time and keeping the result in the data | [Light, shadows and sky](lighting.md#1-bake-the-levels-light-in-blender) |
+| Blob shadow | A dark round shape under a character | [Light, shadows and sky](lighting/shadows-and-sky.md#blob-shadows) |
+| Baking | Working something out ahead of time and keeping the result in the data | [Light, shadows and sky](lighting.md#baked-light) |
 | Baked lighting, light map | Light worked out ahead and kept in the corners' colours, or in a texture | [The graphics chip](optimise/gs.md#baked-lighting) |
 | Multi-pass rendering | Drawing the same geometry again with another texture and mode | [The graphics chip](optimise/gs.md#multi-pass-drawing-and-water) |
 | Bloom | A halo spilling from bright parts of the picture | [The graphics chip](optimise/gs.md#bloom) |
 | Light shaft (god ray) | A visible ray of sun | [The graphics chip](optimise/gs.md#light-shafts) |
 | Noise | Values that are random but change smoothly | [The graphics chip](optimise/gs.md#noise) |
-| Particle | A small rectangle of an effect such as smoke or sparks | [Effects](particles.md#particles-1) |
+| Particle | A small rectangle of an effect such as smoke or sparks | [Effects](particles.md#emitters) |
 
 ## Collision and physics
 

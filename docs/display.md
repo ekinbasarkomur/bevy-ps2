@@ -237,10 +237,10 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](lod.md#the-auto-lod-example) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 86 |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 86 |  |
 | [`display`](#the-display-example) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |  |
-| [`extras`](models.md#the-extras-example) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |  |
-| `lod-props` | `DisplaySettings` at `examples/lod-props/src/lib.rs` line 167 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | `DisplaySettings` at `examples/lod-props/src/lib.rs` line 167 |  |
 | [`motor`](characters.md#the-motor-example) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |  |
 | [`walker`](characters.md#the-walker-example) | `DisplaySettings` at `examples/walker/src/lib.rs` line 178 |  |
 
@@ -311,7 +311,7 @@ None: this is set in code.
 - [`display`](#the-display-example): a bar that is at the same place, to the bit, in
   every run, and as fast at 50 Hz as at 60.
 - [`motor`](characters.md#the-motor-example), [`walker`](characters.md#the-walker-example),
-  [`extras`](models.md#the-extras-example), [`auto-lod`](lod.md#the-auto-lod-example): ask for the
+  [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example): ask for the
   frame clock so that their checks see the same run every time.
 
 #### Used in
@@ -322,12 +322,12 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](lod.md#the-auto-lod-example) | `Clock` at `examples/auto-lod/src/lib.rs` line 87 |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Clock` at `examples/auto-lod/src/lib.rs` line 87 |  |
 | [`debugs`](debugging.md#the-debugs-example) | `Clock` at `examples/debugs/src/lib.rs` line 86 |  |
 | [`display`](#the-display-example) | `Clock` at `examples/display/src/lib.rs` line 82 |  |
-| [`extras`](models.md#the-extras-example) | `Clock` at `examples/extras/src/lib.rs` line 183 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `Clock` at `examples/extras/src/lib.rs` line 183 |  |
 | [`forage`](examples/forage.md) | `Clock` at `examples/forage/src/lib.rs` line 177 |  |
-| `lod-props` | `Clock` at `examples/lod-props/src/lib.rs` line 168 |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | `Clock` at `examples/lod-props/src/lib.rs` line 168 |  |
 | [`menu`](ui.md#the-menu-example) | `Clock` at `examples/menu/src/lib.rs` line 103 |  |
 | [`motor`](characters.md#the-motor-example) | `Clock` at `examples/motor/src/lib.rs` line 200 |  |
 | [`rally`](examples/rally.md) | `Clock` at `examples/rally/src/lib.rs` line 92 |  |
@@ -353,7 +353,7 @@ sentence):
   [`DisplaySettings`](reference.md#displaysettings)
 - Related features: [Display options: PAL, NTSC and 16:9](#display-options-pal-ntsc-and-169),
   [Fixed steps](time.md#fixed-steps), [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere),
-  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves)
+  [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves)
 
 ## The examples of this chapter
 
@@ -413,9 +413,9 @@ The source has 12 `.check(` calls: some run more than once, or only on some plat
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 115 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 134 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 134 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 85 |
-| [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 267; `View` at line 243 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 267; `View` at line 243 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 241 |
 | [Display options: PAL, NTSC and 16:9](#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |
 | [A clock that steps one TV frame](#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 82 |

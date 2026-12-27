@@ -70,8 +70,7 @@ Without a controller it plays itself.
 | Feature or property | Where in this example |
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 254 |
-| [Text](../2d.md#text) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 777; `VAlign` at line 778 |
-| [Sprite sheets and animation](../2d.md#sprite-sheets-and-animation) | `Repeat` at `src/world.rs` line 445 |
+| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 777; `VAlign` at line 778 |
 | [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 222 |
 | [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
@@ -91,10 +90,10 @@ Without a controller it plays itself.
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
 | [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/world.rs` line 395 |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/demo.rs` line 544; `Swing` at `src/world.rs` line 347 |
-| [Fixed cameras and cameras on a rail](../camera.md#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/world.rs` line 424 |
-| [Camera shake](../camera.md#camera-shake) | `CameraShake` at `src/world.rs` line 359 |
-| [Several cameras and glides between them](../camera.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 361; `Ease` at line 425 |
-| [World to screen and screen to world](../camera.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 704; `View` at line 678 |
+| [Fixed cameras and cameras on a rail](../camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/world.rs` line 424 |
+| [Camera shake](../camera/more-cameras.md#camera-shake) | `CameraShake` at `src/world.rs` line 359 |
+| [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 361; `Ease` at line 425 |
+| [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 704; `View` at line 678 |
 | [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/world.rs` line 290; `.walk` at line 636 |
 | [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/world.rs` line 290 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 241; `.push_out` at line 640 |
@@ -104,19 +103,18 @@ Without a controller it plays itself.
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/demo.rs` line 533 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 197; `GamepadButton` at line 76 |
-| [A second controller](../input.md#a-second-controller-1) | `Port` at `src/demo.rs` line 217 |
-| [An action map](../input.md#an-action-map-1) | `Actions` at `src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 |
-| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/demo.rs` line 217 |
+| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
 | [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 334 |
 | [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 319 |
-| [Spawn points](../levels.md#spawn-points-1) | `.spawn_point` at `src/world.rs` line 300 |
-| [Markers and templates](../levels.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
+| [Spawn points](../levels.md#spawn-points) | `.spawn_point` at `src/world.rs` line 300 |
 | [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [Markers and templates](../levels.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
 | [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
-| [Blob shadows](../lighting.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 324 |
+| [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 324 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 405; `Camera3d` at line 351 |
-| [Materials](../models.md#materials) | `.textured` at `src/world.rs` line 405 |
-| [Particles](../particles.md#particles-2) | `Rng` at `src/world.rs` line 585 |
+| [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 405 |
 | [Saves](../saves.md#saves-1) | `SaveError` at `src/lib.rs` line 143; `SaveData` at line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
 | [Save slots](../saves.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
 | [Settings that are kept](../saves.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 319; `SettingsFile` at `src/demo.rs` line 338; `SaveData` at `src/lib.rs` line 135 |

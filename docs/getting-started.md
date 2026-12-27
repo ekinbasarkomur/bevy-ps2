@@ -1,25 +1,40 @@
 # Getting started
 
-This page takes you from a computer with nothing installed to a game running on a PC, in
-a browser and on a PlayStation 2. You need a console only for the last part; everything
-else works without one.
+This chapter takes you from a computer with nothing installed to a game running on a PC,
+in a browser and on a PlayStation 2, and then reads the code of the first two programs
+with you. You need a console only for one part; everything else works without one.
 
-**At the end of this page you will have** the tools installed on macOS, Linux or
+![About 500 small coloured squares on a dark blue screen, a larger yellow square in the middle](images/examples/quads.png)
+*`quads`, the first program with a picture that you will run: 500 bouncing squares and
+one that you steer.*
+
+**At the end of this chapter you will have** the tools installed on macOS, Linux or
 Windows (through WSL); the engine's code on your machine; an example built and checked
 on your computer, played in a window and in a browser, and (if you have a console with a
-network adapter) run on a real PS2; and a game of your own, ready for
-[Your first game](first-game.md).
+network adapter) run on a real PS2; a game of your own, ready for
+[Your first game](first-game.md); and you will have read, line by line, the smallest
+program (`hello`) and the first one that draws (`quads`), and changed both.
 
-It takes about half an hour, most of it waiting for downloads and the first build.
+It takes about half an hour, most of it waiting for downloads and the first build. The
+two tours of code take as long again, and are worth it: every later chapter builds on
+them.
 
-On this page: [the path](#the-path-at-a-glance) · [what you need](#what-you-need) ·
-[installing](#installing-step-by-step) · [get the code](#get-the-code) ·
-[Python packages](#python-packages) · [a PC](#first-run-a-pc) ·
-[a browser](#first-run-a-browser) · [the gallery](#the-examples-in-the-gallery) ·
-[a PlayStation 2](#first-run-a-playstation-2) · [your own game](#your-own-game) ·
-[the six modes](#the-six-modes) · [environment variables](#environment-variables) ·
-[the API documentation](#the-api-documentation) ·
-[if something goes wrong](#if-something-goes-wrong).
+In this chapter:
+
+- [The path at a glance](#the-path-at-a-glance): the seven steps, on one screen.
+- [What you need](#what-you-need) and [installing, step by step](#installing-step-by-step),
+  for macOS, Linux and Windows.
+- [Get the code](#get-the-code) and the [Python packages](#python-packages).
+- The first run on [a PC](#first-run-a-pc), in [a browser](#first-run-a-browser), in
+  [the gallery](#the-examples-in-the-gallery) and on
+  [a PlayStation 2](#first-run-a-playstation-2).
+- [Your own game](#your-own-game): one command.
+- [The `hello` example](first-programs.md#the-hello-example): the smallest program, read line by line.
+- [The `quads` example](first-programs.md#the-quads-example): the first picture, and your first experiments.
+- To look things up: [the six modes](#the-six-modes) of `./x`,
+  [environment variables](#environment-variables),
+  [the API documentation](#the-api-documentation) and
+  [if something goes wrong](#if-something-goes-wrong).
 
 ## The path at a glance
 
@@ -227,6 +242,8 @@ software model of the PS2's graphics chip, inside a PS2's memory limits, and the
 compared the picture's checksum with the one a real console produces. (The work time
 is this machine's, not a console's.) A test opens no window and uses no sound device,
 so it runs the same on a machine that has neither, such as a CI server.
+[The `quads` example](first-programs.md#the-quads-example), further down, reads this program's code with
+you and says what each of the seven checks proves.
 
 To see and play the game, run it:
 
@@ -241,7 +258,7 @@ the arrow keys are the d-pad, Space is ✕, Enter is START (the full table is in
 [Input](input.md#keyboard-and-mouse), and the terminal prints it when the window opens).
 Escape gives the mouse back; Escape again, or closing the window, ends the game. A game
 that plays by itself in its test waits for you here; F1 lets it play by itself (see
-[Input](input.md#games-that-play-by-themselves)). `--run` builds the game with the `window`
+[Input](input/more.md#games-that-play-by-themselves)). `--run` builds the game with the `window`
 feature of `bevy_ps2`, which `--test` and a plain `./x pc <game>` leave out.
 
 Without a display the game still runs, with one line saying that there is no window.
@@ -340,13 +357,14 @@ same `target/ps2/release/` folder) next to the program.
 ## Your own game
 
 ```sh
-./x new mygame             # a name of up to 8 letters, digits, - or _
+./x new mygame             # a name of 1 to 8 of a-z, 0-9, - or _, starting with a letter
 ./x web mygame --run
 ```
 
 That creates `games/mygame/` from a starter you can walk around in. The next page,
 [Your first game](first-game.md), turns it into a small game. To understand the code
-you will find in it first, read [Rust in brief](rust-in-brief.md) and
+you will find in it first, read the two tours below, of [`hello`](first-programs.md#the-hello-example)
+and [`quads`](first-programs.md#the-quads-example), and then [Rust in brief](rust-in-brief.md) and
 [Bevy in brief](bevy-in-brief.md).
 
 `games/` is inside the engine's checkout (git ignores what is in it). To keep the game
@@ -432,128 +450,14 @@ What most often goes wrong at each step:
 [Troubleshooting](troubleshooting.md) lists every message you may meet and what to do
 about each.
 
-## Where to go next
+## Related chapters
 
 - [Your first game](first-game.md): turn the starter into a small game, step by step.
 - [The PlayStation 2, explained](ps2-explained.md): the machine your game runs on.
 - [Rust in brief](rust-in-brief.md) and [Bevy in brief](bevy-in-brief.md): the language
-  and the engine, as much as a game needs.
+  and the engine, as much as a game needs. Bevy in brief goes on from the tour of
+  `quads` above.
+- [2D games](2d.md): rectangles, pictures, text and tile maps, after `quads`.
+- [Troubleshooting](troubleshooting.md) and
+  [Settings and environment variables](settings.md): every message, every switch.
 - [The book's contents](README.md): every guide.
-
-## The examples of this chapter
-
-### The `hello` example
-
-#### What it shows
-
-The smallest program: it prints one line and reports success.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc hello --run` |
-| In a browser | `./x web hello --run` |
-| On a console | `./x ps2 hello --release --run` |
-| Its checks | `./x pc hello --test`, `./x web hello --test`, `./x ps2 hello --release --test` |
-
-#### Controls
-
-None: it prints its lines and ends.
-
-#### What it checks
-
-No named checks. It prints one line and reports success (`ps2_rt::test::finish(0)`):
-`--test` passes when the program gets that far.
-
-#### Uses
-
-No feature's or property's section finds its names in this example.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/hello/src/lib.rs`.
-
-#### See also
-
-- Guide: [First run: a PC](#first-run-a-pc)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `quads` example
-
-#### What it shows
-
-A Bevy game loop: 500 bouncing quads and a square that the player steers. After 150 frames
-it checks timing, input and the picture, and keeps running.
-
-#### Picture
-
-![The example quads on screen](images/examples/quads.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc quads --run` |
-| In a browser | `./x web quads --run` |
-| On a console | `./x ps2 quads --release --run` |
-| Its checks | `./x pc quads --test`, `./x web quads --test`, `./x ps2 quads --release --test` |
-
-#### Controls
-
-Left stick or d-pad: move the square. Cross: make it flash.
-
-#### What it checks
-
-7 checks in a run on a PC (`./x pc quads --test`); the program prints each with `ok` or
-`FAIL`:
-
-- all quads are drawn
-- one frame per vertical blank
-- Time matches the frame count
-- Time delta is one frame
-- marker is on top at the top-left corner
-- player square is at the centre
-- picture is identical to the reference
-
-The source has 8 `.check(` calls: some run more than once, or only on some platforms.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 79 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 42 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 125 |
-| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 123; `GamepadButton` at line 141 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 168 |
-- **Engine types:** [`ClearColor`](reference.md#clearcolor),
-  [`Color`](reference.md#color), [`Display`](reference.md#display),
-  [`FrameStats`](reference.md#framestats), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Quad`](reference.md#quad). Crates under them: `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/quads/src/lib.rs`.
-
-#### See also
-
-- Guide: [First run: a PC](#first-run-a-pc)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

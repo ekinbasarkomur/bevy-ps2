@@ -451,7 +451,7 @@ None: this is set in code.
 
 - [`stress`](measuring.md#the-stress-example): grids of 16 to 256 turning meshes with the profile
   on screen and on the output.
-- [`quads`](getting-started.md#the-quads-example): prints a frame's work and period with its checks.
+- [`quads`](first-programs.md#the-quads-example): prints a frame's work and period with its checks.
 - [`debugs`](#the-debugs-example): the same numbers as bars, in the debug overlay.
 
 #### Used in
@@ -465,52 +465,52 @@ words looked for are the ones in this sentence):
 | [`aim`](aim.md#the-aim-example) | `FrameStats` at `examples/aim/src/lib.rs` line 294 |  |
 | [`aim-targets`](aim.md#the-aim-targets-example) | `FrameStats` at `examples/aim-targets/src/lib.rs` line 258 |  |
 | [`assets`](assets.md#the-assets-example) | `FrameStats` at `examples/assets/src/lib.rs` line 95 |  |
-| [`auto-lod`](lod.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 146 |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 146 |  |
 | [`beep`](audio.md#the-beep-example) | `FrameStats` at `examples/beep/src/lib.rs` line 72 |  |
 | [`bigvram`](measuring.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 |  |
 | [`bricks`](examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 235 |  |
 | [`bumps`](collision.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 |  |
-| [`cameras`](camera.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 |  |
-| [`climb`](climbing.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 |  |
 | [`cubes`](models.md#the-cubes-example) | `FrameStats` at `examples/cubes/src/lib.rs` line 90 |  |
 | [`debugs`](#the-debugs-example) | `FrameStats` at `examples/debugs/src/lib.rs` line 184 |  |
 | [`display`](display.md#the-display-example) | `FrameStats` at `examples/display/src/lib.rs` line 241 |  |
-| [`dusk`](lighting.md#the-dusk-example) | `FrameStats` at `examples/dusk/src/lib.rs` line 184 |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | `FrameStats` at `examples/dusk/src/lib.rs` line 184 |  |
 | [`echoes`](audio.md#the-echoes-example) | `FrameStats` at `examples/echoes/src/lib.rs` line 178 |  |
-| [`embers`](particles.md#the-embers-example) | `FrameStats` at `examples/embers/src/lib.rs` line 374 |  |
-| [`extras`](models.md#the-extras-example) | `FrameStats` at `examples/extras/src/lib.rs` line 409 |  |
+| [`embers`](particles/examples.md#the-embers-example) | `FrameStats` at `examples/embers/src/lib.rs` line 374 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `FrameStats` at `examples/extras/src/lib.rs` line 409 |  |
 | [`feet`](ik.md#the-feet-example) | `FrameStats` at `examples/feet/src/lib.rs` line 244 |  |
-| [`fog`](effects.md#the-fog-example) | `FrameStats` at `examples/fog/src/lib.rs` line 259 |  |
+| [`fog`](effects/fog.md#the-fog-example) | `FrameStats` at `examples/fog/src/lib.rs` line 259 |  |
 | [`forage`](examples/forage.md) | `FrameStats` at `examples/forage/src/lib.rs` line 302 |  |
-| `fullcolour` | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 |  |
+| [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 |  |
 | [`gallery`](examples/gallery.md) | `FrameStats` at `examples/gallery/src/lib.rs` line 166 |  |
 | [`gleamway`](examples/gleamway.md) | `FrameStats` at `examples/gleamway/src/demo.rs` line 533 |  |
-| `grabs` | `FrameStats` at `examples/grabs/src/lib.rs` line 278 |  |
+| [`grabs`](climbing.md#the-grabs-example) | `FrameStats` at `examples/grabs/src/lib.rs` line 278 |  |
 | [`hopper`](examples/hopper.md) | `FrameStats` at `examples/hopper/src/lib.rs` line 206 |  |
 | [`jukebox`](audio.md#the-jukebox-example) | `FrameStats` at `examples/jukebox/src/lib.rs` line 181 |  |
-| [`lantern`](lighting.md#the-lantern-example) | `FrameStats` at `examples/lantern/src/lib.rs` line 412 |  |
+| [`lantern`](lighting/examples.md#the-lantern-example) | `FrameStats` at `examples/lantern/src/lib.rs` line 412 |  |
 | [`launches`](assets.md#the-launches-example) | `FrameStats` at `examples/launches/src/lib.rs` line 150 |  |
 | [`layers`](animation.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `FrameStats` at `examples/ledges/src/lib.rs` line 314 |  |
 | [`levels`](levels.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 |  |
-| `lod-props` | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 |  |
 | [`menu`](ui.md#the-menu-example) | `FrameStats` at `examples/menu/src/lib.rs` line 381 |  |
-| [`mist`](effects.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 |  |
-| [`mixes`](effects.md#the-mixes-example) | `FrameStats` at `examples/mixes/src/lib.rs` line 319 |  |
-| [`models`](models.md#the-models-example) | `FrameStats` at `examples/models/src/lib.rs` line 117 |  |
+| [`mist`](effects/fog.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 |  |
+| [`mixes`](effects/blend-modes.md#the-mixes-example) | `FrameStats` at `examples/mixes/src/lib.rs` line 319 |  |
+| [`models`](models/materials.md#the-models-example) | `FrameStats` at `examples/models/src/lib.rs` line 117 |  |
 | [`motor`](characters.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 |  |
 | [`music`](audio.md#the-music-example) | `FrameStats` at `examples/music/src/lib.rs` line 69 |  |
-| [`pictures`](2d.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 |  |
+| [`pictures`](2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 |  |
 | [`puppet`](animation.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 |  |
-| [`quads`](getting-started.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 |  |
+| [`quads`](first-programs.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 |  |
 | [`rally`](examples/rally.md) | `FrameStats` at `examples/rally/src/lib.rs` line 531 |  |
 | [`saves`](saves.md#the-saves-example) | `FrameStats` at `examples/saves/src/lib.rs` line 37 |  |
 | [`scene`](examples/scene.md) | `FrameStats` at `examples/scene/src/lib.rs` line 246 |  |
 | [`screens`](ui.md#the-screens-example) | `FrameStats` at `examples/screens/src/lib.rs` line 816 |  |
-| [`sparks`](particles.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 |  |
-| [`sprites`](2d.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 |  |
+| [`sparks`](particles/examples.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 |  |
+| [`sprites`](2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 |  |
 | [`stress`](measuring.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 |  |
-| `surfaces` | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 |  |
+| [`surfaces`](effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 |  |
 | [`sweeps`](collision.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 |  |
 | [`targets`](aim.md#the-targets-example) | `FrameStats` at `examples/targets/src/lib.rs` line 347 |  |
 | [`tiles`](examples/tiles.md) | `FrameStats` at `examples/tiles/src/lib.rs` line 580 |  |
@@ -620,8 +620,8 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 |---|---|
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 94 |
-| [Several cameras and glides between them](camera.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/script.rs` line 248 |
-| [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |
+| [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/script.rs` line 248 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 142 |
 | [Rays](collision.md#rays) | `.ray` at `src/script.rs` line 163 |
 | [Colliders and layers](collision.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 148 |
@@ -629,8 +629,8 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 | [Frame counters](#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 86 |
 | [The controller](input.md#the-controller) | `GamepadButton` at `src/script.rs` line 88 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/script.rs` line 214 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/script.rs` line 92; `self_play` at `src/lib.rs` line 185 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/script.rs` line 214 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/script.rs` line 92; `self_play` at `src/lib.rs` line 185 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 138; `Camera3d` at line 163 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 190 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),

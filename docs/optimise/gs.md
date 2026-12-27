@@ -215,7 +215,7 @@ Choose how a pixel joins the colour behind it: over it, added to it, or taken fr
   and `examples/blends` is the console measurement still to do. Changing the mode
   between meshes waits for VU1 to finish its queue
   ([Roadmap](../ROADMAP.md#010x--a-better-picture-for-free), point 1). The wait is inside
-  `vu1_wait_micros`. Guide: [Effects](../effects.md#glow-additive-and-subtractive-blending).
+  `vu1_wait_micros`. Guide: [Effects](../effects/blend-modes.md#blend-modes-glow-and-shade).
 - **Used in:** no sourced example.
 
 **How it works.**
@@ -245,7 +245,7 @@ full.
   first frame with fog loads the two fog programs (`Vu1::load_fog_programs`,
   `crates/ps2-gs/src/vu1.rs:1304`) and fogged meshes go to the vector unit; the programs
   are checked on a model of the vector unit, not on a console (`console-todo/fog.md`).
-  The chip's fog arithmetic is not measured. Guide: [Effects](../effects.md#fog),
+  The chip's fog arithmetic is not measured. Guide: [Effects](../effects/fog.md#fog-by-distance),
   example `examples/fog`.
 - **Used in:** the first Silent Hill (on the first PlayStation): "Konami used the
   draw-distance deficiency to chilling effect by enveloping the environment in
@@ -267,7 +267,7 @@ edges changes a little when the camera turns on the spot.
 **Why it is an optimisation.** Pull the camera's far distance in to where the fog is
 full, and nothing beyond is drawn. Hide level-of-detail switches and impostors inside
 the fog. Make the sky's colour at the horizon the fog's colour and the ground joins the
-sky without a seam ([Effects](../effects.md#2-make-the-horizon-join)).
+sky without a seam ([Effects](../effects/fog.md#make-the-horizon-join)).
 
 **Costs.** 73 cycles a triangle instead of 70, 85 instead of 82 *(on the model of the
 vector unit; the frame time on a console is not measured)*. 1.8 KB of program, only in
@@ -290,7 +290,7 @@ ground.
   4.5 ms a frame *(console)*); the fitted shadow, which bends over an edge, is **built,
   not run on a console** (`BlobShadow::fitted()`, 9 to 25 floor look-ups).
   `crates/bevy_ps2/src/render3d.rs:957`. Guide:
-  [Light, shadows and sky](../lighting.md#3-a-shadow-under-moving-things).
+  [Light, shadows and sky](../lighting/shadows-and-sky.md#blob-shadows).
 - **Used in:** no sourced example.
 
 **How it works.** Ask the level for the ground under the character. At the hit point,
@@ -342,7 +342,7 @@ colours (or in a second texture).
 - **Our status:** **partly built.** Baking into vertex colours (an Emission material in
   Blender, `Mesh3d::unlit`) runs on a console at 70 cycles a triangle; three coloured
   lights and a sky and ground ambient for what moves run at 82 *(console)*
-  ([Light, shadows and sky](../lighting.md#1-bake-the-levels-light-in-blender)). Light
+  ([Light, shadows and sky](../lighting.md#baked-light)). Light
   maps are not built.
 - **Used in:** no sourced example.
 
@@ -364,7 +364,7 @@ A dome or backdrop with a ready-made, seamless cloud texture that slides slowly.
   colours that follow the horizon, runs on a console (`dusk`); `SkyPicture`
   (`crates/bevy_ps2/src/render3d/sky_picture.rs`) is built, not run on a console. A dome
   with scrolling clouds and cloud textures made from noise are not built. Guide:
-  [Light, shadows and sky](../lighting.md#4-a-sky).
+  [Light, shadows and sky](../lighting/shadows-and-sky.md#a-sky).
 - **Used in:** Jak and Daxter and Ratchet & Clank each have a sky renderer of their own
   ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md));
   how they draw clouds is not described.
@@ -539,7 +539,7 @@ Two or more players, each with a rectangle of the screen and a camera of their o
 - **For:** games for two players on one console.
 - **Our status:** **not built**; the recipe is written
   ([Roadmap](../ROADMAP.md#010x--game-basics), "Split screen";
-  [Cameras](../camera.md#10-split-screen-not-yet)).
+  [Cameras](../camera.md#split-screen-not-yet)).
 - **Used in:** no sourced example.
 
 **How it works.** For each player: narrow the chip's drawing area (the scissor) to the

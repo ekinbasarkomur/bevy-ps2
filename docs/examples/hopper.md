@@ -47,7 +47,7 @@ script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 192 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 192 |
 | [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 139; `SceneId` at line 76 |
 | [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Pond.glb` |
 | [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Pond.glb` |
@@ -66,8 +66,8 @@ script plays the first seconds.
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 409; `.ground` at line 236; `.push_out` at line 423 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 206 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 209; `GamepadButton` at line 250 |
-| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 222 |
-| [Spawn points](../levels.md#spawn-points-1) | `SpawnPoint` at `src/lib.rs` line 157 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 222 |
+| [Spawn points](../levels.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 157 |
 | [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Pond.glb` |
 | [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Pond.glb` |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Camera3d` at `src/lib.rs` line 183 |

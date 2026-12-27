@@ -758,7 +758,7 @@ pitch of a quiet hum.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 54 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 54 |
 | [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 32 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 72 |
@@ -826,7 +826,7 @@ The program ends when they are done.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 51 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 51 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/stereo.wav` |
 | [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |
 | [Music from a file](#music-from-a-file-1) | `.play_music` at `src/lib.rs` line 39; `MusicError` at line 21 |
@@ -904,14 +904,14 @@ music's volume. In a test and on a console a script plays the first seconds.
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 152 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 142 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 142 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/drift.wav` |
 | [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |
 | [Music from a file](#music-from-a-file-1) | `.play_music` at `src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 115 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 181 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 181; `GamepadButton` at line 201 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 183 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 183 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 376 |
 - **Engine types:** [`Audio`](reference.md#audio),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
@@ -990,7 +990,7 @@ first seconds.
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 143 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 129 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 129 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/day.wav` |
 | [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 |
 | [Music from a file](#music-from-a-file-1) | `.crossfade_music` at `src/lib.rs` line 253; `MusicError` at line 75 |
@@ -999,7 +999,7 @@ first seconds.
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 178 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 178; `GamepadButton` at line 220 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 181 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 181 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 483 |
 - **Engine types:** [`Audio`](reference.md#audio),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),

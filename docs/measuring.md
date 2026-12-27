@@ -120,7 +120,7 @@ The source has 25 `.check(` calls: some run more than once, or only on some plat
 
 | Feature or property | Where in this example |
 |---|---|
-| [Fog by distance](effects.md#fog-by-distance) | `Fog` at `src/lib.rs` line 252 |
+| [Fog by distance](effects/fog.md) | `Fog` at `src/lib.rs` line 252 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 26 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
@@ -234,12 +234,13 @@ script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 119 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 119 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 85 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 126 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 126; `GamepadButton` at line 159 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 127 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 127 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 108 |
+| [Materials](models/materials.md) | `.smooth` at `src/lib.rs` line 203 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 324 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
@@ -309,11 +310,11 @@ The source has 10 `.check(` calls: some run more than once, or only on some plat
 | Feature or property | Where in this example |
 |---|---|
 | [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 136; `TextureId` at line 112 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 154 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 154 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 58 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 168 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 147; `Camera3d` at line 142 |
-| [Materials](models.md#materials) | `.textured` at `src/lib.rs` line 149 |
+| [Materials](models/materials.md) | `.textured` at `src/lib.rs` line 149 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 172 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),
   [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
@@ -513,7 +514,7 @@ Not run on a console yet.
 
 #### See also
 
-- Guide: [What is not confirmed](effects.md#what-is-not-confirmed)
+- Guide: [What is not confirmed](effects/blend-modes.md#what-is-not-confirmed)
 - [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
 
 ### The `bilin` example

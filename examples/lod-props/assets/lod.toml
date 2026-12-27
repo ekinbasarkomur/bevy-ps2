@@ -1,0 +1,8 @@
+# How this game's models are made ready for the console (tools/lod.py, docs/lod.md).
+# The converter reads this file; it is not copied into the game's files.
+
+# Every model: cut to 600 triangles, with one coarser version after it. An object's own
+# custom properties (examples/lod-props/make-assets.py) win over these.
+[default]
+LodTopTriangles = 600
+LodLevels = 1

@@ -286,7 +286,7 @@ fn round_on_any_tv(display: Res<Display>, mut dials: Query<&mut Quad, With<Dial>
 Resource: `ClearColor(pub Color)`. The colour the screen is cleared to before each
 frame; black by default.
 
-Guide: [Effects: 2. Make the horizon join](effects.md#2-make-the-horizon-join).
+Guide: [Effects: 2. Make the horizon join](effects/fog.md#make-the-horizon-join).
 
 ```rust
 app.insert_resource(ClearColor(Color(120, 170, 230)));
@@ -369,7 +369,7 @@ on PC and web (`examples/tiles`) and **have not been run on a console yet**.
 Component. A filled rectangle. Solid; with a [`Blend`](#blend) beside it, its colour is
 added to or taken away from what is behind it instead.
 
-Guide: [Cameras: 8. A marker over a character's head](camera.md#8-a-marker-over-a-characters-head).
+Guide: [Cameras: 8. A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
 
 | Field | |
 |---|---|
@@ -391,7 +391,7 @@ commands.spawn((
 Component. A textured rectangle, blended over what is behind it by the texture's alpha
 (or, with a [`Blend`](#blend) beside it, added to it or taken away from it).
 
-Guide: [2D games: 2. Pictures from a sheet](2d.md#2-pictures-from-a-sheet).
+Guide: [2D games: 2. Pictures from a sheet](2d/sheets-and-tiles.md#sprite-sheets-and-animation).
 
 | Field | |
 |---|---|
@@ -418,7 +418,7 @@ commands.spawn((
 
 Component, beside a [`Quad`](#quad), a [`Sprite`](#sprite) or a [`Mesh3d`](#mesh3d): how
 it is mixed with what is already drawn behind it. An entity without it is drawn as
-always. The guide is [Effects](effects.md#glow-additive-and-subtractive-blending).
+always. The guide is [Effects](effects/blend-modes.md#blend-modes-glow-and-shade).
 
 | Variant | What the screen gets | |
 |---|---|---|
@@ -453,7 +453,7 @@ meshes the engine first waits for the vector unit to finish what is queued.
 
 **Not run on a console yet**, and the arithmetic of `Add` and `Subtract` in the
 software graphics chip is from the chip's documentation, **not measured on a
-console**: see [what is not confirmed](effects.md#what-is-not-confirmed).
+console**: see [what is not confirmed](effects/blend-modes.md#what-is-not-confirmed).
 `examples/mixes` checks all three modes on PC and web.
 
 ### `Emitter`
@@ -461,7 +461,7 @@ console**: see [what is not confirmed](effects.md#what-is-not-confirmed).
 Component: a source of particles (sparks, fire, dust), in 2D or in 3D. It holds all of
 its particles itself, in an array made once; a particle is not an entity. The entity's
 `Transform` is where particles start. The guide, with every setting, is
-[Effects](particles.md#particles-1).
+[Effects](particles.md#emitters).
 
 | | |
 |---|---|
@@ -539,7 +539,7 @@ Guide: [2D games](2d.md).
 
 Component. Mirrors the `Sprite` on the same entity inside its rectangle.
 
-Guide: [2D games: 1. Mirror a sprite](2d.md#1-mirror-a-sprite).
+Guide: [2D games: 1. Mirror a sprite](2d.md#mirror-a-sprite-with-flip).
 
 | Field | |
 |---|---|
@@ -586,7 +586,7 @@ commands.spawn((hero.sprite(5, Vec2::splat(48.0)), Transform::default()));
 Component, beside a `Sprite`. Shows frames of a sheet one after another: each frame the
 plugin (in `PostUpdate`) sets the sprite's `texture` and `region`. Nothing is allocated.
 
-Guide: [2D games: 3. Play an animation](2d.md#3-play-an-animation).
+Guide: [2D games: 3. Play an animation](2d/sheets-and-tiles.md#play-an-animation).
 
 | Field | |
 |---|---|
@@ -646,7 +646,7 @@ Component. A grid of tiles from one texture. The entity's `Transform` is the map
 cell holds a number: 0 for nothing, `n` for frame `n - 1` of the sheet. Only the tiles
 on screen are sent to the graphics chip, as one run of sprites.
 
-Guide: [2D games: 4. A level made of tiles](2d.md#4-a-level-made-of-tiles).
+Guide: [2D games: 4. A level made of tiles](2d/sheets-and-tiles.md#tile-maps).
 
 | Field | |
 |---|---|
@@ -688,7 +688,7 @@ Resource. `position: Vec2` is the point of the 2D world at the centre of the scr
 the default (0, 0) is the plain screen. Moving it scrolls every quad, sprite, tile map
 and text, by whole pixels. It has nothing to do with [`Camera3d`](#camera3d).
 
-Guide: [2D games: 5. A world wider than the screen](2d.md#5-a-world-wider-than-the-screen).
+Guide: [2D games: 5. A world wider than the screen](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
 
 ```rust
 fn follow(mut camera: ResMut<Camera2d>, heroes: Query<&Transform, With<Hero>>) {
@@ -705,13 +705,13 @@ entity follows, left-right and up-down. Without it an entity moves with the worl
 (1, 1). `Parallax::FIXED`, (0, 0), stays put on the screen: scores and menus.
 `Parallax(Vec2::new(0.5, 1.0))` moves at half speed sideways: far hills.
 
-Guide: [2D games: 5. A world wider than the screen](2d.md#5-a-world-wider-than-the-screen).
+Guide: [2D games: 5. A world wider than the screen](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax).
 
 ### `Text`
 
 Component. Text in the built-in font.
 
-Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d.md#6-text-measure-line-up-wrap-shadow).
+Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d/text.md#layout-with-textstyle).
 
 | Field | |
 |---|---|
@@ -730,7 +730,7 @@ beside it lines it up, wraps it and changes its font.
 Component, beside a `Text`. How the text is laid out and drawn; everything is off by
 default.
 
-Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d.md#6-text-measure-line-up-wrap-shadow).
+Guide: [2D games: 6. Text: measure, line up, wrap, shadow](2d/text.md#layout-with-textstyle).
 
 | Field | |
 |---|---|
@@ -828,7 +828,7 @@ With several cameras, the one with the highest [`CameraPriority`](#camerapriorit
 used, and among equals the one that was made first. The components under
 [Cameras](#cameras) move a camera for you.
 
-Guide: [Effects: Particles](particles.md#particles-1).
+Guide: [Effects: Particles](particles.md#emitters).
 
 | Field | Default | |
 |---|---|---|
@@ -863,7 +863,7 @@ This is the lighting a game gets without asking: one white light, worked out on 
 vector unit in 70 cycles a triangle. Two things go beyond it. A level looks best, and
 costs least, with its light **baked**: painted or baked into vertex colours in Blender
 and shown as it is ([`Mesh3d::unlit`](#mesh3d); see
-[Baked light](lighting.md#baked-light-the-blender-side)). And what moves through such a level can be lit
+[Baked light](lighting.md#in-blender-an-emission-material)). And what moves through such a level can be lit
 in colour, by [`Sun`](#sun)s and an [`Ambient`](#ambient). `examples/dusk` does both.
 A [`PointLight`](#pointlight) adds a lantern's light to the lit meshes near it.
 
@@ -873,7 +873,7 @@ Component. A coloured light that shines in one direction everywhere: along its
 entity's own −z axis. A sun placed in Blender arrives as an entity with this component,
 with Blender's colour and strength.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#2-coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 | Field | Default | |
 |---|---|---|
@@ -908,7 +908,7 @@ from above and `ground` from below (the light the ground throws back). A surface
 straight up gets `sky`, one facing straight down gets `ground`, a wall gets halfway
 between.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#2-coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 **Inserting this resource switches lighting from the one white [`Light`](#light) to
 coloured lights**: every mesh that is not [`unlit`](#mesh3d) is then lit by the
@@ -931,7 +931,7 @@ the vector unit, 82 cycles a triangle instead of 70; baked meshes and games with
 
 Component. A light at its entity's place that shines in all directions and fades with
 distance: a lantern, a torch. **Not run on a console yet.** Guide:
-[Point lights for moving things](lighting.md#point-lights-for-moving-things).
+[Point lights for moving things](lighting.md#point-lights).
 
 | Field | Default (`PointLight::new(color, range)`) | |
 |---|---|---|
@@ -996,7 +996,7 @@ level gets its piece if it is within `reach` below the entity, fainter the lower
 is. 9 to 25 floor look-ups instead of 1, and 8 triangles on open ground (40 at the
 very most). It misses what is narrower than a quarter of its radius and stops up to
 that far short of an edge. See
-[A shadow under moving things](lighting.md#3-a-shadow-under-moving-things).
+[A shadow under moving things](lighting/shadows-and-sky.md#blob-shadows).
 
 ### `Sky`
 
@@ -1004,7 +1004,7 @@ Resource. The sky behind everything 3D, in three colours that stay with the hori
 the camera looks up and down. Without it the background is the
 [`ClearColor`](#clearcolor).
 
-Guide: [Light, shadows and sky: A picture as the sky](lighting.md#a-picture-as-the-sky).
+Guide: [Light, shadows and sky: A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
 
 | Field | |
 |---|---|
@@ -1027,7 +1027,7 @@ that rolls keeps a level sky.
 
 Resource. Fog by distance: every mesh takes more of one colour the further it is from
 the camera. Insert it to switch fog on, remove it to switch it off. Guide:
-[Effects](effects.md#fog), example `examples/fog`. Any colour, start and end; change
+[Effects](effects/fog.md#fog-by-distance), example `examples/fog`. Any colour, start and end; change
 them at any time. On a console the first frame with fog loads the vector unit's two
 programs with fog (1.8 KB, only in a game that has a `Fog`), and fogged meshes are drawn
 there. **Not run on a console yet**: the programs are checked on a model of the vector
@@ -1055,7 +1055,7 @@ at the corners of triangles: cut long floors and walls into pieces of a few metr
 Component, beside a [`Mesh3d`](#mesh3d): the [`Fog`](#fog) leaves this mesh alone. From
 Blender: the custom property `NoFog` on the object.
 
-Guide: [Effects: 3. Leave something out](effects.md#3-leave-something-out).
+Guide: [Effects: 3. Leave something out](effects/fog.md#leave-something-out).
 
 ```rust
 commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from_xyz(-2.0, 1.5, -24.0)));
@@ -1067,7 +1067,7 @@ Component: the entity's [`Mesh3d`](#mesh3d) and those of its children, their chi
 and so on are not drawn, until it is removed. The entities go on moving, animating and
 colliding; a [`BlobShadow`](#blobshadow) stays. For a player the camera has come too
 close to, a thing that blinks, a model kept for later. A game that never uses it has
-none of its code. Guide: [Cameras](camera.md#2-keeping-it-out-of-walls).
+none of its code. Guide: [Cameras](camera.md#the-right-stick-and-keeping-out-of-walls).
 
 ```rust
 commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it again
@@ -1077,7 +1077,7 @@ commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it 
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
 slides over the mesh. For water, lava, conveyor belts. Guide:
-[Effects](effects.md#water-and-other-moving-textures). **Not run on a console yet**;
+[Effects](effects/moving-textures.md#textures-that-move). **Not run on a console yet**;
 there such a mesh is drawn by the main CPU for now.
 
 | Field | |
@@ -1098,7 +1098,7 @@ stay under about 2047 texels: the graphics chip's coordinates reach no further.
 Resource. A picture as the sky: a wide strip drawn over the [`Sky`](#sky)'s colours
 (or the [`ClearColor`](#clearcolor)), behind everything 3D. It slides sideways as the
 camera turns, comes round again, and follows the horizon up and down. **Not run on a
-console yet.** Guide: [A picture as the sky](lighting.md#a-picture-as-the-sky).
+console yet.** Guide: [A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
 
 | Field | Default (`SkyPicture::new(texture)`) | |
 |---|---|---|
@@ -1130,7 +1130,7 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `Mesh::new(positions, triangles)` | From corner positions and triangles (three `u16` indices each, counter-clockwise seen from outside) |
 | `Mesh::from_obj(text)` | From a Wavefront OBJ file's text: positions, texture coordinates and faces |
 | `Mesh::merged(&[(mesh, offset, color)])` | Several meshes as one, each part with its own colour |
-| `mesh.repeated(&[Transform]) -> Mesh` | One mesh made of a copy of this one at each place, for scenery that never moves: one fixed cost per 110 triangles instead of one per copy. See [Many copies](models.md#6-many-copies) |
+| `mesh.repeated(&[Transform]) -> Mesh` | One mesh made of a copy of this one at each place, for scenery that never moves: one fixed cost per 110 triangles instead of one per copy. See [Many copies](models/billboards-and-copies.md#many-copies-of-one-mesh) |
 
 | Builder method | |
 |---|---|
@@ -1176,7 +1176,7 @@ Component. Draws a mesh at the entity's place in the world (its `GlobalTransform
 children follow their parents), lit by the [`Light`](#light), or by the
 [`Sun`](#sun)s and the [`Ambient`](#ambient) once that exists.
 
-Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#2-coloured-lights-for-what-moves).
+Guide: [Light, shadows and sky: 2. Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
 | Field | Default | |
 |---|---|---|
@@ -1207,7 +1207,7 @@ Keep the scale of a mesh entity the same along all three axes: lighting assumes 
 
 What a mesh does with alpha (the texture's alpha times the mesh's opacity).
 
-Guide: [Effects: 2. A glowing mesh](effects.md#2-a-glowing-mesh).
+Guide: [Effects: 2. A glowing mesh](effects/blend-modes.md#a-glowing-mesh).
 
 | Variant | |
 |---|---|
@@ -1240,7 +1240,7 @@ Component, on the camera's entity: third person, behind and above `target`, look
 it. The entity's `Transform` is all the state it has: set it to put the camera
 somewhere at once.
 
-Guide: [Cameras: 1. A camera that follows](camera.md#1-a-camera-that-follows).
+Guide: [Cameras: 1. A camera that follows](camera.md#a-camera-that-follows).
 
 | Field | Default (`new`) | |
 |---|---|---|
@@ -1291,7 +1291,7 @@ commands.spawn((
 
 Where a [`FollowCamera`](#followcamera) stands around its target.
 
-Guide: [Cameras: 1. A camera that follows](camera.md#1-a-camera-that-follows).
+Guide: [Cameras: 1. A camera that follows](camera.md#a-camera-that-follows).
 
 | | |
 |---|---|
@@ -1304,7 +1304,7 @@ Guide: [Cameras: 1. A camera that follows](camera.md#1-a-camera-that-follows).
 Component: the camera stays where its `Transform` puts it and turns to look at
 `target`, at a point `look_height` (1) above its origin.
 
-Guide: [Cameras: 3. A fixed camera](camera.md#3-a-fixed-camera).
+Guide: [Cameras: 3. A fixed camera](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
 
 ```rust
 commands.spawn((Camera3d::default(), FixedCamera::new(player), Transform::from_xyz(-8.0, 5.0, -8.0)));
@@ -1315,7 +1315,7 @@ commands.spawn((Camera3d::default(), FixedCamera::new(player), Transform::from_x
 Component: the camera moves along a line through a few points, to the place on the line
 nearest to `target`, and looks at the target.
 
-Guide: [Cameras: 4. A camera on a rail](camera.md#4-a-camera-on-a-rail).
+Guide: [Cameras: 4. A camera on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail).
 
 | | |
 |---|---|
@@ -1336,7 +1336,7 @@ Component: turns the entity's `Transform` to `yaw` and `pitch`, which a controll
 right stick changes. Where the entity is stays yours (make the camera a child of the
 player, at its eyes).
 
-Guide: [Cameras: 5. First person](camera.md#5-first-person).
+Guide: [Cameras: 5. First person](camera/more-cameras.md#a-first-person-camera).
 
 | Field | Default (`new`) | |
 |---|---|---|
@@ -1363,7 +1363,7 @@ commands.spawn((Player, Transform::default())).with_child((
 Component, on a camera's entity: the picture is drawn shaken while that camera is in
 use. The camera's `Transform` is not changed.
 
-Guide: [Cameras: 6. A shake](camera.md#6-a-shake).
+Guide: [Cameras: 6. A shake](camera/more-cameras.md#camera-shake).
 
 | Field | Default | |
 |---|---|---|
@@ -1392,7 +1392,7 @@ Component, `CameraPriority(pub i32)`: with several cameras the picture is drawn 
 the one with the highest number. A camera without it counts as 0; among equals, the
 camera made first wins.
 
-Guide: [Cameras: 7. Several cameras, and gliding between them](camera.md#7-several-cameras-and-gliding-between-them).
+Guide: [Cameras: 7. Several cameras, and gliding between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
 
 ```rust
 commands.entity(door_camera).insert(CameraPriority(1)); // cut to it
@@ -1403,7 +1403,7 @@ commands.entity(door_camera).insert(CameraPriority(1)); // cut to it
 Component, on a camera: when it becomes the camera in use, the view glides to it from
 where it was (place, direction, field of view, near and far) instead of cutting.
 
-Guide: [Cameras: 7. Several cameras, and gliding between them](camera.md#7-several-cameras-and-gliding-between-them).
+Guide: [Cameras: 7. Several cameras, and gliding between them](camera/more-cameras.md#several-cameras-and-glides-between-them).
 
 | | |
 |---|---|
@@ -1420,7 +1420,7 @@ commands.spawn((Camera3d::default(), FixedCamera::new(player), CameraBlend::new(
 
 Resource: the viewpoint the last frame was drawn from, shake and blend included.
 
-Guide: [Cameras: 8. A marker over a character's head](camera.md#8-a-marker-over-a-characters-head).
+Guide: [Cameras: 8. A marker over a character's head](camera/more-cameras.md#a-marker-over-a-characters-head).
 
 | Method | |
 |---|---|
@@ -1507,7 +1507,7 @@ Names a loaded scene. `Copy`. Once its scene has been unloaded the id is stale:
 `Scenes` answers `None`, 0 or nothing about it, spawning it gives an empty root, and it
 never comes to name another scene.
 
-Guide: [Cameras: 2. Keeping it out of walls](camera.md#2-keeping-it-out-of-walls).
+Guide: [Cameras: 2. Keeping it out of walls](camera.md#the-right-stick-and-keeping-out-of-walls).
 
 ### `SceneError`
 
@@ -1619,7 +1619,7 @@ Component. A picture in the 3D world that faces the camera, at the entity's
 `Transform`; hidden by whatever is in front of it. Drawn as one sprite of the graphics
 chip, after all meshes.
 
-Guide: [More for models: 1. Billboards](models.md#1-billboards).
+Guide: [More for models: 1. Billboards](models/billboards-and-copies.md#billboards).
 
 | Member | |
 |---|---|
@@ -1674,7 +1674,7 @@ Only the mesh changes: colour, texture and the rest of the `Mesh3d` stay.
 
 A system, not added by the plugin. In `Update` it gives every scene that is spawned its
 [`Lod`](#lod)s from the names of its objects (`Rock_LOD1` beside `Rock`; see
-[Level of detail from names](lod.md#levels-of-detail-made-by-hand-the-blender-side)), in the frame after the spawn.
+[Level of detail from names](lod.md#made-by-hand-in-blender)), in the frame after the spawn.
 It calls `Scenes::apply_lods`.
 
 ```rust
@@ -1686,7 +1686,7 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 Component. Many copies of one mesh from one entity. Each copy's place is relative to
 the entity's `Transform`; each is checked against the view on its own and drawn as a
 `Mesh3d` would be. It saves the entities, not the per-copy hand-off to the vector unit:
-see [Many copies](models.md#6-many-copies) for what to use when.
+see [Many copies](models/billboards-and-copies.md#many-copies-of-one-mesh) for what to use when.
 
 | Member | |
 |---|---|
@@ -2331,7 +2331,7 @@ Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-p
 
 A character hanging from a ledge: what it holds, where its body is, what it is doing.
 Plain data the game keeps (it is also a `Component`) and moves once a frame; no system
-runs. The guide is [Climbing](climbing.md#climbing-the-body-on-a-spring);
+runs. The guide is [Climbing](climbing/climb.md#climbing);
 `examples/climb` shows it. Not run on a console yet.
 
 | Member | |
@@ -2395,7 +2395,7 @@ a number), and rotations. The value and its velocity are the game's, in its own
 component. Used by [`Climb`](#climb) for the body hanging from the hands; also for a
 camera that eases after its target, the height of the hips, soft movement in menus.
 
-Guide: [Collision and movement: 2e. Climbing: the body on a spring](climbing.md#climbing-the-body-on-a-spring).
+Guide: [Collision and movement: 2e. Climbing: the body on a spring](climbing/climb.md#climbing).
 
 | Member | |
 |---|---|
@@ -3237,7 +3237,7 @@ in. `Port::ONE` and `Port::TWO`, as the console numbers them; the number inside
 (`Port(0)`, `Port(1)`) counts from 0. Also how a player is named to
 [`Controllers`](#controllers) and [`Actions`](#actions).
 
-Guide: [Input: Games that play by themselves](input.md#games-that-play-by-themselves).
+Guide: [Input: Games that play by themselves](input/more.md#games-that-play-by-themselves).
 
 ```rust
 fn read(gamepads: Query<(&Gamepad, &Port)>) {
@@ -3268,7 +3268,7 @@ fn setup(mut controllers: ResMut<Controllers>) {
 }
 ```
 
-Rumble itself is Bevy's `GamepadRumbleRequest` (see [Input](input.md#rumble)):
+Rumble itself is Bevy's `GamepadRumbleRequest` (see [Input](input/more.md#rumble)):
 `strong_motor` is the large motor, `weak_motor` above 0 switches the small one on.
 
 ### `DeadZone`
@@ -3291,7 +3291,7 @@ it for something else. Measured on the stick as a whole, not per axis.
 Resource: the action map of both players. A game binds its [`Action`](#action)s to
 [`Binding`](#binding)s once and reads actions instead of buttons.
 
-Guide: [Input: An action map](input.md#an-action-map).
+Guide: [Input: An action map](input/more.md#an-action-map).
 
 | Method | |
 |---|---|
@@ -3359,7 +3359,7 @@ Guide: [Input](input.md).
 What one controller did, frame by frame: written in code, taken from a controller
 (`Controllers::record`) or read from a file, and played with `Controllers::play`.
 
-Guide: [Input: Games that play by themselves](input.md#games-that-play-by-themselves).
+Guide: [Input: Games that play by themselves](input/more.md#games-that-play-by-themselves).
 
 | Method | |
 |---|---|
@@ -3395,7 +3395,7 @@ Guide: [Input](input.md).
 recording, its checks)? True on the console and under every test runner; false in the
 PC's window and on the web page, where a person plays, until the player presses F1 or
 **Play by itself**, which starts the game again with it true. The switch does not
-change while a game runs. See [Input](input.md#games-that-play-by-themselves).
+change while a game runs. See [Input](input/more.md#games-that-play-by-themselves).
 
 ```rust
 app.add_systems(Startup, start_demo.run_if(bevy_ps2::self_play));
@@ -3408,7 +3408,7 @@ by itself**. For a game that otherwise hands the controller to a player it sees 
 in (`examples/gleamway`): in the window and on the page the keyboard always counts as
 plugged in, and a player who asked to watch should still get the show.
 
-Guide: [Input: Games that play by themselves](input.md#games-that-play-by-themselves).
+Guide: [Input: Games that play by themselves](input/more.md#games-that-play-by-themselves).
 
 ## Saves
 

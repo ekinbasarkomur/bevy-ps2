@@ -44,7 +44,7 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 223 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 223 |
 | [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
 | [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Circuit.glb` |
 | [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Circuit.glb` |

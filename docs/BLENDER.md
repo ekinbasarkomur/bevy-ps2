@@ -45,7 +45,7 @@ collection is optional (`examples/gallery` has none).
 collide with; `PROP_Lantern` and `CH_Walker` are exported on their own (the arrow beside
 `PROP_Lantern` says it has an exporter); `DEV_Notes` stays in the `.blend`. `Rock_LOD1`
 and `Rock_LOD2` are the coarser versions of `Rock` (see
-[Level of detail](lod.md#levels-of-detail-made-by-hand-the-blender-side)).*
+[Level of detail](lod.md#made-by-hand-in-blender)).*
 
 ![Blender's 3D viewport: a flat yard with a wall along one side, a plank, a rock, a pond, a small lantern and three empties](images/blender/scene.png)
 
@@ -153,7 +153,7 @@ converter prints. Names are spelt exactly, capitals included.
 | [`<name>`, `<name>.001`, ...](#marker-names-name-name001-name002) | Objects, usually empties: places the game asks for by name | `Bat.001` |
 | [an NLA track's name](animation.md#animation-names-the-names-of-nla-tracks) | One animation | `Walk` |
 | [a bone's name](animation.md#bone-names) | The bone is an entity with that name | `Hand.R` |
-| [`<picture>.full.png`](2d.md#picturefullpng-file-names) | A picture file that keeps all its colours | `title.full.png` |
+| [`<picture>.full.png`](2d/pictures.md#picturefullpng-file-names) | A picture file that keeps all its colours | `title.full.png` |
 
 **Custom properties of an object** (Object tab → Custom Properties → New). A property
 on a collection, a mesh or a material is not carried over.
@@ -169,20 +169,20 @@ on a collection, a mesh or a material is not carried over.
 | [`Mask`](collision.md#the-mask-property) | What a trigger notices | `Mask` = `1` |
 | [`NoGrab`](climbing.md#the-nograb-property) | In a `COL_` collection: none of its edges are grab points | `NoGrab` = on |
 | [`Ledge`](climbing.md#the-ledge-property) | In a `COL_` collection: the open edges of its floors are grab points too | `Ledge` = on |
-| [`Blend`](effects.md#the-blend-property) | Added to what is behind it (a glow) or taken away from it (shade) | `Blend` = `add` |
-| [`ScrollU`](effects.md#the-scrollu-property) | The texture slides across | `ScrollU` = `0.25` |
-| [`ScrollV`](effects.md#the-scrollv-property) | The texture slides down | `ScrollV` = `0.1` |
-| [`NoFog`](effects.md#the-nofog-property) | The game's fog leaves the object alone | `NoFog` = on |
+| [`Blend`](effects/blend-modes.md#the-blend-property) | Added to what is behind it (a glow) or taken away from it (shade) | `Blend` = `add` |
+| [`ScrollU`](effects/moving-textures.md#the-scrollu-property) | The texture slides across | `ScrollU` = `0.25` |
+| [`ScrollV`](effects/moving-textures.md#the-scrollv-property) | The texture slides down | `ScrollV` = `0.1` |
+| [`NoFog`](effects/fog.md#the-nofog-property) | The game's fog leaves the object alone | `NoFog` = on |
 | [`Event.<animation>.<name>`](animation.md#the-eventanimationname-property) | The game is told when the animation passes each time | `Event.Walk.Step` = `[0.25, 0.75]` |
 | [`LodDistance`](lod.md#the-loddistance-property) | On `<name>_LOD1` to `_LOD3`: from how far away this version is shown | `LodDistance` = `12.0` |
-| [`LodLevels`](lod.md#the-lodlevels-property) | How many coarser versions the converter makes | `LodLevels` = `3` |
-| [`LodTopTriangles`](lod.md#the-lodtoptriangles-property) | The triangle budget the object itself is cut to | `LodTopTriangles` = `1500` |
-| [`LodTopTexture`](lod.md#the-lodtoptexture-property) | The longest side its texture may keep | `LodTopTexture` = `128` |
-| [`LodTriangles`](lod.md#the-lodtriangles-property) | Each coarser version's triangles | `LodTriangles` = `[0.25, 0.08]` |
-| [`LodTextures`](lod.md#the-lodtextures-property) | Each coarser version's texture side | `LodTextures` = `[128, 64]` |
-| [`LodColours`](lod.md#the-lodcolours-property) | Each coarser version's number of texture colours | `LodColours` = `[255, 64]` |
-| [`LodDistances`](lod.md#the-loddistances-property) | From how far each coarser version is shown | `LodDistances` = `[10, 20]` |
-| [`NoAutoLod`](lod.md#the-noautolod-property) | Nothing automatic for this object | `NoAutoLod` = on |
+| [`LodLevels`](lod/automatic.md#the-lodlevels-property) | How many coarser versions the converter makes | `LodLevels` = `3` |
+| [`LodTopTriangles`](lod/automatic.md#the-lodtoptriangles-property) | The triangle budget the object itself is cut to | `LodTopTriangles` = `1500` |
+| [`LodTopTexture`](lod/automatic.md#the-lodtoptexture-property) | The longest side its texture may keep | `LodTopTexture` = `128` |
+| [`LodTriangles`](lod/automatic.md#the-lodtriangles-property) | Each coarser version's triangles | `LodTriangles` = `[0.25, 0.08]` |
+| [`LodTextures`](lod/automatic.md#the-lodtextures-property) | Each coarser version's texture side | `LodTextures` = `[128, 64]` |
+| [`LodColours`](lod/automatic.md#the-lodcolours-property) | Each coarser version's number of texture colours | `LodColours` = `[255, 64]` |
+| [`LodDistances`](lod/automatic.md#the-loddistances-property) | From how far each coarser version is shown | `LodDistances` = `[10, 20]` |
+| [`NoAutoLod`](lod/automatic.md#the-noautolod-property) | Nothing automatic for this object | `NoAutoLod` = on |
 | [`AimTarget`](aim.md#the-aimtarget-property) | Aim assist helps onto the object, once the game registers the property | `AimTarget` = on |
 | [`AimHeight`](aim.md#the-aimheight-property) | Beside `AimTarget`: metres above the object's origin to aim at | `AimHeight` = `1.6` |
 | [any other name](blender-properties.md#your-own-properties) | Your game's own meaning | `Opens` = `Door` |
@@ -198,7 +198,7 @@ Rules for all of them:
 - An object keeps at most 255 properties, and a name is at most 255 bytes.
 - The eight `Lod…` settings and `NoAutoLod` are for the converter and are not in the
   game's `Properties`. They can also be set for a whole game or a kind of model in
-  `assets/lod.toml`: see [Automatic levels of detail](lod.md#where-settings-go).
+  `assets/lod.toml`: see [Automatic levels of detail](lod/automatic.md#where-settings-go).
 - The exporter must have **Include → Custom Properties** on, or none of this arrives.
 
 ## What carries over
@@ -210,12 +210,12 @@ Rules for all of them:
 | Several materials on one mesh | One `Mesh3d` per material (the extra ones as children) |
 | Principled BSDF base colour, image texture | `Mesh3d::color`, `Mesh3d::texture` (repeating as in Blender) |
 | Vertex colours (colour attribute) | Multiplied into the colour |
-| A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](lighting.md#baked-light-the-blender-side) |
+| A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](lighting.md#in-blender-an-emission-material) |
 | Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
-| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](effects.md#glows-the-blender-side) |
+| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](effects/blend-modes.md#the-blend-property) |
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective) | `Camera3d` |
-| Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](lighting.md#coloured-lights-the-blender-side) |
+| Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](lighting.md#suns-from-blender) |
 | Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
 | Custom properties on objects | `Properties`, and the components above |
@@ -293,7 +293,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | `gltf2scene: object 'X' uses a raw matrix; export from Blender with TRS transforms` | Stops the build. The file did not come from Blender's exporter with default settings |
 | `gltf2scene: armature 'X': a bone is outside the exported scene` | Stops the build. The armature is not in the exported collection: move it there |
 | `gltf2scene: mesh 'X': more than 256 bones in one armature` | Stops the build |
-| `level of detail 'X': ...` and its lines, `warning: X_LOD2: ... over its target` | The automatic levels of detail: see [What the build prints](lod.md#what-the-build-prints) |
+| `level of detail 'X': ...` and its lines, `warning: X_LOD2: ... over its target` | The automatic levels of detail: see [What the build prints](lod/automatic.md#what-the-build-prints) |
 | `gltf2scene: Pillow is not installed (pip install -r requirements.txt); it is needed to convert textures` | Stops the build. Install Pillow: see [Getting started](getting-started.md#python-packages) |
 
 In the game, a scene that cannot be loaded is a `SceneError` (see the
@@ -305,9 +305,9 @@ appears on the TV.
 - **The camera or the sun is missing in the game.** Include → Data → Cameras and
   Punctual Lights are off by default in the exporter.
 - **The suns' colours do nothing.** The game has no `Ambient` resource: see
-  [Coloured lights](lighting.md#coloured-lights-the-blender-side).
+  [Coloured lights](lighting.md#suns-from-blender).
 - **A baked level is lit twice, or too dark.** Its material still has a Principled BSDF:
-  see [Baked light](lighting.md#baked-light-the-blender-side).
+  see [Baked light](lighting.md#in-blender-an-emission-material).
 - **Properties do nothing.** "Custom Properties" is off in the exporter, the property is
   on the mesh or the collection instead of the object, or its name is spelt differently
   (`Propspawn` is not `PropSpawn`).
@@ -405,27 +405,27 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 |  |
-| [`auto-lod`](lod.md#the-auto-lod-example) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 |  |
 | [`bumps`](collision.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 |  |
-| [`cameras`](camera.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 |  |
-| [`climb`](climbing.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 |  |
 | [`debugs`](debugging.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 |  |
-| [`dusk`](lighting.md#the-dusk-example) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 |  |
-| [`extras`](models.md#the-extras-example) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 |  |
 | [`feet`](ik.md#the-feet-example) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 |  |
 | [`gallery`](examples/gallery.md) | `Scenes` at `examples/gallery/src/lib.rs` line 103; `SceneId` at line 64 |  |
 | [`gleamway`](examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 334; `SceneId` at `examples/gleamway/src/lib.rs` line 222 |  |
-| `grabs` | `Scenes` at `examples/grabs/src/lib.rs` line 165; `SceneId` at line 119 |  |
+| [`grabs`](climbing.md#the-grabs-example) | `Scenes` at `examples/grabs/src/lib.rs` line 165; `SceneId` at line 119 |  |
 | [`hopper`](examples/hopper.md) | `Scenes` at `examples/hopper/src/lib.rs` line 139; `SceneId` at line 76 |  |
-| [`lantern`](lighting.md#the-lantern-example) | `Scenes` at `examples/lantern/src/lib.rs` line 218; `SceneId` at line 113 |  |
+| [`lantern`](lighting/examples.md#the-lantern-example) | `Scenes` at `examples/lantern/src/lib.rs` line 218; `SceneId` at line 113 |  |
 | [`layers`](animation.md#the-layers-example) | `Scenes` at `examples/layers/src/lib.rs` line 111; `SceneId` at line 74 |  |
 | [`levels`](levels.md#the-levels-example) | `Scenes` at `examples/levels/src/lib.rs` line 197; `SceneId` at line 98 |  |
-| `lod-props` | `Scenes` at `examples/lod-props/src/lib.rs` line 184; `SceneId` at line 184 |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | `Scenes` at `examples/lod-props/src/lib.rs` line 184; `SceneId` at line 184 |  |
 | [`motor`](characters.md#the-motor-example) | `Scenes` at `examples/motor/src/lib.rs` line 292 |  |
 | [`puppet`](animation.md#the-puppet-example) | `Scenes` at `examples/puppet/src/lib.rs` line 98; `SceneId` at line 55 |  |
 | [`rally`](examples/rally.md) | `Scenes` at `examples/rally/src/lib.rs` line 141; `SceneId` at line 134 |  |
 | [`scene`](examples/scene.md) | `Scenes` at `examples/scene/src/lib.rs` line 78; `SceneId` at line 53 |  |
-| `surfaces` | `Scenes` at `examples/surfaces/src/lib.rs` line 131 |  |
+| [`surfaces`](effects.md#the-surfaces-example) | `Scenes` at `examples/surfaces/src/lib.rs` line 131 |  |
 | [`walker`](characters.md#the-walker-example) | `Scenes` at `examples/walker/src/lib.rs` line 237; `SceneId` at line 141 |  |
 
 #### Cost and limits
@@ -445,7 +445,7 @@ words looked for are the ones in this sentence):
   [what carries over](#what-carries-over)
 - Reference: [`Scenes`](reference.md#scenes), [`SceneId`](reference.md#sceneid),
   [`SceneError`](reference.md#sceneerror)
-- Related features: [Materials](models.md#materials), [Animations from Blender](animation.md#animations-from-blender),
+- Related features: [Materials](models/materials.md#materials), [Animations from Blender](animation.md#animations-from-blender),
   [Level collision from Blender](collision.md#level-collision-from-blender),
   [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties)
 
@@ -503,7 +503,7 @@ scenes.spawn(island, &mut commands);
 - [`rally`](examples/rally.md): `LVL_Circuit`, a race track.
 - [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `LVL_Hamlet`
   and `LVL_Pond`, switched between while the game runs.
-- [`dusk`](lighting.md#the-dusk-example): `LVL_Yard`, a level with baked light.
+- [`dusk`](lighting/examples.md#the-dusk-example): `LVL_Yard`, a level with baked light.
 - [`gallery`](examples/gallery.md) and [`puppet`](animation.md#the-puppet-example): `LVL_Gallery`
   and `LVL_Tank`, levels with no `COL_` collection.
 - [`aim-targets`](aim.md#the-aim-targets-example): `LVL_Range`, written by a script as Blender
@@ -521,16 +521,16 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`aim-targets`](aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
 | [`bumps`](collision.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
-| [`dusk`](lighting.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |  |
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
-| `grabs` | the file `examples/grabs/assets/levels/LVL_Grabs.glb` |  |
+| [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/levels/LVL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` |  |
 | [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
 | [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/levels/LVL_Tank.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
-| `surfaces` | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |
+| [`surfaces`](effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |
 
 #### Limits and messages
 
@@ -540,7 +540,7 @@ words looked for are the ones in this sentence):
   `gltf2scene: target/assets/hopper/levels/LVL_Pond.scn: 19 objects, 16 meshes, 336
   triangles, ...`
 - Objects in `levels/` get a triangle budget of 4,000 each from the
-  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+  [automatic levels of detail](lod/automatic.md#the-lodtoptriangles-property).
 - The guide: [From Blender to the PS2: the layout](#the-layout).
 
 ### `COL_<Name>` collections
@@ -571,7 +571,7 @@ meshes simple: plain boxes and slopes, far fewer triangles than what you see.
 The level's [`Collision`](reference.md#collision), which `scenes.collision(level)`
 gives ([Level collision from Blender](collision.md#level-collision-from-blender)), and its grab
 points, the [`Ledges`](reference.md#ledges) the converter finds in it
-([Grab points and vaulting](climbing.md#grab-points-and-vaulting-1)).
+([Grab points and vaulting](climbing.md#grab-points-and-vaulting)).
 
 #### Example
 
@@ -593,7 +593,7 @@ let floor = scenes.collision(island).and_then(|collision| collision.ground(point
 - [`scene`](examples/scene.md): `COL_Hamlet`, which the walker stands on.
 - [`hopper`](examples/hopper.md): `COL_Pond`, the stones a character jumps between.
 - [`rally`](examples/rally.md): `COL_Circuit`, the track's ground.
-- [`dusk`](lighting.md#the-dusk-example): `COL_Yard`, the floor the blob shadows lie on.
+- [`dusk`](lighting/examples.md#the-dusk-example): `COL_Yard`, the floor the blob shadows lie on.
 - [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `COL_Hamlet`
   and `COL_Pond`, loaded and unloaded with their levels.
 
@@ -605,9 +605,9 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`dusk`](lighting.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
+| [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/collision/COL_Hamlet.glb` |  |
-| `grabs` | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
+| [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/collision/COL_Pond.glb` |  |
 | [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/collision/COL_Hamlet.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/collision/COL_Circuit.glb` |  |
@@ -684,9 +684,9 @@ let bat = scenes
 - [`levels`](levels.md#the-levels-example): `PROP_Lantern` and `PROP_Gem`, copied onto markers
   with `spawn_prop`.
 - [`gallery`](examples/gallery.md): five props shown one at a time, loaded from code.
-- [`extras`](models.md#the-extras-example): `PROP_Rock` and `PROP_Crate`, with `load_prop` and
+- [`extras`](models/billboards-and-copies.md#the-extras-example): `PROP_Rock` and `PROP_Crate`, with `load_prop` and
   `spawn_prop`.
-- [`auto-lod`](lod.md#the-auto-lod-example): `PROP_Statue`, a high-detail model the converter
+- [`auto-lod`](lod/examples.md#the-auto-lod-example): `PROP_Statue`, a high-detail model the converter
   cuts down.
 - [`gleamway`](examples/gleamway.md): the lanterns, the flag and the gems of its levels.
 
@@ -698,13 +698,13 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](lod.md#the-auto-lod-example) | the file `examples/auto-lod/assets/props/PROP_Statue.glb` |  |
-| [`extras`](models.md#the-extras-example) | the file `examples/extras/assets/props/PROP_Crate.glb` |  |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | the file `examples/auto-lod/assets/props/PROP_Statue.glb` |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/props/PROP_Crate.glb` |  |
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/props/PROP_Buoy.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/props/PROP_Flag.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/props/PROP_Gem.glb` |  |
 | [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` |  |
-| `lod-props` | the file `examples/lod-props/assets/props/PROP_Urns.glb` |  |
+| [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/props/PROP_Urns.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` |  |
 
@@ -716,7 +716,7 @@ words looked for are the ones in this sentence):
 - A file in the wrong folder: `assets: note: levels/PROP_X.glb is a PROP_ collection; it
   belongs in props/`
 - Objects in `props/` get a triangle budget of 2,000 each from the
-  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+  [automatic levels of detail](lod/automatic.md#the-lodtoptriangles-property).
 - The guide: [Templates](levels.md#templates) and
   [the layout](#the-layout).
 
@@ -772,11 +772,11 @@ scenes.spawn_under(hero, player, &mut commands);
 #### Shown by
 
 - [`scene`](examples/scene.md): `CH_Walker`, made of separate rigid parts.
-- [`puppet`](animation.md#the-puppet-example) and [`extras`](models.md#the-extras-example): `CH_Lumen`, a
+- [`puppet`](animation.md#the-puppet-example) and [`extras`](models/billboards-and-copies.md#the-extras-example): `CH_Lumen`, a
   fish of 200 triangles on 5 bones.
 - [`hopper`](examples/hopper.md): `CH_Hopper`. [`rally`](examples/rally.md): `CH_Car`.
 - [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `CH_Walker`.
-- [`climb`](climbing.md#the-climb-example), [`feet`](ik.md#the-feet-example) and
+- [`climb`](climbing/climb.md#the-climb-example), [`feet`](ik.md#the-feet-example) and
   [`layers`](animation.md#the-layers-example): `CH_Climber`, `CH_Strider` and `CH_Layered`, boned
   figures written by scripts as Blender would export them.
 
@@ -788,8 +788,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
-| [`extras`](models.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` |  |
+| [`climb`](climbing/climb.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
+| [`extras`](models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` |  |
 | [`feet`](ik.md#the-feet-example) | the file `examples/feet/assets/characters/CH_Strider.glb` |  |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/characters/CH_Walker.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
@@ -805,7 +805,7 @@ words looked for are the ones in this sentence):
   them from there.
 - A boned mesh is bent on the main CPU every frame: keep it to a few hundred triangles.
   Objects in `characters/` get a triangle budget of 1,000 each from the
-  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+  [automatic levels of detail](lod/automatic.md#the-lodtoptriangles-property).
 - `gltf2scene: armature 'X': a bone is outside the exported scene` stops the build: the
   armature is not in the collection.
 - A file in the wrong folder: `assets: note: props/CH_X.glb is a CH_ collection; it
@@ -925,7 +925,7 @@ for (name, at) in scenes.markers(level, "Bat") { /* a bat at each */ }
   `markers(level, "Stone.")` in the pond; a prop is copied onto each with `spawn_prop`.
 - [`gleamway`](examples/gleamway.md): `scenes.marker(level, "Goal")` is where the pond
   level ends.
-- [`layers`](animation.md#the-layers-example), [`climb`](climbing.md#the-climb-example) and
+- [`layers`](animation.md#the-layers-example), [`climb`](climbing/climb.md#the-climb-example) and
   [`feet`](ik.md#the-feet-example): `scenes.entity_named(player, name)` finds a bone's
   entity by its name.
 
@@ -939,7 +939,7 @@ the ones in this sentence):
 |---|---|---|
 | [`gleamway`](examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |  |
 | [`levels`](levels.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |  |
-| `surfaces` | `.marker` at `examples/surfaces/src/lib.rs` line 142 |  |
+| [`surfaces`](effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 |  |
 
 #### Limits and messages
 

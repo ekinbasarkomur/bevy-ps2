@@ -370,7 +370,7 @@ files; the words looked for are the ones in this sentence):
   [`HitFilter`](reference.md#hitfilter), [`ColliderHit`](reference.md#colliderhit),
   [`FirstHit`](reference.md#firsthit), [`HitOnce`](reference.md#hitonce)
 - Related features: [Colliders and layers](collision.md#colliders-and-layers), [Rays](collision.md#rays),
-  [Aim assist](#aim-assist-1), [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world)
+  [Aim assist](#aim-assist-1), [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world)
 
 ### Aim assist
 
@@ -439,7 +439,7 @@ files; the words looked for are the ones in this sentence):
 | [`aim`](#the-aim-example) | `Assist` at `examples/aim/src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |  |
 | [`aim-targets`](#the-aim-targets-example) | `Assist` at `examples/aim-targets/src/lib.rs` line 55; `AssistPrefer` at line 60 |  |
 | [`bumps`](collision.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
-| [`cameras`](camera.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 |  |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 |  |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177 |  |
 | [`motor`](characters.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |  |
@@ -466,7 +466,7 @@ files; the words looked for are the ones in this sentence):
   [`FollowCamera`](reference.md#followcamera)
 - Related features: [Aim assist by property](#aim-assist-by-property-1),
   [Hit queries: shots and swings](#hit-queries-shots-and-swings), [A camera that follows](camera.md#a-camera-that-follows),
-  [A first-person camera](camera.md#a-first-person-camera)
+  [A first-person camera](camera/more-cameras.md#a-first-person-camera)
 
 ### Aim assist by property
 
@@ -767,18 +767,18 @@ The source has 15 `.check(` calls: some run more than once, or only on some plat
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 311 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 320 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 320 |
 | [Hit queries: shots and swings](#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168 |
 | [Aim assist](#aim-assist-1) | `Assist` at `src/lib.rs` line 103; `AssistPrefer` at line 108; `AssistHelp` at line 175 |
 | [Aim assist by property](#aim-assist-by-property-1) | `Assist` at `src/lib.rs` line 103 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 187 |
-| [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world) | `.screen_to_ray` at `src/lib.rs` line 492; `View` at line 458 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.screen_to_ray` at `src/lib.rs` line 492; `View` at line 458 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 207 |
 | [Colliders and layers](collision.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 254; `Overlaps` at line 460 |
 | [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 199; `DebugDraw` at line 593 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 347 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 348; `GamepadButton` at line 392 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 353 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 353 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 242; `Camera3d` at line 300 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 618 |
 - **Engine types:** [`Assist`](reference.md#assist),
@@ -857,7 +857,7 @@ seconds.
 | Feature or property | Where in this example |
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 253 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 264 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 264 |
 | [Aim assist](#aim-assist-1) | `Assist` at `src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |
 | [Aim assist by property](#aim-assist-by-property-1) | `Assist` at `src/lib.rs` line 76 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 171 |
@@ -865,8 +865,8 @@ seconds.
 | [Rays](collision.md#rays) | `.ray` at `src/lib.rs` line 528 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 294 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 295; `GamepadButton` at line 116 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 308 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 302; `self_play` at line 281 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 308 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 302; `self_play` at line 281 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 217; `Camera3d` at line 243 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 438 |
 - **Engine types:** [`Assist`](reference.md#assist),
@@ -943,7 +943,7 @@ Right stick: turn the view. In a test and on a console a recording plays the fir
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 213 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 213 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 171; `SceneId` at line 136 |
 | [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Range.glb` |
 | [Aim assist](#aim-assist-1) | `Assist` at `src/lib.rs` line 55; `AssistPrefer` at line 60 |
@@ -957,7 +957,7 @@ Right stick: turn the view. In a test and on a console a recording plays the fir
 | [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 258 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 259 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 221 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 221 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 355; `Camera3d` at line 184 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 427 |
 - **Engine types:** [`AimAssist`](reference.md#aimassist),

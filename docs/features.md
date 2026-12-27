@@ -15,65 +15,65 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Rectangles](2d.md#rectangles) | A `Quad` is a filled rectangle in one colour, centred on its entity | [`quads`](getting-started.md#the-quads-example), [`bricks`](examples/bricks.md), [`sparks`](particles.md#the-sparks-example) |
-| [Sprites](2d.md#sprites) | A `Sprite` is a rectangle with a picture on it, mixed over what is behind it by the picture's alpha | [`sprites`](2d.md#the-sprites-example), [`pictures`](2d.md#the-pictures-example), [`forage`](examples/forage.md), [`tiles`](examples/tiles.md) |
-| [Text](2d.md#text) | A `Text` draws words in the engine's built-in font: capitals, digits and punctuation, every character the same width | [`sprites`](2d.md#the-sprites-example), [`bricks`](examples/bricks.md), [`tiles`](examples/tiles.md) |
-| [Sprite sheets and animation](2d.md#sprite-sheets-and-animation) | A sprite sheet is one texture with many pictures of the same size in a grid | [`forage`](examples/forage.md), [`tiles`](examples/tiles.md), [`extras`](models.md#the-extras-example) |
-| [Tile maps](2d.md#tile-maps) | A `TileMap` is a level drawn as a grid of tiles from one sprite sheet | [`tiles`](examples/tiles.md) |
-| [A scrolling 2D camera and parallax](2d.md#a-scrolling-2d-camera-and-parallax) | `Camera2d` is the point of the 2D world at the centre of the screen | [`tiles`](examples/tiles.md), [`screens`](ui.md#the-screens-example) |
-| [Fonts from a picture](2d.md#fonts-from-a-picture) | The built-in font has capitals only and every character is 8 pixels wide | [`tiles`](examples/tiles.md) |
+| [Rectangles](2d.md#rectangles) | A `Quad` is a filled rectangle in one colour, centred on its entity | [`quads`](first-programs.md#the-quads-example), [`bricks`](examples/bricks.md), [`sparks`](particles/examples.md#the-sparks-example) |
+| [Sprites](2d.md#sprites) | A `Sprite` is a rectangle with a picture on it, mixed over what is behind it by the picture's alpha | [`sprites`](2d/pictures.md#the-sprites-example), [`pictures`](2d/pictures.md#the-pictures-example), [`forage`](examples/forage.md), [`tiles`](examples/tiles.md) |
+| [Text](2d/text.md#text) | A `Text` draws words in the engine's built-in font: capitals, digits and punctuation, every character the same width | [`sprites`](2d/pictures.md#the-sprites-example), [`bricks`](examples/bricks.md), [`tiles`](examples/tiles.md) |
+| [Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation) | A sprite sheet is one texture with many pictures of the same size in a grid | [`forage`](examples/forage.md), [`tiles`](examples/tiles.md), [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Tile maps](2d/sheets-and-tiles.md#tile-maps) | A `TileMap` is a level drawn as a grid of tiles from one sprite sheet | [`tiles`](examples/tiles.md) |
+| [A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax) | `Camera2d` is the point of the 2D world at the centre of the screen | [`tiles`](examples/tiles.md), [`screens`](ui.md#the-screens-example) |
+| [Fonts from a picture](2d/text.md#fonts-from-a-picture) | The built-in font has capitals only and every character is 8 pixels wide | [`tiles`](examples/tiles.md) |
 
 ## Drawing 3D and models
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | A `Mesh` is triangles in space; a `Mesh3d` draws one at its entity's place, seen through a `Camera3d` and shaded by one white `Light` | [`cubes`](models.md#the-cubes-example), [`models`](models.md#the-models-example), [`assets`](assets.md#the-assets-example) |
-| [Materials](models.md#materials) | How a mesh looks is set by the fields of its `Mesh3d`: a colour, a texture that repeats or stops at its edge, smooth or flat shading, cut-out or see-through alpha, both sides drawn, colours per corner, or no lighting at all | [`gallery`](examples/gallery.md), [`scene`](examples/scene.md), [`models`](models.md#the-models-example) |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | A `Mesh` is triangles in space; a `Mesh3d` draws one at its entity's place, seen through a `Camera3d` and shaded by one white `Light` | [`cubes`](models.md#the-cubes-example), [`models`](models/materials.md#the-models-example), [`assets`](assets.md#the-assets-example) |
+| [Materials](models/materials.md#materials) | How a mesh looks is set by the fields of its `Mesh3d`: a colour, a texture that repeats or stops at its edge, smooth or flat shading, cut-out or see-through alpha, both sides drawn, colours per corner, or no lighting at all | [`gallery`](examples/gallery.md), [`scene`](examples/scene.md), [`models`](models/materials.md#the-models-example) |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | A level, a prop or a character is made in Blender, exported as a glTF file (`.glb`) per collection, and converted by the build into a `.scn` file the console reads without parsing | [`scene`](examples/scene.md), [`gallery`](examples/gallery.md), [`rally`](examples/rally.md), [`hopper`](examples/hopper.md) |
-| [Billboards](models.md#billboards) | A `Billboard` is a picture with a place in the 3D world that always faces the camera: a far tree, a pickup, a puff of smoke | [`extras`](models.md#the-extras-example) |
-| [Many copies of one mesh](models.md#many-copies-of-one-mesh) | Two ways to draw hundreds of the same thing for less than hundreds of entities. `Instances` is one entity that holds the places of all its copies, for copies that move, come and go. `Mesh::repeated` makes one mesh out of a copy at each place, for scenery that never moves | [`extras`](models.md#the-extras-example) |
-| [Things attached to bones](animation.md#things-attached-to-bones) | Every bone of a character from Blender is an entity that the animations move | [`extras`](models.md#the-extras-example) |
-| [Hiding an entity and all under it](models.md#hiding-an-entity-and-all-under-it) | `Hidden` on an entity leaves its meshes out of the picture, and those of its children, their children and so on, until the component is removed | [`walker`](characters.md#the-walker-example) |
+| [Billboards](models/billboards-and-copies.md#billboards) | A `Billboard` is a picture with a place in the 3D world that always faces the camera: a far tree, a pickup, a puff of smoke | [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | Two ways to draw hundreds of the same thing for less than hundreds of entities. `Instances` is one entity that holds the places of all its copies, for copies that move, come and go. `Mesh::repeated` makes one mesh out of a copy at each place, for scenery that never moves | [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Things attached to bones](animation.md#things-attached-to-bones) | Every bone of a character from Blender is an entity that the animations move | [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` on an entity leaves its meshes out of the picture, and those of its children, their children and so on, until the component is removed | [`walker`](characters.md#the-walker-example) |
 
 ## Lighting and effects
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Baked light](lighting.md#baked-light) | The light a level stands in does not change, so it is worked out once in Blender and stored in the level's vertex colours | [`dusk`](lighting.md#the-dusk-example), [`lantern`](lighting.md#the-lantern-example) |
-| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | The player, a ball or a door cannot be baked: they are lit while the game runs | [`dusk`](lighting.md#the-dusk-example), [`lantern`](lighting.md#the-lantern-example), [`fog`](effects.md#the-fog-example) |
-| [Blob shadows](lighting.md#blob-shadows) | A soft, round, dark patch on the ground under an entity: the cheapest shadow there is, and enough to make a moving thing sit in the world | [`dusk`](lighting.md#the-dusk-example), [`lantern`](lighting.md#the-lantern-example) |
-| [A sky](lighting.md#a-sky) | A background behind everything 3D, in three colours: overhead, at the horizon, and below it (seen where the level ends) | [`dusk`](lighting.md#the-dusk-example), [`lantern`](lighting.md#the-lantern-example), [`mist`](effects.md#the-mist-example) |
-| [Point lights](lighting.md#point-lights) | A lantern, a torch, a fire: a light at a place that shines in all directions and fades with distance | [`lantern`](lighting.md#the-lantern-example) |
-| [Fog by distance](effects.md#fog-by-distance) | The further a mesh is from the camera, the more of one colour it takes, until it is that colour and nothing else | [`fog`](effects.md#the-fog-example), [`mist`](effects.md#the-mist-example) |
-| [Textures that move](effects.md#textures-that-move) | A texture that slides over its mesh: water, lava, a conveyor belt, clouds on a dome, a waterfall | [`mist`](effects.md#the-mist-example) |
-| [Blend modes: glow and shade](effects.md#blend-modes-glow-and-shade) | Something see-through is normally mixed *over* what is behind it | [`mixes`](effects.md#the-mixes-example), [`blends`](measuring.md#the-blends-example), [`embers`](particles.md#the-embers-example) |
-| [Particles](particles.md#particles-2) | Many small squares that are born, fly for a moment and die: sparks, fire, smoke, dust, the pop when something is picked up | [`embers`](particles.md#the-embers-example), [`sparks`](particles.md#the-sparks-example) |
+| [Baked light](lighting.md#baked-light) | The light a level stands in does not change, so it is worked out once in Blender and stored in the level's vertex colours | [`dusk`](lighting/examples.md#the-dusk-example), [`lantern`](lighting/examples.md#the-lantern-example) |
+| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | The player, a ball or a door cannot be baked: they are lit while the game runs | [`dusk`](lighting/examples.md#the-dusk-example), [`lantern`](lighting/examples.md#the-lantern-example), [`fog`](effects/fog.md#the-fog-example) |
+| [Blob shadows](lighting/shadows-and-sky.md#blob-shadows) | A soft, round, dark patch on the ground under an entity: the cheapest shadow there is, and enough to make a moving thing sit in the world | [`dusk`](lighting/examples.md#the-dusk-example), [`lantern`](lighting/examples.md#the-lantern-example) |
+| [A sky](lighting/shadows-and-sky.md#a-sky) | A background behind everything 3D, in three colours: overhead, at the horizon, and below it (seen where the level ends) | [`dusk`](lighting/examples.md#the-dusk-example), [`lantern`](lighting/examples.md#the-lantern-example), [`mist`](effects/fog.md#the-mist-example) |
+| [Point lights](lighting.md#point-lights) | A lantern, a torch, a fire: a light at a place that shines in all directions and fades with distance | [`lantern`](lighting/examples.md#the-lantern-example) |
+| [Fog by distance](effects/fog.md#fog-by-distance) | The further a mesh is from the camera, the more of one colour it takes, until it is that colour and nothing else | [`fog`](effects/fog.md#the-fog-example), [`mist`](effects/fog.md#the-mist-example) |
+| [Textures that move](effects/moving-textures.md#textures-that-move) | A texture that slides over its mesh: water, lava, a conveyor belt, clouds on a dome, a waterfall | [`mist`](effects/fog.md#the-mist-example) |
+| [Blend modes: glow and shade](effects/blend-modes.md#blend-modes-glow-and-shade) | Something see-through is normally mixed *over* what is behind it | [`mixes`](effects/blend-modes.md#the-mixes-example), [`blends`](measuring.md#the-blends-example), [`embers`](particles/examples.md#the-embers-example) |
+| [Particles: emitters](particles.md#emitters) | Many small squares that are born, fly for a moment and die: sparks, fire, smoke, dust, the pop when something is picked up | [`embers`](particles/examples.md#the-embers-example), [`sparks`](particles/examples.md#the-sparks-example) |
 
 ## Animation
 
 | Feature | What it is | Example program |
 |---|---|---|
 | [Animations from Blender](animation.md#animations-from-blender) | Every NLA track name in a Blender file becomes one animation of the scene: location, rotation and scale keys of its objects and bones | [`puppet`](animation.md#the-puppet-example), [`scene`](examples/scene.md), [`gallery`](examples/gallery.md) |
-| [Bones and skins](animation.md#bones-and-skins) | A mesh with an armature in Blender arrives with it | [`puppet`](animation.md#the-puppet-example), [`scene`](examples/scene.md), [`extras`](models.md#the-extras-example) |
-| [Mixing and cross-fading animations](animation.md#mixing-and-cross-fading-animations) | An `AnimationPlayer` plays one animation | [`extras`](models.md#the-extras-example) |
-| [Animation events](animation.md#animation-events-1) | An event is a named moment in an animation that the game is told about: the frame a foot lands, for the footstep sound | [`extras`](models.md#the-extras-example) |
+| [Bones and skins](animation.md#bones-and-skins) | A mesh with an armature in Blender arrives with it | [`puppet`](animation.md#the-puppet-example), [`scene`](examples/scene.md), [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Mixing and cross-fading animations](animation.md#mixing-and-cross-fading-animations) | An `AnimationPlayer` plays one animation | [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Animation events](animation.md#animation-events-1) | An event is a named moment in an animation that the game is told about: the frame a foot lands, for the footstep sound | [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Animation layers](animation.md#animation-layers) | A layer plays another animation on part of the body, over whatever the player plays: an aim on the upper body while the legs walk, crouch or run, without an animation for each pair | [`layers`](animation.md#the-layers-example) |
 | [Feet on the ground](ik.md#feet-on-the-ground-1) | An animation is made on flat ground | [`feet`](ik.md#the-feet-example) |
-| [Hands on points](ik.md#hands-on-points-1) | `HandIk` does for the arms what `FootIk` does for the legs, with the points given by the game: a ledge held while climbing, the top of a wall vaulted over, a door handle | [`climb`](climbing.md#the-climb-example) |
+| [Hands on points](ik.md#hands-on-points-1) | `HandIk` does for the arms what `FootIk` does for the legs, with the points given by the game: a ledge held while climbing, the top of a wall vaulted over, a door handle | [`climb`](climbing/climb.md#the-climb-example) |
 
 ## Collision and movement
 
 | Feature | What it is | Example program |
 |---|---|---|
 | [Level collision from Blender](collision.md#level-collision-from-blender) | A level is two collections with the same name: `LVL_Yard` is what you see, `COL_Yard` what you bump into | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`bumps`](collision.md#the-bumps-example) |
-| [Rays](collision.md#rays) | A ray asks what a straight line hits first in a level: can the guard see the player, where does a shot land, is a wall between the player and the camera | [`bumps`](collision.md#the-bumps-example), [`cameras`](camera.md#the-cameras-example) |
+| [Rays](collision.md#rays) | A ray asks what a straight line hits first in a level: can the guard see the player, where does a shot land, is a wall between the player and the camera | [`bumps`](collision.md#the-bumps-example), [`cameras`](camera/more-cameras.md#the-cameras-example) |
 | [Sweeps: things that move](collision.md#sweeps-things-that-move) | A ray is a point moving along a line; a sweep is a shape moving along a line | [`sweeps`](collision.md#the-sweeps-example), [`walker`](characters.md#the-walker-example) |
 | [Colliders and layers](collision.md#colliders-and-layers) | A `Collider` is a ball or a box on an entity | [`bumps`](collision.md#the-bumps-example), [`debugs`](debugging.md#the-debugs-example) |
 | [Trigger zones](collision.md#trigger-zones) | A trigger is a place: walk in and something happens | [`bumps`](collision.md#the-bumps-example), [`targets`](aim.md#the-targets-example), [`debugs`](debugging.md#the-debugs-example) |
 | [The character controller](characters.md#the-character-controller-1) | `Character` is a component that walks an entity over a level's collision | [`bumps`](collision.md#the-bumps-example), [`walker`](characters.md#the-walker-example), [`hopper`](examples/hopper.md) |
 | [Characters moved by intent](characters.md#characters-moved-by-intent) | With a `MoveIntent` on an entity the game only says what the character wants: a direction, run, jump, crouch | [`motor`](characters.md#the-motor-example) |
-| [Grab points and vaulting](climbing.md#grab-points-and-vaulting-1) | A ledge (a grab point) is an edge a character can take hold of: where a floor that can be stood on meets a wall below it | [`ledges`](climbing.md#the-ledges-example), [`climb`](climbing.md#the-climb-example) |
-| [Climbing](climbing.md#climbing) | Once a character hangs from a ledge, a `Climb` moves it: along the ledge hand over hand, up to a ledge above, over the top onto the floor, or off it | [`climb`](climbing.md#the-climb-example) |
+| [Climbing](climbing/climb.md#climbing) | Once a character hangs from a ledge, a `Climb` moves it: along the ledge hand over hand, up to a ledge above, over the top onto the floor, or off it | [`climb`](climbing/climb.md#the-climb-example) |
+| [Grab points and vaulting](climbing.md#grab-points-and-vaulting) | A ledge (a grab point) is an edge a character can take hold of: where a floor that can be stood on meets a wall below it | [`ledges`](climbing.md#the-ledges-example), [`climb`](climbing/climb.md#the-climb-example) |
 
 ## Hits and aiming
 
@@ -87,12 +87,12 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [A camera that follows](camera.md#a-camera-that-follows) | A third-person camera: behind and above its target, looking at it, easing after it as it moves | [`cameras`](camera.md#the-cameras-example), [`walker`](characters.md#the-walker-example), [`motor`](characters.md#the-motor-example) |
-| [Fixed cameras and cameras on a rail](camera.md#fixed-cameras-and-cameras-on-a-rail) | A `FixedCamera` stays where its `Transform` puts it and turns to look at its target: a camera in a corner that watches | [`cameras`](camera.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
-| [A first-person camera](camera.md#a-first-person-camera) | `FirstPerson` turns its entity to a yaw and a pitch, which a controller's right stick changes: looking around through the character's eyes | [`cameras`](camera.md#the-cameras-example) |
-| [Camera shake](camera.md#camera-shake) | A `CameraShake` shakes the picture when something hits | [`cameras`](camera.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
-| [Several cameras and glides between them](camera.md#several-cameras-and-glides-between-them) | With more than one `Camera3d`, the picture is drawn from the one with the highest `CameraPriority`: change a number to cut to the camera over the door and back | [`cameras`](camera.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
-| [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world) | The `View` resource is the viewpoint the last frame was drawn from. `world_to_screen` turns a point of the world into 2D screen coordinates: a name over a character's head, an arrow to a goal. `screen_to_ray` is the other way round: the line into the world seen at a point of the screen, for picking with a pointer or a crosshair | [`cameras`](camera.md#the-cameras-example), [`targets`](aim.md#the-targets-example) |
+| [A camera that follows](camera.md#a-camera-that-follows) | A third-person camera: behind and above its target, looking at it, easing after it as it moves | [`cameras`](camera/more-cameras.md#the-cameras-example), [`walker`](characters.md#the-walker-example), [`motor`](characters.md#the-motor-example) |
+| [Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | A `FixedCamera` stays where its `Transform` puts it and turns to look at its target: a camera in a corner that watches | [`cameras`](camera/more-cameras.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
+| [A first-person camera](camera/more-cameras.md#a-first-person-camera) | `FirstPerson` turns its entity to a yaw and a pitch, which a controller's right stick changes: looking around through the character's eyes | [`cameras`](camera/more-cameras.md#the-cameras-example) |
+| [Camera shake](camera/more-cameras.md#camera-shake) | A `CameraShake` shakes the picture when something hits | [`cameras`](camera/more-cameras.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
+| [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) | With more than one `Camera3d`, the picture is drawn from the one with the highest `CameraPriority`: change a number to cut to the camera over the door and back | [`cameras`](camera/more-cameras.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | The `View` resource is the viewpoint the last frame was drawn from. `world_to_screen` turns a point of the world into 2D screen coordinates: a name over a character's head, an arrow to a goal. `screen_to_ray` is the other way round: the line into the world seen at a point of the screen, for picking with a pointer or a crosshair | [`cameras`](camera/more-cameras.md#the-cameras-example), [`targets`](aim.md#the-targets-example) |
 
 ## Levels and worlds
 
@@ -100,17 +100,17 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 |---|---|---|
 | [Switching and unloading levels](levels.md#switching-and-unloading-levels) | A game with more than one level keeps one in memory at a time | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [A loading screen](levels.md#a-loading-screen) | A level comes in a part each frame, and a frame is drawn after each part | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
-| [Spawn points](levels.md#spawn-points-1) | A spawn point is an object of the level that says where the player starts | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [Markers and templates](levels.md#markers-and-templates) | A level says where things are; the game decides what they are | [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 | [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | A custom property set on an object in Blender arrives on its entity in the game | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`rally`](examples/rally.md), [`gallery`](examples/gallery.md) |
 | [Properties that become components](blender-properties.md#properties-that-become-components) | Say once which Blender custom property becomes which component, and the engine puts that component on every object that has the property | [`aim-targets`](aim.md#the-aim-targets-example) |
+| [Spawn points](levels.md#spawn-points) | A spawn point is an object of the level that says where the player starts | [`scene`](examples/scene.md), [`hopper`](examples/hopper.md), [`levels`](levels.md#the-levels-example), [`gleamway`](examples/gleamway.md) |
 
 ## Levels of detail
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Level of detail by distance](lod.md#level-of-detail-by-distance-1) | A thing far away covers few pixels, so it can be drawn with fewer triangles | [`extras`](models.md#the-extras-example), [`auto-lod`](lod.md#the-auto-lod-example) |
-| [Automatic levels of detail](lod.md#automatic-levels-of-detail-1) | Give the converter a high-detail model and it makes the console's versions while the game is built: a top version cut down to a triangle budget, with its texture no larger than 256x256, and as many coarser versions as you ask for | [`auto-lod`](lod.md#the-auto-lod-example) |
+| [Automatic levels of detail](lod/automatic.md#automatic-levels-of-detail) | Give the converter a high-detail model and it makes the console's versions while the game is built: a top version cut down to a triangle budget, with its texture no larger than 256x256, and as many coarser versions as you ask for | [`auto-lod`](lod/examples.md#the-auto-lod-example) |
+| [Level of detail by distance](lod.md#level-of-detail-by-distance) | A thing far away covers few pixels, so it can be drawn with fewer triangles | [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example) |
 
 ## Sound
 
@@ -125,12 +125,12 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [The controller](input.md#the-controller) | The controller in port 1 is a Bevy `Gamepad` | [`quads`](getting-started.md#the-quads-example), [`players`](input.md#the-players-example), [`gamepad`](input.md#the-gamepad-example) |
+| [The controller](input.md#the-controller) | The controller in port 1 is a Bevy `Gamepad` | [`quads`](first-programs.md#the-quads-example), [`players`](input/more.md#the-players-example), [`gamepad`](input.md#the-gamepad-example) |
 | [Keyboard and mouse as the controller](input.md#keyboard-and-mouse-as-the-controller) | Games read only the controller | none yet |
-| [A second controller](input.md#a-second-controller-1) | Each plugged-in controller is an entity with a `Gamepad` | [`players`](input.md#the-players-example) |
-| [Rumble](input.md#rumble-1) | A controller has two motors | [`players`](input.md#the-players-example) |
-| [An action map](input.md#an-action-map-1) | A game that asks "is ✕ pressed?" everywhere cannot let the player choose another button | [`players`](input.md#the-players-example), [`gleamway`](examples/gleamway.md) |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | A `Recording` is what a controller did, frame by frame | [`players`](input.md#the-players-example), [`screens`](ui.md#the-screens-example), [`walker`](characters.md#the-walker-example), [`gleamway`](examples/gleamway.md) |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | A `Recording` is what a controller did, frame by frame | [`players`](input/more.md#the-players-example), [`screens`](ui.md#the-screens-example), [`walker`](characters.md#the-walker-example), [`gleamway`](examples/gleamway.md) |
+| [A second controller](input/more.md#a-second-controller) | Each plugged-in controller is an entity with a `Gamepad` | [`players`](input/more.md#the-players-example) |
+| [An action map](input/more.md#an-action-map) | A game that asks "is ✕ pressed?" everywhere cannot let the player choose another button | [`players`](input/more.md#the-players-example), [`gleamway`](examples/gleamway.md) |
+| [Rumble](input/more.md#rumble) | A controller has two motors | [`players`](input/more.md#the-players-example) |
 
 ## UI and text
 
@@ -150,7 +150,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Timers, delays and cooldowns](time.md#timers-delays-and-cooldowns) | Three ways to wait | [`tweens`](time.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
 | [Fixed steps](time.md#fixed-steps) | Systems in Bevy's `FixedUpdate` schedule run at a rate of their own, not once a frame | [`tweens`](time.md#the-tweens-example), [`display`](display.md#the-display-example) |
 | [Tweens](time.md#tweens) | A [`Tween`](reference.md#tween) takes something from one state to another over a time: a thing slides in, grows, turns, changes colour or fades | [`tweens`](time.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
-| [Random numbers that repeat](time.md#random-numbers-that-repeat) | [`Rng`](reference.md#rng) is a small seeded generator of random numbers | [`tweens`](time.md#the-tweens-example), [`sparks`](particles.md#the-sparks-example), [`gleamway`](examples/gleamway.md) |
+| [Random numbers that repeat](time.md#random-numbers-that-repeat) | [`Rng`](reference.md#rng) is a small seeded generator of random numbers | [`tweens`](time.md#the-tweens-example), [`sparks`](particles/examples.md#the-sparks-example), [`gleamway`](examples/gleamway.md) |
 
 ## Saving and files
 
@@ -167,12 +167,12 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | A game is an ordinary Bevy `App`: entities, components, systems, resources, messages, `Time`, parents and `GlobalTransform` | [`quads`](getting-started.md#the-quads-example), [`ecs-bench`](measuring.md#the-ecs-bench-example), [`gleamway`](examples/gleamway.md) |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | A game is an ordinary Bevy `App`: entities, components, systems, resources, messages, `Time`, parents and `GlobalTransform` | [`quads`](first-programs.md#the-quads-example), [`ecs-bench`](measuring.md#the-ecs-bench-example), [`gleamway`](examples/gleamway.md) |
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | Three things a game can decide about the screen: which TV standard it puts out (PAL at 50 Hz or NTSC at 60 Hz), what its clock follows, and whether the picture is drawn for a TV set to 16:9 | [`display`](display.md#the-display-example) |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | With [`Clock::Frame`](reference.md#clock) every update moves Bevy's `Time` by exactly one TV frame: 1/50 s on a PAL screen, 1/60 s on an NTSC one | [`display`](display.md#the-display-example), [`motor`](characters.md#the-motor-example), [`walker`](characters.md#the-walker-example), [`extras`](models.md#the-extras-example), [`auto-lod`](lod.md#the-auto-lod-example) |
-| [Frame counters](debugging.md#frame-counters) | [`FrameStats`](reference.md#framestats) is a resource the engine fills in every frame with counts and timings of the frame before: how long the work took, how many triangles, sprites and particles were drawn, and, in its [`Profile`](reference.md#profile), where the time went | [`stress`](measuring.md#the-stress-example), [`quads`](getting-started.md#the-quads-example), [`debugs`](debugging.md#the-debugs-example) |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | With [`Clock::Frame`](reference.md#clock) every update moves Bevy's `Time` by exactly one TV frame: 1/50 s on a PAL screen, 1/60 s on an NTSC one | [`display`](display.md#the-display-example), [`motor`](characters.md#the-motor-example), [`walker`](characters.md#the-walker-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example) |
+| [Frame counters](debugging.md#frame-counters) | [`FrameStats`](reference.md#framestats) is a resource the engine fills in every frame with counts and timings of the frame before: how long the work took, how many triangles, sprites and particles were drawn, and, in its [`Profile`](reference.md#profile), where the time went | [`stress`](measuring.md#the-stress-example), [`quads`](first-programs.md#the-quads-example), [`debugs`](debugging.md#the-debugs-example) |
 | [Debugging tools](debugging.md#debugging-tools) | Tools for looking into a game while it runs: lines, shapes and labels drawn over the picture; every collider and the level's collision shown at the press of a button; an overlay that says where the frame's time went; a camera to fly round the level with; and a clock that can be stopped, stepped one frame at a time and slowed down | [`debugs`](debugging.md#the-debugs-example), [`sweeps`](collision.md#the-sweeps-example), [`ledges`](climbing.md#the-ledges-example), [`targets`](aim.md#the-targets-example) |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | A game can be its own test | [`selftest`](testing.md#the-selftest-example), [`triangle`](measuring.md#the-triangle-example), [`quads`](getting-started.md#the-quads-example), [`players`](input.md#the-players-example) |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | A game can be its own test | [`selftest`](testing.md#the-selftest-example), [`triangle`](measuring.md#the-triangle-example), [`quads`](first-programs.md#the-quads-example), [`players`](input/more.md#the-players-example) |
 | [Crash screens](troubleshooting.md#crash-screens) | Every failure says what it is: a Rust panic, a CPU fault, a stack overflow, running out of memory | [`oops`](troubleshooting.md#the-oops-example), [`spin`](measuring.md#the-spin-example) |
 | [Disc images](disc-images.md#disc-images) | A disc image is one file that holds the program, the sound driver and every asset, laid out like a PlayStation 2 game disc | none yet |
 | [A window on the PC build](PLATFORMS.md#a-window-on-the-pc-build) | `./x pc <game> --run` opens a window that stands in for the TV and the controller: the picture at a TV's shape, the game's sound from the speakers, and the keyboard and mouse as the controller in port 1 | [`rally`](examples/rally.md), [`gamepad`](input.md#the-gamepad-example) |

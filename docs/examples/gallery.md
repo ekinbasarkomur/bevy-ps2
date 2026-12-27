@@ -47,7 +47,7 @@ first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 141 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 141 |
 | [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 103; `SceneId` at line 64 |
 | [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Gallery.glb` |
 | [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Buoy.glb` |
@@ -56,11 +56,11 @@ first seconds.
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 93 |
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Rotate` at `src/lib.rs` line 156 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 166 |
-| [Blend modes: glow and shade](../effects.md#blend-modes-glow-and-shade) | `Blend` at `src/lib.rs` line 262; `AlphaMode` at line 262 |
+| [Blend modes: glow and shade](../effects/blend-modes.md) | `Blend` at `src/lib.rs` line 262; `AlphaMode` at line 262 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 170; `GamepadButton` at line 184 |
-| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 177 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 177 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 253 |
-| [Materials](../models.md#materials) | `AlphaMode` at `src/lib.rs` line 262; `.double_sided` at line 265 |
+| [Materials](../models/materials.md) | `AlphaMode` at `src/lib.rs` line 262; `.double_sided` at line 265 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 278 |
 - **Engine types:** [`AlphaMode`](../reference.md#alphamode),
   [`AnimationPlayer`](../reference.md#animationplayer),

@@ -1,72 +1,127 @@
 # Cameras
 
-Where the picture is drawn from: a camera that follows the player and stays out of
-walls, one that watches from a corner, one on a rail, first person; a shake, a glide
-from one camera to another; a name over a character's head and a ray from the screen
-into the world. Each part is independent; add the ones you want. `examples/cameras`
-uses all of them and is the place to copy from (`examples/walker` for tilting, aiming
-over the shoulder, a ball against walls and a spring):
+A camera is the place the picture is drawn from. In this engine a camera is an entity
+with a [`Camera3d`](reference.md#camera3d) (how wide it sees, and the nearest and
+farthest distance it draws: the [near and far planes](glossary.md)) and a `Transform`
+(where it is and which way it looks). A game that adds nothing else keeps exactly that:
+a picture drawn from wherever the `Transform` puts the camera.
+
+Most games want more: a camera that walks behind the player and does not look through
+walls, one that watches a room from a corner, a shake when something lands, a name that
+floats over a character's head. Each of these is one component (a piece of data you put
+on the camera's entity). You write no system for it: the engine moves the camera for you
+once a frame, after your own `Update` systems have moved the player.
+
+![A yellow character with a pink hat seen from behind and above; a line of help on top](images/examples/cameras.png)
+*`examples/cameras`: the follow camera behind the character. "HERO" and the small
+marker on the hat are 2D, put there with `world_to_screen`.*
+
+Everything on this page is in one example, `examples/cameras`, which is the place to
+copy from:
 
 ```sh
 ./x pc cameras --run     # or: ./x web cameras --run, ./x ps2 cameras --release --run
 ```
 
-A game that adds none of this keeps what it had: a [`Camera3d`](reference.md#camera3d)
-drawn from wherever its `Transform` puts it.
-
-**Not run on a console yet.** Everything on this page passes its checks on a PC and in
-a browser (`examples/cameras`, 20 checks) and compiles for the console; nothing here
+**Not run on a console yet.** Everything in this chapter passes its checks on a PC and
+in a browser (`examples/cameras`, 20 checks) and compiles for the console; nothing here
 has been timed there.
 
-| Want | Add to the camera's entity | Cost |
+## In this chapter
+
+| Want | Add to the camera's entity | Part |
 |---|---|---|
-| A camera behind the player | [`FollowCamera`](reference.md#followcamera) | a few dozen multiplications a frame; one ray if it minds the walls |
-| A camera in a corner that watches | [`FixedCamera`](reference.md#fixedcamera) | next to nothing |
-| A camera that slides along a line | [`RailCamera`](reference.md#railcamera) | next to nothing |
-| Looking around in first person | [`FirstPerson`](reference.md#firstperson) | next to nothing |
-| A shake | [`CameraShake`](reference.md#camerashake) | nothing while it is still |
-| Several cameras, and a glide between them | [`CameraPriority`](reference.md#camerapriority), [`CameraBlend`](reference.md#camerablend) | one look at each camera a frame |
-| A marker over a character, picking with a pointer | the [`View`](reference.md#view) resource | one matrix times a point |
+| A camera behind the player, out of the walls | [`FollowCamera`](reference.md#followcamera) | [A camera that follows](#a-camera-that-follows) |
+| A camera in a corner that watches; one that slides along a line | [`FixedCamera`](reference.md#fixedcamera), [`RailCamera`](reference.md#railcamera) | [Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) |
+| Looking around through the character's eyes | [`FirstPerson`](reference.md#firstperson) | [A first-person camera](camera/more-cameras.md#a-first-person-camera) |
+| A shake | [`CameraShake`](reference.md#camerashake) | [Camera shake](camera/more-cameras.md#camera-shake) |
+| Several cameras, and a glide from one to another | [`CameraPriority`](reference.md#camerapriority), [`CameraBlend`](reference.md#camerablend) | [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) |
+| A marker over a character, picking with a pointer | nothing: the [`View`](reference.md#view) resource is always there | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) |
 
-All of these move a camera once a frame **after your `Update` systems**, so they see
-where the player has just gone. A game that uses none of them has no code for them and
-does no work for them; a game that uses one has that one only.
+Then [the `cameras` example](camera/more-cameras.md#the-cameras-example) is walked through from its first
+line to its last check, and the chapter ends with
+[when in the frame cameras move](#when-in-the-frame-cameras-move-and-what-it-all-costs)
+and with [what is not built](#split-screen-not-yet).
 
-## 1. A camera that follows
+Each part is independent. A game that never makes a `RailCamera` has no code for one in
+its program, and a game with none of these does no work for them.
 
-Put a `FollowCamera` on the camera's entity and tell it whom to follow. Nothing else:
-there is no system to write.
+## A camera that follows
+
+A third-person camera: behind and above its target, looking at it, easing after it as it
+moves. This is the camera of most games with a character on foot or a car. The right
+stick can swing and tilt it, it can aim over the shoulder, and when it knows the level
+it comes forward rather than look through a wall.
+
+### The smallest follow camera
+
+Put a [`FollowCamera`](reference.md#followcamera) on the camera's entity and tell it
+whom to follow. That is all `examples/scene` does:
+
+From `examples/scene/src/lib.rs`, lines 138-147:
 
 ```rust
-use bevy_ps2::{Camera3d, FollowCamera};
-
-fn setup(mut commands: Commands) {
-    let player = commands.spawn((Player, Transform::from_xyz(0.0, 0.0, 0.0))).id();
     commands.spawn((
-        Camera3d::default(),
-        FollowCamera::new(player),          // 7 m behind, 3.5 m above
-        Transform::from_xyz(0.0, 3.5, 7.0), // where it starts
+        Camera3d {
+            fov_degrees: 60.0,
+            near: 0.5,
+            far: 80.0,
+        },
+        FollowCamera::new(player).at(CAMERA_BACK, CAMERA_UP),
+        Transform::from_translation(start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK))
+            .looking_at(start + Vec3::Y, Vec3::Y),
     ));
-}
 ```
 
-Each frame it moves part of the way to where it wants to be and turns to look at a
-point one metre above the player's origin (for a character, its feet). Change what you
-need:
+Line by line:
+
+- `Camera3d { .. }` is the lens: a field of view of 60 degrees from top to bottom,
+  nothing nearer than half a metre or farther than 80 metres is drawn.
+- `FollowCamera::new(player)` names the entity to follow. `player` is the `Entity` that
+  `commands.spawn(..).id()` gave back a few lines earlier. `.at(CAMERA_BACK, CAMERA_UP)`
+  is the distance along the ground and the height above the target's origin (for a
+  character, its feet): 7 and 3.5 metres here, which are also what you get without
+  `.at`.
+- The `Transform` is where the camera **starts**. From then on the engine moves it:
+  each frame, after `Update`, the camera goes part of the way to where it wants to be
+  and turns to look at a point one metre above the target's origin. Starting it where
+  it wants to be means it starts at rest.
+
+There is no system to write and nothing to register. The first `FollowCamera` that is
+spawned adds the job that moves them all.
+
+**Where the camera is** is its `Transform` and nothing else. To put it somewhere at once
+(a new level, a respawn), set the `Transform`; it carries on from there.
+`examples/motor` does that when its script starts again (`start_script` in
+`examples/motor/src/lib.rs`).
+
+### Distance, easing and what it looks at
+
+The fields of a `FollowCamera` are public; set the ones that have no builder after
+`new`. `examples/hopper` makes its camera a little slower:
+
+From `examples/hopper/src/lib.rs`, lines 177-180:
 
 ```rust
-let mut follows = FollowCamera::new(player).at(6.5, 3.4); // distance, height
-follows.look_height = 1.5;   // look at the head, not the chest
-follows.look_ahead = 4.0;    // ... and 4 m in front of the player, the way it faces
-follows.speed = 8.0;         // closes the gap faster; 0.0: no easing at all
+    let mut follows = FollowCamera::new(player)
+        .at(CAMERA.z, CAMERA.y)
+        .swing(Swing::Fixed);
+    follows.speed = 4.0;
 ```
 
-`speed` is the share of the gap it closes each second, taken a frame at a time: with
-5.0 and a 50 Hz picture it moves a tenth of the way every frame. It is not exactly as
-quick at 60 Hz as at 50 (a tenth 50 times a second, a twelfth 60 times), but nobody
-can see the difference.
+`speed` is the share of the gap the camera closes each second, taken a frame at a time:
+with 5.0 (the default) and a 50 Hz picture it moves a tenth of the way every frame. It
+is not exactly as quick at 60 Hz as at 50 (a tenth 50 times a second, a twelfth 60
+times), but nobody can see the difference. With 0.0 there is no easing: the camera is
+always exactly where it wants to be.
 
-**Which side it stands on** is `swing`:
+`look_height` (1 m) is how far above the target's origin the camera looks: raise it to
+look at the head, not the chest. `look_ahead` (0) moves that point in front of the
+target, the way the target faces, so that more of the road ahead is in view.
+
+### Which side it stands on
+
+`swing` says on which side of the target the camera stands:
 
 | `swing` | The camera | For |
 |---|---|---|
@@ -74,127 +129,261 @@ can see the difference.
 | `Swing::Behind` | stays behind the player's back (the player faces its own −z), turning as it turns | cars, planes, anything that goes where it points |
 | `Swing::Fixed` | always on the same side, `yaw` says which (0: the +z side, looking along −z) | platform games seen from one side |
 
+`yaw` is an angle in radians about the upright axis. With `Swing::Behind` it is an angle
+away from straight behind.
+
+### The right stick, and keeping out of walls
+
+`examples/cameras` gives its follow camera a controller and the level:
+
+From `examples/cameras/src/lib.rs`, lines 221-242:
+
 ```rust
-FollowCamera::new(car).swing(Swing::Behind)
+    // 1. The follow camera. It is spawned first, so it is the one in use until
+    //    another is given a higher `CameraPriority`.
+    let follows = FollowCamera::new(player)
+        .at(BACK, UP)
+        .swing(Swing::Fixed)
+        .stick(Port::ONE)
+        .walls(level);
+    let lens = Camera3d {
+        fov_degrees: 60.0,
+        near: 0.3,
+        far: 70.0,
+    };
+    let glide = CameraBlend::new(1.0);
+    let follow = commands
+        .spawn((
+            lens,
+            follows,
+            glide,
+            CameraShake::default(),
+            Transform::from_translation(START + Vec3::new(0.0, UP, BACK)),
+        ))
+        .id();
 ```
 
-**The right stick** swings it round the player when you name a controller:
+- `.stick(Port::ONE)`: the right stick of the controller in port 1 swings the camera
+  round the player. Pushing the stick right turns the view right (so the camera goes
+  round to the left), at `turn_speed` radians a second (2.5 unless you change it). With
+  `Swing::Fixed` and `Swing::Behind` the stick changes `yaw`, and you can change `yaw`
+  yourself from anything else (the shoulder buttons, an [action](input.md)).
+- `.walls(level)`: the camera is given the level's collision (the triangles a character
+  bumps into) and does not look through it. When something is between the point it
+  looks at and the camera, the camera comes forward to just this side of it, and eases
+  back out (at `speed`) when the way is clear. `margin` (0.3 m) is how far in front of
+  the wall it stops, and the nearest it comes to the player.
+- `glide` and `CameraShake::default()` belong to later parts of this chapter.
+
+`level` is a [`SceneId`](reference.md#sceneid): the number of a loaded level. A level
+from Blender has one from the moment it is loaded
+([Scenes from Blender](BLENDER.md#scenes-from-blender)). The level of `examples/cameras`
+is made in code, so it hands its triangles to the engine and gets a `SceneId` back:
+
+From `examples/cameras/src/lib.rs`, lines 189-201:
 
 ```rust
-FollowCamera::new(player).stick(Port::ONE)
+    // The level: every box is a mesh to see and twelve triangles to bump into. Handing
+    // the triangles to `Scenes` gives them a `SceneId`, as a level from Blender has.
+    let mut triangles = Vec::new();
+    for (low, high, color) in BLOCKS {
+        triangles.extend(block(low, high));
+        let mesh = meshes.add(Mesh::cuboid(high - low));
+        commands.spawn((
+            Mesh3d::new(mesh, color),
+            Transform::from_translation((low + high) * 0.5),
+        ));
+    }
+    let level = scenes.add_collision(Collision::from_triangles(triangles));
+    commands.insert_resource(Level(level));
 ```
 
-Pushing the stick right turns the view right, at `turn_speed` radians a second (2.5
-unless you change it). With `Swing::Fixed` and `Swing::Behind` the stick changes `yaw`,
-and you can set `yaw` yourself from anything else (the shoulder buttons, an
-[action](input.md)).
+When a door opens, build the collision again without the door and put it in the old
+one's place; the camera sees the change at once, because it asks for the collision by
+its `SceneId` every frame. `examples/gleamway` does this for its gate:
 
-**Where the camera is** is its `Transform` and nothing else. To put it somewhere at
-once (a new level, a respawn), set the `Transform`; it carries on from there. Walking
-"away from the camera" is the usual way to read the left stick:
+From `examples/gleamway/src/world.rs`, lines 735-738:
 
 ```rust
-fn walk(cameras: Query<&Transform, With<FollowCamera>>, /* ... */) {
-    let away = (player.translation - camera.translation).with_y(0.0).normalize_or_zero();
+    if let Some(works) = run.works {
+        // The same triangles without the gate, in the old collision's place.
+        scenes.set_collision(works, self::works(false));
+    }
+```
+
+Here is the wall test at work. The character has walked behind the wall; on the left the
+camera has come forward to the character's side of it, on the right the same frame
+without `.walls(level)`:
+
+![The character seen from close behind, the wall behind the camera](images/camera/behind-wall.png)
+*`cameras` as it is, frame 250: the camera has come forward to this side of the wall.*
+
+![The brown wall fills the picture; only the name and the marker show where the character is](images/camera/no-walls.png)
+*The same frame with `.walls(level)` taken out: the camera stays 6.5 m back and the
+wall fills the picture. The name and the marker are 2D, so they still show where the
+character is.*
+
+Three things to know about the wall test:
+
+- Coming forward is a cut, not a glide: the picture jumps to the near side of the wall,
+  which is what keeps the wall from ever being drawn across the player.
+- The camera minds the level only, not [`Collider`](reference.md#collider)s (crates,
+  doors that are entities).
+- The test is one [`Collision::segment`](collision.md#rays) a frame: a line from the
+  point the camera looks at to the camera.
+
+### Walking away from the camera
+
+With a camera behind the player, "up" on the left stick should mean "away from the
+camera". The usual way is to take the direction from the camera to the player, flatten
+it on the ground, and build "right" from it:
+
+From `examples/scene/src/lib.rs`, lines 213-218:
+
+```rust
+    // "Up" on the stick is away from the camera, along the ground.
+    let away = (at.translation - camera.translation)
+        .with_y(0.0)
+        .normalize_or_zero();
     let right = Vec3::new(-away.z, 0.0, away.x);
     let velocity = (away * stick.y + right * stick.x) * SPEED;
-}
 ```
 
-The player is followed where its `Transform` puts it this frame. A target that is a
-child of something else is followed where it was drawn last frame.
+`camera` is the follow camera's `Transform` (a `Query<&Transform, With<FollowCamera>>`)
+and `at` the player's. This system runs in `Update`, so it sees the camera where it was
+drawn last frame, which is exactly what "away from the camera" should mean to the person
+holding the controller.
 
-**Tilting with the stick.** Give it a tilt speed and the right stick's up and down tilt
-it too: pushed up, the view looks up (the camera goes down), within `pitch_limits`
-(radians above the point it looks at; −0.35 to 1.2 unless changed). `pitch` is how far
-it is tilted from where `height` puts it; set it yourself to tilt it from the game.
+A camera on a fixed side knows its direction without looking at where it is.
+`examples/gleamway` reads it from `yaw`, and swings the camera with the shoulder buttons
+by changing `yaw` itself:
+
+From `examples/gleamway/src/world.rs`, lines 617-634:
 
 ```rust
-FollowCamera::new(player).stick(Port::ONE).tilt(1.5) // radians a second at full stick
+    // L1 and R1 (or the right stick) swing the camera round: to the right turns the
+    // view right, so the camera goes round to the left.
+    let swing = player.value(SWING);
+    if swing != 0.0 && listening {
+        follow.yaw -= swing * follow.turn_speed * seconds;
+    }
+    // "Up" on the stick is away from the camera. The camera stands on the side `yaw`
+    // says (`Swing::Fixed`), so that is known without looking at where it is now.
+    let (away, right) = if follow.yaw == 0.0 {
+        (Vec3::NEG_Z, Vec3::X)
+    } else {
+        let (sin, cos) = (
+            ps2_rt::float::sin(follow.yaw),
+            ps2_rt::float::cos(follow.yaw),
+        );
+        (Vec3::new(-sin, 0.0, -cos), Vec3::new(cos, 0.0, -sin))
+    };
+    let velocity = (away * stick.y + right * stick.x) * SPEED;
 ```
 
-**Aiming over the shoulder.** Set `aim` to 1 while the aim button is held and to 0
-when it is let go; the camera eases to its aiming place and back (`aiming` says how far
-it is, `aim_speed` how quickly it goes). There it is `aim_distance` metres from the point
-it looks at, and that point is `shoulder` metres to the right of the target, so the
-player stands to the left of the middle of the picture:
+A game that moves its character with a `MoveIntent`
+([Characters moved by intent](characters.md#characters-moved-by-intent)) writes none of
+this: it names the camera once, and the engine reads the stick relative to it.
+
+From `examples/motor/src/lib.rs`, lines 334-350:
 
 ```rust
-// At setup: 1.8 m from a point half a metre to the right.
-FollowCamera::new(player).aim_place(1.8, 0.5)
+    let mut follow = FollowCamera::new(player)
+        .at(6.0, 3.0)
+        .stick(Port::ONE)
+        .walls(level);
+    follow.look_height = 0.9;
+    // ...
+    commands.entity(player).insert(MoveRelativeTo(camera));
+```
 
-// Each frame:
-fn aim(gamepads: Query<&Gamepad>, mut cameras: Query<&mut FollowCamera>) {
-    let held = gamepads.iter().any(|pad| pad.pressed(GamepadButton::LeftTrigger2));
+### Tilting, aiming over the shoulder, a ball and a spring
+
+`examples/walker` turns on everything else a follow camera can do:
+
+From `examples/walker/src/lib.rs`, lines 280-301:
+
+```rust
+    // The camera: the right stick of controller 1 turns and tilts it, L2 brings it over
+    // the shoulder (see `aim`), a ball keeps it out of walls, a spring eases it.
+    let mut follow = FollowCamera::new(player)
+        .at(6.0, 3.0)
+        .stick(Port::ONE)
+        .tilt(1.5)
+        .aim_place(1.8, 0.5)
+        .walls(level)
+        .ball(CAMERA_RADIUS)
+        .spring();
+    follow.look_height = HEAD;
+    follow.speed = 8.0;
+    commands.spawn((
+        Camera3d {
+            fov_degrees: 60.0,
+            near: CAMERA_RADIUS,
+            far: 60.0,
+        },
+        follow,
+        // Where it wants to be, so it starts at rest.
+        Transform::from_translation(START + Vec3::new(0.0, 3.0, 6.0)),
+    ));
+```
+
+**`.tilt(1.5)`: tilting with the stick.** The right stick's up and down tilt the camera
+too, at 1.5 radians a second at full stick. Pushed up, the view looks up (so the camera
+goes down), within `pitch_limits` (radians above the point it looks at; −0.35 to 1.2
+unless changed). `pitch` is how far it is tilted from where `height` puts it; set it
+yourself to tilt it from the game.
+
+**`.aim_place(1.8, 0.5)`: aiming over the shoulder.** The camera has a second place,
+for aiming: 1.8 m from the point it looks at, and that point half a metre to the right
+of the target, so that the player stands to the left of the middle of the picture. The
+game says when: it sets `aim` to 1 while the aim button is held and to 0 when it is let
+go, and the camera eases there and back by itself (`aiming` says how far it is,
+`aim_speed` how quickly it goes).
+
+From `examples/walker/src/lib.rs`, lines 398-406:
+
+```rust
+/// L2 held: the camera goes to its place over the shoulder (it eases there itself).
+fn aim(intent: Res<Intent>, mut cameras: Query<&mut FollowCamera>) {
     for mut camera in &mut cameras {
-        camera.aim = if held { 1.0 } else { 0.0 };
+        let wanted = if intent.aim { 1.0 } else { 0.0 };
+        if camera.aim != wanted {
+            camera.aim = wanted;
+        }
     }
 }
 ```
 
 A `Swing::Free` camera keeps its side in `yaw` while it aims (its place no longer says
 which side it is on), and takes it from its place again when it is back.
+[Aim assist](aim.md#aim-assist) builds on this.
 
-**A spring.** `.spring()` eases the camera with a critically damped spring instead of
-closing a share of the gap each frame: it starts and stops gently, and never goes past
-where it wants to be. `speed` is then how stiff the spring is (8 settles in about half a
-second). The spring's speed is kept in `velocity`. Because the camera lags where it is
-going, work out "forwards" for walking from the camera's `yaw`, not from its
-`Transform`: a direction taken from the eased place bends a straight push into a curve
-(the first game found this walking straight at a wall).
-[`MoveRelativeTo(camera)`](characters.md#moving-by-intent-components) beside a
-`MoveIntent` does exactly that for you.
+**`.ball(CAMERA_RADIUS)`: a ball rather than a line.** In a room's corner a line from
+the head to the camera can pass while the camera itself is an inch from both walls, and
+the picture's near edge then cuts into them: their inside shows. With a radius the
+camera sweeps a ball that size instead
+([`Collision::sweep_ball`](collision.md#sweeps-things-that-move)), from the head to the
+shoulder point when it aims and from there to the camera, and stops a hair short of the
+first touch. The lens's `near` distance, or a little more, is the right radius: `walker`
+uses the same constant for both. `margin` is not used then: the ball is the margin, and
+the camera may come right up to the head. When it does (a wall right behind the player),
+hide the player rather than show its inside:
 
-## 2. Keeping it out of walls
-
-Give the follow camera the level's collision and it does not look through walls: when
-something is between the player's head and the camera, the camera comes forward to
-just this side of it, and eases back out (at `speed`) when the way is clear.
+From `examples/walker/src/lib.rs`, lines 408-424:
 
 ```rust
-let level = scenes.load_level("Yard", &mut display, &mut meshes)?;
-// ...
-FollowCamera::new(player).walls(level)
-```
-
-That is one [`Collision::segment`](collision.md#2-rays) a frame. `margin` (0.3 m) is
-how far in front of the wall it stops, and the nearest it comes to the player.
-
-A level made in code has no scene. Hand its collision to `Scenes` and it gets a
-`SceneId` like any other:
-
-```rust
-let level = scenes.add_collision(Collision::from_triangles(triangles));
-commands.spawn((Camera3d::default(), FollowCamera::new(player).walls(level)));
-// When a door opens: build the collision again and put it in the old one's place.
-scenes.set_collision(level, Collision::from_triangles(triangles_without_the_door));
-```
-
-Coming forward is a cut, not a glide: the picture jumps to the near side of the wall,
-which is what keeps the wall from ever being drawn across the player. The camera minds
-the level only, not [`Collider`](reference.md#collider)s.
-
-**A ball rather than a line.** In a room's corner a line from the head to the camera
-can pass while the camera itself is an inch from both walls, and the picture's near edge
-then cuts into them: their inside shows. Give the camera a radius and it sweeps a ball
-that size instead ([`Collision::sweep_ball`](collision.md#2b-sweeps-things-that-move)),
-from the head to the shoulder point when it aims and from there to the camera, and stops
-a hair short of the first touch:
-
-```rust
-let lens = Camera3d { near: 0.3, ..Camera3d::default() };
-commands.spawn((lens, FollowCamera::new(player).walls(level).ball(0.3)));
-```
-
-The lens's `near` distance, or a little more, is the right radius. `margin` is not used
-then: the ball is the margin, and the camera may come right up to the head. When it does
-(a wall right behind the player), hide the player rather than show its inside:
-
-```rust
-fn hide(mut commands: Commands, cameras: Query<&Transform, With<FollowCamera>>,
-        players: Query<(Entity, &Transform, Has<Hidden>), (With<Player>, Without<FollowCamera>)>) {
-    let (Ok(eye), Ok((player, at, hidden))) = (cameras.single(), players.single()) else { return };
-    let near = eye.translation.distance(at.translation + Vec3::Y * 0.9) < 0.8;
+/// A wall right behind the character brings the camera into its head: then it is not
+/// drawn, rather than seen from the inside.
+fn hide(
+    mut commands: Commands,
+    cameras: Query<&Transform, (With<FollowCamera>, Without<Player>)>,
+    players: Query<(Entity, &Transform, Has<Hidden>), With<Player>>,
+) {
+    let (Ok(eye), Ok((player, at, hidden))) = (cameras.single(), players.single()) else {
+        return;
+    };
+    let near = eye.translation.distance(at.translation + Vec3::Y * HEAD) < TOO_NEAR;
     if near && !hidden {
         commands.entity(player).insert(Hidden);
     } else if !near && hidden {
@@ -203,201 +392,158 @@ fn hide(mut commands: Commands, cameras: Query<&Transform, With<FollowCamera>>,
 }
 ```
 
-[`Hidden`](reference.md#hidden) leaves the entity's meshes and all those under it out of
-the picture; its shadow stays. `examples/walker` does all of this.
+[`Hidden`](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) leaves the entity's meshes and
+all those under it out of the picture; its shadow stays.
 
-## 3. A fixed camera
+**`.spring()`: a spring.** The camera is eased with a critically damped spring instead
+of closing a share of the gap each frame: it starts and stops gently, and never goes
+past where it wants to be. `speed` is then how stiff the spring is (8 settles in about
+half a second). The spring's speed is kept in `velocity`. Because the camera lags where
+it is going, work out "forwards" for walking from the camera's `yaw` or from the way it
+looks, not from where it is: a direction taken from the eased place bends a straight
+push into a curve (the first game found this walking straight at a wall). `walker` uses
+the way the camera looks (`eye.rotation * Vec3::NEG_Z` in its `walk`);
+[`MoveRelativeTo(camera)`](characters.md#characters-moved-by-intent) beside a
+`MoveIntent` does it for you.
 
-A `FixedCamera` stays where its `Transform` puts it and turns to look at its target.
+### Settings and defaults
 
-```rust
-commands.spawn((
-    Camera3d { fov_degrees: 40.0, ..Camera3d::default() },
-    FixedCamera::new(player),
-    Transform::from_xyz(-8.0, 5.0, -8.0),
-));
+| Setting | Default | What it is |
+|---|---|---|
+| `distance`, `height` | 7, 3.5 | Metres behind and above; `.at(distance, height)` |
+| `look_height`, `look_ahead` | 1, 0 | The point it looks at: above the target's origin, and in front of it |
+| `speed` | 5 | The share of the gap it closes each second; 0 is no easing |
+| `swing` | `Swing::Free` | Which side it stands on: `Free`, `Behind` (cars), `Fixed`; `.swing(swing)` |
+| `yaw` | 0 | The side, in radians, for `Fixed`; away from straight behind for `Behind` |
+| `stick` | `None` | The controller whose right stick swings it; `.stick(Port::ONE)` |
+| `turn_speed` | 2.5 | Radians a second at full stick |
+| `tilt_speed` | 0 | `.tilt(speed)`: the stick tilts it too |
+| `pitch`, `pitch_limits` | 0, (−0.35, 1.2) | How far it is tilted; the lowest and highest it may be, radians above the point it looks at |
+| `walls` | `None` | `.walls(level)`: the level whose collision it stays out of |
+| `margin` | 0.3 | Metres it stops in front of a wall (not used with a ball) |
+| `radius` | 0 | `.ball(radius)`: sweep a ball rather than a line against walls |
+| `aim`, `aiming`, `aim_speed` | 0, 0, 10 | Aiming: what the game wants, how far it is, how quickly it goes |
+| `aim_distance`, `shoulder` | 2, 0.5 | The aiming place; `.aim_place(distance, shoulder)` |
+| `spring`, `velocity` | `false`, 0 | `.spring()`: ease with a critically damped spring; its speed |
+
+A game that wants to drive a follow camera by hand calls `step` (or `look`, with the
+whole right stick) itself: one frame of exactly what the engine's job does.
+
+### Try changing
+
+All in `examples/cameras/src/lib.rs` unless the row says otherwise; run
+`./x pc cameras --test` for the checks and `./x pc cameras --run` to look.
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| Take `.walls(level)` out of the follow camera | Behind the wall the camera stays 6.5 m back and the wall fills the picture (the pair of pictures above) | 4 fail: "the camera came forward to this side of the wall", "nothing was ever between the camera and the character", "a marker put on the hat is on the hat on screen", "a pick ray finds a known spot of the ground"; 16 pass |
+| `.swing(Swing::Fixed)` to `.swing(Swing::Free)` | The camera no longer keeps to the +z side: it stays on whichever side it is on and trails the character round the end of the wall (`FollowCamera::look`). The stick still swings it, but not through `yaw` | 4 fail: "the camera came forward to this side of the wall", "a marker put on the hat is on the hat on screen", "a pick ray finds a known spot of the ground", "the right stick swings the follow camera round the character"; 16 pass |
+| Add the line `let follows = FollowCamera { speed: 0.0, ..follows };` after the builder | No easing: the camera is locked to the character and starts and stops with it | All 20 checks still pass |
+| Take `.stick(Port::ONE)` out of the follow camera | The right stick no longer swings it; the first-person camera still turns | "the right stick swings the follow camera round the character" fails; 19 pass |
+| Add `let follows = FollowCamera { turn_speed: -2.5, ..follows };` | The stick swings the camera the other way: `swung = -stick.x * self.turn_speed * seconds` in `FollowCamera::look` | "the right stick swings the follow camera round the character" fails: it expects `yaw` below −1, and `yaw` now grows |
+
+Rows that name a function were read from the code; every other row was run.
+
+### Common mistakes
+
+- **The camera looks through a wall.** It was not given the level: add `.walls(level)`.
+  For a level made in code, hand the triangles to `Scenes::add_collision` first.
+- **The camera still looks through a crate or a door.** The wall test sees the level's
+  collision only, not `Collider`s. Put the door's triangles in a collision of their own
+  with `add_collision`, as `gleamway` does for its gate, or accept it.
+- **The inside of a wall shows in a corner.** A line slips past where a camera does not
+  fit: use `.ball(radius)` with the lens's `near` as the radius.
+- **The inside of the player shows with its back to a wall.** With a ball the camera
+  may come right up to the head: hide the player when it is that near (`hide` above).
+- **A straight push on the stick walks a curve.** "Forwards" was taken from where a
+  lagging camera is. Take it from `yaw`, from the way the camera looks, or use
+  `MoveRelativeTo`.
+- **The camera flies in from the origin at the start.** No `Transform` was given, so it
+  started at (0, 0, 0). Start it where it wants to be.
+- **The stick does nothing.** `.stick(port)` was left out, or the controller is in the
+  other port; a `Swing::Fixed` camera never turns by itself.
+- **The camera trails one frame behind a moving platform's rider.** A target that is a
+  child of something else is followed where it was drawn last frame (see
+  [What it costs](#what-it-costs) below).
+
+### Used in
+
+Every example in which `FollowCamera` or `Swing` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](collision.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 | On a fixed side, swung by the right stick, kept out of the wall |
+| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
+| [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 | Always on the same side of the hopper, a little slower (`speed` 4) |
+| [`motor`](characters.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
+| [`scene`](examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 | The smallest one: `Swing::Free`, no stick, no walls |
+| [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 | Tilts, aims over the shoulder, keeps a ball's width out of walls, eases with a spring |
+
+Three experiments in other examples, each run:
+
+- **Try it in `walker`**: open `examples/walker/src/lib.rs`, delete the line
+  `.ball(CAMERA_RADIUS)` from the camera's builder, run `./x pc walker --run` and walk
+  into a corner with the camera behind you. The wall test is a line again, and the
+  picture's near edge can cut into the walls. `./x pc walker --test` reports "the
+  camera's ball was never in a wall" as `FAIL` (14 pass). Put it back with
+  `git checkout examples/walker`.
+- **Try it in `walker`**: change `.ball(CAMERA_RADIUS)` and `.spring();` to
+  `.ball(CAMERA_RADIUS);` (no spring). The camera closes a share of the gap each frame
+  again: it sets off at once when you start to walk instead of gathering speed. All 15
+  checks still pass: none of them is about how the camera eases. Put it back with
+  `git checkout examples/walker`.
+- **Try it in `scene`**: open `examples/scene/src/lib.rs` and change
+  `FollowCamera::new(player).at(CAMERA_BACK, CAMERA_UP),` to
+  `FollowCamera::new(player).at(CAMERA_BACK, CAMERA_UP).swing(bevy_ps2::Swing::Fixed),`.
+  Run `./x pc scene --run` and walk sideways: the camera no longer swings round, it
+  slides along with you on the same side. All 18 checks still pass. Put it back with
+  `git checkout examples/scene`.
+
+### What it costs
+
+- Console status: **built for the console, not run on one yet**.
+- A few dozen multiplications a frame. Without `walls` it asks the level nothing.
+- With `walls`, one question to the level a frame: a line (the triangles in the lookup
+  cells between the player and the camera). With a `ball` it is a sweep (two while it
+  aims), which looks at every lookup cell under the box round the move: a little dearer
+  than the line.
+- Nothing is allocated per frame.
+- It minds the level only, not `Collider`s. Coming forward is a cut, not a glide.
+- The player is followed where its `Transform` puts it this frame. A target that is a
+  child of something else is followed where it was drawn last frame (`Frame::place` in
+  `crates/bevy_ps2/src/camera.rs`).
+
+## When in the frame cameras move, and what it all costs
+
+```text
+PreUpdate    the controllers are read
+Update       your systems: the player moves
+PostUpdate   1. the cameras are placed (follow, fixed, rail, first person), with the tweens
+             2. transforms are passed down from parents to children
+             3. the camera in use is chosen, blended and shaken (only with a CameraBlend
+                or a CameraShake in the game)
+then         the frame is drawn, and `View` becomes what it was drawn from
 ```
 
-A camera that does not turn either needs nothing from this page: a `Camera3d` with a
-`Transform::from_xyz(..).looking_at(..)` is one.
+- Cameras are placed after `Update` and before transforms are passed down, with the
+  [tweens](time.md#tweens). So they see where the player has just gone, and the picture
+  never lags the player by a frame.
+- A system of yours that must see this frame's camera goes in `PostUpdate`, after
+  `TransformSystems::Propagate`; one in `Update` sees last frame's, which is what "walk
+  away from the camera" wants.
+- Nothing here allocates per frame. A rail has eight points; everything else is a
+  handful of numbers on the camera's entity.
+- Each kind of camera is moved by a job of its own, added when the first component of
+  that kind is spawned. A game that uses none of them has no code for them and does no
+  work for them; a game that uses one has that one only.
+- The picture always fills the screen. Its shape is 4:3, or 16:9 for a game that asks
+  for it ([Display options](display.md)); the cameras need no change.
+- None of this has been run on a console.
 
-## 4. A camera on a rail
-
-A `RailCamera` moves along a line through a few points, to the place on the line that
-is nearest to its target, and looks at the target. A corridor, a street seen from the
-side, a boss room.
-
-```rust
-let rail = [
-    Vec3::new(-10.0, 5.0, -9.0),
-    Vec3::new(0.0, 6.0, -11.0),
-    Vec3::new(10.0, 5.0, -9.0),
-];
-commands.spawn((
-    Camera3d::default(),
-    RailCamera::new(player, &rail),
-    Transform::from_translation(rail[0]),
-));
-```
-
-A rail holds eight points at most (`RailCamera::POINTS`); more are left out. `speed` is
-how quickly the camera goes to its place on the rail, as the follow camera's.
-
-## 5. First person
-
-`FirstPerson` turns its entity to a `yaw` and a `pitch`, which a controller's right
-stick changes. Where the camera *is* stays yours: the simplest way is to make it a
-child of the player, at the height of the eyes.
-
-```rust
-commands.spawn((Player, Transform::from_xyz(0.0, 0.0, 5.0))).with_child((
-    Camera3d { near: 0.3, ..Camera3d::default() },
-    FirstPerson::new(Port::ONE),
-    Transform::from_xyz(0.0, 1.6, 0.0),
-));
-
-/// Walks the way the camera looks. (Do not turn the player itself: its child, the
-/// camera, would turn twice.)
-fn walk(looks: Query<&FirstPerson>, /* ... */) {
-    let Ok(look) = looks.single() else { return };
-    let velocity = (look.forward() * stick.y + look.right() * stick.x) * SPEED;
-}
-```
-
-`pitch_limit` (1.4 radians, 80°) is how far it looks up and down; `invert` makes stick
-up look down; `turn_speed` is radians a second at full stick. With `stick: None` the
-engine only applies `yaw` and `pitch`, and you change them: `look.turn(stick, seconds)`
-does what the stick would.
-
-## 6. A shake
-
-Put a `CameraShake` on a camera's entity, and when something hits, add trauma:
-
-```rust
-commands.spawn((Camera3d::default(), FollowCamera::new(player), CameraShake::default()));
-
-fn crash(mut shakes: Query<&mut CameraShake>) {
-    for mut shake in &mut shakes {
-        shake.add(0.6); // 1.0 is the most there is
-    }
-}
-```
-
-`trauma` fades by itself (`decay`, 0.8 a second). The picture moves by the *square* of
-it, so a little trauma is a tremble and a lot is a jolt, and two hits close together
-are felt as more than one. `offset` (0.3 m) and `turn` (0.05 radians) are how far it
-moves and turns at full trauma; `speed` (15) is how many wobbles a second.
-
-The shake is put on top of the picture, not into the camera: the camera's `Transform`
-does not change, so a follow camera goes on as if nothing had happened, and a camera
-you place yourself needs no "un-shake".
-
-The wobble is worked out from the time alone, with integer arithmetic: it is the same
-on every platform and in every run, and it does not use the game's [`Rng`](time.md).
-
-## 7. Several cameras, and gliding between them
-
-With more than one `Camera3d`, the picture is drawn from the one with the highest
-[`CameraPriority`](reference.md#camerapriority). A camera without one counts as 0;
-among equals, the camera that was made first wins.
-
-```rust
-// Cut to the camera over the door ...
-commands.entity(door_camera).insert(CameraPriority(1));
-// ... and back.
-commands.entity(door_camera).insert(CameraPriority(0));
-```
-
-Cameras that are not in use still follow, watch and slide, so they are in place when
-their turn comes.
-
-Give a camera a `CameraBlend` and the view **glides** to it when it takes over,
-instead of cutting: place, direction, field of view and the near and far distances
-all move over.
-
-```rust
-commands.spawn((
-    Camera3d { fov_degrees: 40.0, ..Camera3d::default() },
-    FixedCamera::new(player),
-    CameraBlend::new(1.5).ease(Ease::CubicInOut), // seconds; the curve is optional
-    Transform::from_xyz(-8.0, 5.0, -8.0),
-));
-```
-
-The blend belongs to the camera the view is going *to*. Both cameras keep moving while
-it runs. The curves are the [tweens'](time.md#6-tweens); one that overshoots
-(`Ease::BackOut`) makes the camera overshoot.
-
-A level from Blender brings a camera of its own. Either remove its `Camera3d` (as
-`examples/hopper` does) or give your camera a `CameraPriority` above 0.
-
-## 8. A marker over a character's head
-
-The [`View`](reference.md#view) resource is the viewpoint the last frame was drawn
-from. `world_to_screen` turns a point of the world into the 2D coordinates of
-[`Quad`](reference.md#quad), [`Sprite`](reference.md#sprite) and
-[`Text`](reference.md#text): (0, 0) is the centre of the screen, +y is up, one unit is
-one pixel.
-
-```rust
-#[derive(Component)]
-struct NameTag;
-
-fn setup(mut commands: Commands) {
-    commands.spawn((NameTag, Text::new("HERO", 1, Color(255, 255, 255)), Transform::default()));
-}
-
-fn name_tag(
-    view: Res<View>,
-    heroes: Query<&Transform, With<Hero>>,
-    mut tags: Query<&mut Transform, (With<NameTag>, Without<Hero>)>,
-) {
-    let (Ok(hero), Ok(mut tag)) = (heroes.single(), tags.single_mut()) else { return };
-    // Two metres above the feet. `None`: behind the camera, so off the screen with it.
-    let at = view
-        .world_to_screen(hero.translation + Vec3::Y * 2.0)
-        .unwrap_or(Vec2::splat(10_000.0));
-    tag.translation = at.extend(tag.translation.z);
-}
-```
-
-It is the renderer's own matrix, shake and blend included, so the marker lands on the
-pixel the point was drawn at (`examples/cameras` reads the picture back to check).
-
-Three things to know:
-
-- `Res<View>` is the **last** frame's view. While the camera moves, a marker placed
-  from it is one frame behind the world; at 50 frames a second that is hard to see.
-  For this frame's place of a camera you move yourself, make a view from it:
-  `View::new(&camera3d, &global_transform, &display)`.
-- A point off to the side still has a place, outside the screen. `view.half_size()` is
-  the screen's top right corner, to keep an arrow at the edge:
-  `at.clamp(-view.half_size(), view.half_size())`.
-- A game that scrolls its 2D world with [`Camera2d`](2d.md) gives the marker
-  `Parallax::FIXED`, so that it stays where it is put on the screen.
-
-## 9. Picking: from the screen into the world
-
-`screen_to_ray` is the other way round: the line into the world that is seen at a
-point of the screen. It starts at the camera and its direction has length 1; hand both
-to [`Collision::ray`](collision.md#2-rays).
-
-```rust
-fn point_at(view: Res<View>, scenes: Res<Scenes>, level: Res<Level>, cursor: Res<Cursor>) {
-    let Some(collision) = scenes.collision(level.0) else { return };
-    let (from, direction) = view.screen_to_ray(cursor.0); // a Vec2, (0, 0) the centre
-    if let Some(hit) = collision.ray(from, direction, 100.0) {
-        // hit.point is the place on the level under the cursor
-    }
-}
-```
-
-`view.screen_to_ray(Vec2::ZERO)` is what the middle of the screen looks at: the line
-of a shot in first person. Rays see the level only; for things with a
-[`Collider`](reference.md#collider), compare each one's distance from the line
-yourself.
-
-## 10. Split screen: not yet
+## Split screen: not yet
 
 Two pictures side by side are **not built**. What it takes is known and written down
 in the [roadmap](ROADMAP.md#010x--game-basics): the frame is drawn as one clear, one
@@ -407,653 +553,17 @@ the meshes for each camera, and a projection that knows its viewport is not 4:3.
 of it is hard, but it doubles the console's 3D work per frame, and it cannot be
 measured without a console, so it waits for one.
 
-## 11. Costs and limits
-
-- Nothing here allocates per frame. A rail has eight points; everything else is a
-  handful of numbers on the camera's entity.
-- A follow camera with `walls` asks the level one question a frame (the triangles in
-  the lookup cells between the player and the camera). Without `walls` it asks none.
-  With a `ball` it is a sweep (two while it aims), which looks at every lookup cell
-  under the box round the move: a little dearer than the line.
-- `CameraShake` and `CameraBlend` add one job that looks at every camera once a frame,
-  after transforms have been passed down. A game with neither does not have that job.
-- Cameras are placed after `Update` and before transforms are passed down, with the
-  [tweens](time.md). A system of yours that must see this frame's camera goes in
-  `PostUpdate`, after `TransformSystems::Propagate`; one in `Update` sees last
-  frame's, which is what "walk away from the camera" wants.
-- The picture always fills the screen. Its shape is 4:3, or 16:9 for a game that asks
-  for it ([Display options](display.md#4-a-wide-screen)); the cameras need no change.
-- None of this has been run on a console.
-
-## The features of this chapter, one by one
-
-### A camera that follows
-
-#### What it is
-
-A third-person camera: behind and above its target, looking at it, easing after it as
-it moves. The right stick can swing and tilt it, it can aim over the shoulder, and
-given the level it comes forward rather than look through a wall.
-
-#### Turn it on
-
-Put a [`FollowCamera`](reference.md#followcamera) on the camera's entity and tell it
-whom to follow. There is no system to write. A game without one has no code for it: it
-costs nothing unless used.
-
-#### Smallest example
-
-```rust
-use bevy_ps2::{Camera3d, FollowCamera};
-
-let player = commands.spawn((Player, Transform::from_xyz(0.0, 0.0, 0.0))).id();
-commands.spawn((
-    Camera3d::default(),
-    FollowCamera::new(player),          // 7 m behind, 3.5 m above
-    Transform::from_xyz(0.0, 3.5, 7.0), // where it starts
-));
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `distance`, `height` | 7, 3.5 | Metres behind and above; `.at(distance, height)` |
-| `look_height`, `look_ahead` | 1, 0 | The point it looks at: above the target's origin, and in front of it |
-| `speed` | 5 | The share of the gap it closes each second; 0 is no easing |
-| `swing` | `Swing::Free` | Which side it stands on: `Free`, `Behind` (cars), `Fixed` |
-| `stick` | `None` | The controller whose right stick swings it; `.stick(Port::ONE)` |
-| `turn_speed` | 2.5 | Radians a second at full stick |
-| `tilt_speed` | 0 | `.tilt(speed)`: the stick tilts it too, within `pitch_limits` (−0.35 to 1.2) |
-| `walls` | `None` | `.walls(level)`: the level whose collision it stays out of |
-| `margin` | 0.3 | Metres it stops in front of a wall |
-| `radius` | 0 | `.ball(radius)`: sweep a ball rather than a line against walls |
-| `aim`, `aim_distance`, `shoulder` | 0, 2, 0.5 | Aiming over the shoulder: set `aim` to 1 while the button is held |
-| `spring` | `false` | `.spring()`: ease with a critically damped spring |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): follows a character and comes forward rather
-  than look through a wall.
-- [`walker`](characters.md#the-walker-example): tilts, aims over the shoulder, keeps a ball's
-  width out of walls, eases with a spring.
-- [`motor`](characters.md#the-motor-example): the player's stick read relative to it.
-
-#### Used in
-
-Every example in which `FollowCamera` or `Swing` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`bumps`](collision.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
-| [`cameras`](#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 |  |
-| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 |  |
-| [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 |  |
-| [`motor`](characters.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |  |
-| [`scene`](examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 |  |
-| [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- A few dozen multiplications a frame; with `walls`, one ray a frame, or a sweep with
-  a `ball` (two while it aims).
-- It minds the level only, not `Collider`s. Coming forward is a cut, not a glide.
-- The camera moves after `Update`: a system in `Update` sees last frame's camera.
-- A target that is a child of something else is followed where it was drawn last frame.
-- With a spring, work out "forwards" for walking from its `yaw`, not its `Transform`
-  (`MoveRelativeTo` does that).
-
-#### Guide and reference
-
-- Guide: [Cameras: 1. A camera that follows](#1-a-camera-that-follows),
-  [2. Keeping it out of walls](#2-keeping-it-out-of-walls)
-- Reference: [`FollowCamera`](reference.md#followcamera), [`Swing`](reference.md#swing)
-- Related features: [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail),
-  [Camera shake](#camera-shake), [Characters moved by intent](characters.md#characters-moved-by-intent),
-  [Hiding an entity and all under it](models.md#hiding-an-entity-and-all-under-it), [Aim assist](aim.md#aim-assist-1)
-
-### Fixed cameras and cameras on a rail
-
-#### What it is
-
-A `FixedCamera` stays where its `Transform` puts it and turns to look at its target: a
-camera in a corner that watches. A `RailCamera` moves along a line through a few
-points, to the place on the line nearest its target, and looks at it: a corridor, a
-street seen from the side, a boss room.
-
-#### Turn it on
-
-Put a [`FixedCamera`](reference.md#fixedcamera) or a
-[`RailCamera`](reference.md#railcamera) on the camera's entity. A game without them
-has no code for them: each costs nothing unless used.
-
-#### Smallest example
-
-```rust
-// In a corner, watching the player:
-commands.spawn((
-    Camera3d { fov_degrees: 40.0, ..Camera3d::default() },
-    FixedCamera::new(player),
-    Transform::from_xyz(-8.0, 5.0, -8.0),
-));
-
-// On a rail through three points:
-let rail = [
-    Vec3::new(-10.0, 5.0, -9.0),
-    Vec3::new(0.0, 6.0, -11.0),
-    Vec3::new(10.0, 5.0, -9.0),
-];
-commands.spawn((
-    Camera3d::default(),
-    RailCamera::new(player, &rail),
-    Transform::from_translation(rail[0]),
-));
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `FixedCamera::new(target)` | | Whom it watches |
-| `look_height` (both) | 1 | It looks at a point this far above the target's origin |
-| `RailCamera::new(target, &points)` | | A rail through these points in order |
-| `speed` (rail) | 5 | How quickly it goes to its place on the rail, as the follow camera's; 0 is no easing |
-| `RailCamera::POINTS` | 8 | The most points a rail holds; more are left out |
-| `points()`, `nearest(point)` | | The rail; the place on it nearest to a point |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): a camera that watches from a corner and one that
-  slides along three points.
-- [`gleamway`](examples/gleamway.md): a fixed camera in a whole game.
-
-#### Used in
-
-Every example in which `FixedCamera` or `RailCamera` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`cameras`](#the-cameras-example) | `FixedCamera` at `examples/cameras/src/lib.rs` line 250; `RailCamera` at line 260 |  |
-| [`gleamway`](examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 424 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- Next to nothing a frame; nothing is allocated.
-- A rail holds eight points at most.
-- A camera that neither moves nor turns needs neither: a `Camera3d` with a
-  `Transform::from_xyz(..).looking_at(..)` is one.
-- Cameras that are not in use still watch and slide, so they are in place when their
-  turn comes.
-
-#### Guide and reference
-
-- Guide: [Cameras: 3. A fixed camera](#3-a-fixed-camera),
-  [4. A camera on a rail](#4-a-camera-on-a-rail)
-- Reference: [`FixedCamera`](reference.md#fixedcamera),
-  [`RailCamera`](reference.md#railcamera), [`Camera3d`](reference.md#camera3d)
-- Related features: [A camera that follows](#a-camera-that-follows),
-  [Several cameras and glides between them](#several-cameras-and-glides-between-them),
-  [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light)
-
-### A first-person camera
-
-#### What it is
-
-`FirstPerson` turns its entity to a yaw and a pitch, which a controller's right stick
-changes: looking around through the character's eyes. Where the camera is stays the
-game's; the simplest way is to make it a child of the player, at the height of the
-eyes.
-
-#### Turn it on
-
-Put a [`FirstPerson`](reference.md#firstperson) on the camera's entity and name a
-controller. A game without one has no code for it: it costs nothing unless used.
-
-#### Smallest example
-
-```rust
-commands.spawn((Player, Transform::from_xyz(0.0, 0.0, 5.0))).with_child((
-    Camera3d { near: 0.3, ..Camera3d::default() },
-    FirstPerson::new(Port::ONE),
-    Transform::from_xyz(0.0, 1.6, 0.0),
-));
-
-/// Walks the way the camera looks. (Do not turn the player itself: its child, the
-/// camera, would turn twice.)
-fn walk(looks: Query<&FirstPerson>, /* ... */) {
-    let Ok(look) = looks.single() else { return };
-    let velocity = (look.forward() * stick.y + look.right() * stick.x) * SPEED;
-}
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `yaw` | 0 | Radians about the upright axis: 0 looks along −z, more turns left |
-| `pitch` | 0 | Radians above the horizon |
-| `stick` | the port given | The controller whose right stick looks around; `None`: the game sets `yaw` and `pitch` |
-| `turn_speed` | 2.5 | Radians a second at full stick |
-| `pitch_limit` | 1.4 | The furthest it looks up and down, radians (80°) |
-| `invert` | `false` | Stick up looks down |
-| `turn(stick, seconds)` | | Does what the stick would, for a game that drives it |
-| `forward()`, `right()` | | The way it looks along the ground, length 1, for walking |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): a camera at the character's eyes, among the
-  other kinds.
-
-#### Used in
-
-Every example in which `FirstPerson` is found (looked for by `tools/doc-page.py index` in
-every example's code, asset scripts and asset files; the words looked for are the ones in
-this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`cameras`](#the-cameras-example) | `FirstPerson` at `examples/cameras/src/lib.rs` line 270 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- Next to nothing a frame.
-- It turns the camera only. Moving the player is the game's (or a
-  [`MoveIntent`](characters.md#characters-moved-by-intent) with `MoveRelativeTo(camera)`, which reads its `yaw`).
-- Do not turn the player the camera is a child of: the camera would turn twice.
-- `view.screen_to_ray(Vec2::ZERO)` is what the middle of the screen looks at: the line
-  of a shot.
-
-#### Guide and reference
-
-- Guide: [Cameras: 5. First person](#5-first-person)
-- Reference: [`FirstPerson`](reference.md#firstperson),
-  [`Camera3d`](reference.md#camera3d)
-- Related features: [A camera that follows](#a-camera-that-follows),
-  [World to screen and screen to world](#world-to-screen-and-screen-to-world), [Aim assist](aim.md#aim-assist-1),
-  [The controller](input.md#the-controller)
-
-### Camera shake
-
-#### What it is
-
-A `CameraShake` shakes the picture when something hits. The game adds "trauma", which
-fades by itself; the picture moves by the square of it, so a little is a tremble, a lot
-is a jolt, and two hits close together are felt as more than one.
-
-#### Turn it on
-
-Put a [`CameraShake`](reference.md#camerashake) on a camera's entity and call `add`
-when something hits. A game without a shake (or a camera blend) does not have its job:
-it costs nothing unless used, and nothing while it is still.
-
-#### Smallest example
-
-```rust
-commands.spawn((Camera3d::default(), FollowCamera::new(player), CameraShake::default()));
-
-fn crash(mut shakes: Query<&mut CameraShake>) {
-    for mut shake in &mut shakes {
-        shake.add(0.6); // 1.0 is the most there is
-    }
-}
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `trauma` | 0 | How hard it shakes now, 0 to 1 |
-| `decay` | 0.8 | Trauma lost each second |
-| `offset` | 0.3 | Metres it moves sideways and up at full trauma |
-| `turn` | 0.05 | Radians it turns at full trauma |
-| `speed` | 15 | Wobbles a second |
-| `add(amount)` | | Shakes harder |
-| `shaking()`, `now()` | | Whether it shakes; the movement and turn at this moment |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): a shake among every kind of camera.
-- [`gleamway`](examples/gleamway.md): a shake in a whole game.
-
-#### Used in
-
-Every example in which `CameraShake` is found (looked for by `tools/doc-page.py index` in
-every example's code, asset scripts and asset files; the words looked for are the ones in
-this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`cameras`](#the-cameras-example) | `CameraShake` at `examples/cameras/src/lib.rs` line 239 |  |
-| [`gleamway`](examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 359 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- The shake is put on top of the picture, not into the camera: the camera's
-  `Transform` does not change, so a follow camera goes on as if nothing had happened.
-- The picture is shaken only while that camera is the one in use.
-- The wobble is worked out from the time alone, with integer arithmetic: it is the
-  same on every platform and in every run, and does not use the game's `Rng`.
-- [`View`](reference.md#view) includes the shake, so a marker placed with
-  `world_to_screen` shakes with the world.
-
-#### Guide and reference
-
-- Guide: [Cameras: 6. A shake](#6-a-shake)
-- Reference: [`CameraShake`](reference.md#camerashake)
-- Related features: [A camera that follows](#a-camera-that-follows),
-  [Several cameras and glides between them](#several-cameras-and-glides-between-them), [Rumble](input.md#rumble-1),
-  [Random numbers that repeat](time.md#random-numbers-that-repeat)
-
-### Several cameras and glides between them
-
-#### What it is
-
-With more than one `Camera3d`, the picture is drawn from the one with the highest
-`CameraPriority`: change a number to cut to the camera over the door and back. Give a
-camera a `CameraBlend` and the view glides to it when it takes over, instead of
-cutting: place, direction, field of view and the near and far distances all move over.
-
-#### Turn it on
-
-Insert a [`CameraPriority`](reference.md#camerapriority) on a camera to choose it,
-and a [`CameraBlend`](reference.md#camerablend) on the camera the view should glide
-*to*. The blend's job is there only in a game with a `CameraBlend` or a `CameraShake`.
-
-#### Smallest example
-
-```rust
-commands.spawn((
-    Camera3d { fov_degrees: 40.0, ..Camera3d::default() },
-    FixedCamera::new(player),
-    CameraBlend::new(1.5).ease(Ease::CubicInOut), // seconds; the curve is optional
-    Transform::from_xyz(-8.0, 5.0, -8.0),
-));
-
-// Go to the camera over the door ...
-commands.entity(door_camera).insert(CameraPriority(1));
-// ... and back.
-commands.entity(door_camera).insert(CameraPriority(0));
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `CameraPriority(number)` | 0 without one | The camera with the highest number draws the picture; among equals, the one made first |
-| `CameraBlend::new(seconds)` | | How long the glide to this camera takes |
-| `ease` | `Ease::QuadraticInOut` | The curve of the glide; `.ease(ease)` sets another |
-
-#### Blender properties
-
-None: this is set in code.
-
-A level from Blender brings a camera of its own: remove its `Camera3d` or give your
-camera a `CameraPriority` above 0.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): four cameras, a glide from one to another.
-- [`gleamway`](examples/gleamway.md): priorities and a blend in a whole game.
-
-#### Used in
-
-Every example in which `CameraPriority`, `CameraBlend` or `Ease` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 |  |
-| [`debugs`](debugging.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 |  |
-| [`gleamway`](examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 |  |
-| [`tweens`](time.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- One look at each camera a frame, after transforms have been passed down.
-- Cameras that are not in use still follow, watch and slide. Both cameras keep moving
-  while a blend runs.
-- A curve that overshoots (`Ease::BackOut`) makes the camera overshoot.
-- One picture: split screen is not built.
-
-#### Guide and reference
-
-- Guide: [Cameras: 7. Several cameras, and gliding between them](#7-several-cameras-and-gliding-between-them)
-- Reference: [`CameraPriority`](reference.md#camerapriority),
-  [`CameraBlend`](reference.md#camerablend), [`Ease`](reference.md#ease)
-- Related features: [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail),
-  [A camera that follows](#a-camera-that-follows), [Camera shake](#camera-shake),
-  [Tweens](time.md#tweens)
-
-### World to screen and screen to world
-
-#### What it is
-
-The `View` resource is the viewpoint the last frame was drawn from. `world_to_screen`
-turns a point of the world into 2D screen coordinates: a name over a character's head,
-an arrow to a goal. `screen_to_ray` is the other way round: the line into the world
-seen at a point of the screen, for picking with a pointer or a crosshair.
-
-#### Turn it on
-
-Ask for `Res<View>` in a system: the plugin inserts the [`View`](reference.md#view)
-resource, so it is there in every game. There is nothing to add.
-
-#### Smallest example
-
-```rust
-fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,
-            mut tags: Query<&mut Transform, (With<NameTag>, Without<Hero>)>) {
-    let (Ok(hero), Ok(mut tag)) = (heroes.single(), tags.single_mut()) else { return };
-    // Two metres above the feet. `None`: behind the camera.
-    if let Some(at) = view.world_to_screen(hero.translation + Vec3::Y * 2.0) {
-        tag.translation = at.extend(tag.translation.z);
-    }
-}
-
-// The other way: the place on the level under a point of the screen.
-let (from, direction) = view.screen_to_ray(cursor.0); // a Vec2, (0, 0) the centre
-if let Some(hit) = collision.ray(from, direction, 100.0) { /* hit.point */ }
-```
-
-#### Settings and defaults
-
-There is nothing to set. The methods:
-
-| Setting | Default | What it is |
-|---|---|---|
-| `world_to_screen(point)` | | Where a point is on screen: (0, 0) the centre, +y up, pixels. `None` behind the camera |
-| `screen_to_ray(point)` | | Where the line starts (the camera) and its direction, length 1 |
-| `half_size()` | | Half the screen in pixels: its top right corner, to keep an arrow at the edge |
-| `eye()`, `lens()` | | Where the camera is and how it is turned; its field of view and distances |
-| `View::new(&camera3d, &global_transform, &display)` | | The view from any camera, for this frame's place of one you move yourself |
-| `aimed_at(&overlaps, level, reach, filter)` | | What is under the middle of the screen ([hit queries](aim.md#hit-queries-shots-and-swings)) |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`cameras`](#the-cameras-example): a marker and a name over the character's head,
-  and a ray from the screen onto the ground.
-- [`targets`](aim.md#the-targets-example): the crosshair's line into the world.
-
-#### Used in
-
-Every example in which `.world_to_screen`, `.screen_to_ray` or `View` is found (looked for
-by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |  |
-| [`debugs`](debugging.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 |  |
-| [`display`](display.md#the-display-example) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 |  |
-| [`extras`](models.md#the-extras-example) | `.world_to_screen` at `examples/extras/src/lib.rs` line 397; `View` at line 396 |  |
-| [`gleamway`](examples/gleamway.md) | `.world_to_screen` at `examples/gleamway/src/world.rs` line 704; `View` at line 678 |  |
-| `grabs` | `.world_to_screen` at `examples/grabs/src/lib.rs` line 412; `View` at line 365 |  |
-| [`lantern`](lighting.md#the-lantern-example) | `.world_to_screen` at `examples/lantern/src/lib.rs` line 439; `View` at line 413 |  |
-| [`targets`](aim.md#the-targets-example) | `.screen_to_ray` at `examples/targets/src/lib.rs` line 492; `View` at line 458 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**.
-- One matrix times a point.
-- `Res<View>` is the last frame's view: a marker placed from it is one frame behind
-  a moving camera.
-- It is the renderer's own matrix, shake and blend included, so a marker lands on the
-  pixel the point was drawn at.
-- `screen_to_ray` with `Collision::ray` sees the level only.
-- In a game that scrolls its 2D world, give the marker `Parallax::FIXED`.
-
-#### Guide and reference
-
-- Guide: [Cameras: 8. A marker over a character's head](#8-a-marker-over-a-characters-head),
-  [9. Picking](#9-picking-from-the-screen-into-the-world)
-- Reference: [`View`](reference.md#view), [`Hit`](reference.md#hit),
-  [`Parallax`](reference.md#parallax)
-- Related features: [Rays](collision.md#rays), [Hit queries: shots and swings](aim.md#hit-queries-shots-and-swings),
-  [Text](2d.md#text), [A scrolling 2D camera and parallax](2d.md#a-scrolling-2d-camera-and-parallax)
-
-## The examples of this chapter
-
-### The `cameras` example
-
-#### What it shows
-
-Every kind of camera the engine has: one that follows a character and stays out of a wall,
-one that watches from a corner, one on a rail, first person; a glide from one to another,
-a shake, a marker over the character's head and a ray from the screen onto the ground.
-
-#### Picture
-
-![The example cameras on screen](images/examples/cameras.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc cameras --run` |
-| In a browser | `./x web cameras --run` |
-| On a console | `./x ps2 cameras --release --run` |
-| Its checks | `./x pc cameras --test`, `./x web cameras --test`, `./x ps2 cameras --release --test` |
-
-#### Controls
-
-Left stick or d-pad: walk. Right stick: look round. Triangle: the next camera. Cross:
-shake. In a test and on a console a script plays the first seconds.
-
-#### What it checks
-
-20 checks in a run on a PC (`./x pc cameras --test`); the program prints each with `ok` or
-`FAIL`:
-
-- the follow camera keeps its distance and height in the open
-- without priorities the first camera is the one in use
-- the character walked behind the wall
-- the camera came forward to this side of the wall
-- nothing was ever between the camera and the character
-- the rail camera is at the place on its rail nearest the character
-- a marker put on the hat is on the hat on screen
-- the ray through the marker passes through the hat
-- a pick ray finds a known spot of the ground
-- the right stick swings the follow camera round the character
-- and turns the first-person camera
-- a blend starts from the camera the view is leaving
-- on the way the view is between the two, field of view and all
-- the blend ends on the fixed camera
-- the fixed camera has turned to the character
-- a shaken camera's picture moves at once
-- the shake moves the picture, no further than it may, and not the camera
-- the shake has faded and the view is the camera's again
-- the camera in use is the one with the highest priority
-- something was drawn
-
-The source has 5 `.check(` calls: some run more than once, or only on some platforms.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 285 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 293 |
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
-| [Aim assist](aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 223 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 149 |
-| [A camera that follows](#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 223; `Swing` at line 225 |
-| [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/lib.rs` line 250; `RailCamera` at line 260 |
-| [A first-person camera](#a-first-person-camera) | `FirstPerson` at `src/lib.rs` line 270 |
-| [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 239 |
-| [Several cameras and glides between them](#several-cameras-and-glides-between-them) | `CameraPriority` at `src/lib.rs` line 333; `CameraBlend` at line 233 |
-| [World to screen and screen to world](#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |
-| [The character controller](characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 211; `.walk` at line 393 |
-| [Characters moved by intent](characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 211 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200 |
-| [Rays](collision.md#rays) | `.ray` at `src/lib.rs` line 589 |
-| [Sweeps: things that move](collision.md#sweeps-things-that-move) | `.nearest` at `src/lib.rs` line 530 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 306 |
-| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 307; `GamepadButton` at line 324 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 226 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 316; `self_play` at line 313 |
-| [Baked light](lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 207 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 196; `Camera3d` at line 228 |
-| [Materials](models.md#materials) | `.unlit` at `src/lib.rs` line 207 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 659 |
-| [Fixed steps](time.md#fixed-steps) | `Fixed` at `src/lib.rs` line 225 |
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`CameraBlend`](reference.md#camerablend),
-  [`CameraPriority`](reference.md#camerapriority),
-  [`CameraShake`](reference.md#camerashake), [`Character`](reference.md#character),
-  [`ClearColor`](reference.md#clearcolor), [`Collision`](reference.md#collision),
-  [`Color`](reference.md#color), [`Controllers`](reference.md#controllers),
-  [`Display`](reference.md#display), [`FirstPerson`](reference.md#firstperson),
-  [`FixedCamera`](reference.md#fixedcamera),
-  [`FollowCamera`](reference.md#followcamera),
-  [`FrameStats`](reference.md#framestats), [`Mesh`](reference.md#mesh),
-  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
-  [`Port`](reference.md#port), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Quad`](reference.md#quad), [`RailCamera`](reference.md#railcamera),
-  [`Recording`](reference.md#recording), [`SceneId`](reference.md#sceneid),
-  [`Scenes`](reference.md#scenes), [`Swing`](reference.md#swing),
-  [`Text`](reference.md#text), [`View`](reference.md#view). Crates under them:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Not run on a console yet.
-
-#### Files
-
-`examples/cameras/src/lib.rs`.
-
-#### See also
-
-- Guide: [Cameras](camera.md)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+## Related chapters
+
+- [Characters](characters.md): the character the camera follows, and `MoveRelativeTo`,
+  which reads the stick relative to a camera.
+- [Collision](collision.md): the level's collision, rays and sweeps, which the wall test
+  and picking use.
+- [Aiming and hits](aim.md): aim assist for a follow camera, and what is under the
+  crosshair.
+- [Models](models.md): `Camera3d`, the lens itself, and `Hidden`.
+- [Input](input.md): the sticks, the fixed keys, recordings and rumble.
+- [Time, tweens and random numbers](time.md): the curves a blend takes.
+- [2D](2d.md): `Quad`, `Text` and the layers the marker is drawn in.
+- [Blender](BLENDER.md): what a level brings, its camera included.
+- [Reference](reference.md#cameras): every field of every type on this page.

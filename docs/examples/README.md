@@ -17,7 +17,7 @@ and △ buttons. The keys and the mouse that stand in for them on a PC and in a 
 are the same for every example: see [Input](../input.md#buttons). Many examples play by
 themselves at first in a test and on a console; in the window and on the web page F1
 starts that
-([Games that play by themselves](../input.md#games-that-play-by-themselves)).
+([Games that play by themselves](../input/more.md#games-that-play-by-themselves)).
 
 - What each example shows of the engine: [Features](../features.md).
 - What its Blender files may say: [Properties](../properties.md).
@@ -46,25 +46,27 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`hello`](../getting-started.md#the-hello-example) | The smallest program: it prints one line and reports success |  |
-| [`quads`](../getting-started.md#the-quads-example) | A Bevy game loop: 500 bouncing quads and a square that the player steers | <img src="../images/examples/quads.png" width="128" alt="quads"> |
+| [`hello`](../first-programs.md#the-hello-example) | The smallest program: it prints one line and reports success |  |
+| [`quads`](../first-programs.md#the-quads-example) | A Bevy game loop: 500 bouncing quads and a square that the player steers | <img src="../images/examples/quads.png" width="128" alt="quads"> |
 
 ## 2D
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`sprites`](../2d.md#the-sprites-example) | Textures and text: sprites at several sizes, tints and opacities, and the built-in font | <img src="../images/examples/sprites.png" width="128" alt="sprites"> |
-| [`pictures`](../2d.md#the-pictures-example) | Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all | <img src="../images/examples/pictures.png" width="128" alt="pictures"> |
+| [`sprites`](../2d/pictures.md#the-sprites-example) | Textures and text: sprites at several sizes, tints and opacities, and the built-in font | <img src="../images/examples/sprites.png" width="128" alt="sprites"> |
+| [`pictures`](../2d/pictures.md#the-pictures-example) | Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all | <img src="../images/examples/pictures.png" width="128" alt="pictures"> |
+| [`fullcolour`](../2d/pictures.md#the-fullcolour-example) | One smooth picture twice: as `.full.png`, which keeps every colour, and as an ordinary `.png`, reduced to a palette. | |
 
 ## 3D and models
 
 | Example | What it shows | Picture |
 |---|---|---|
 | [`cubes`](../models.md#the-cubes-example) | 3D: lit cubes, a camera and a depth buffer, with text on top | <img src="../images/examples/cubes.png" width="128" alt="cubes"> |
-| [`models`](../models.md#the-models-example) | Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from differently coloured parts | <img src="../images/examples/models.png" width="128" alt="models"> |
+| [`models`](../models/materials.md#the-models-example) | Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from differently coloured parts | <img src="../images/examples/models.png" width="128" alt="models"> |
 | [`gallery`](gallery.md) | Five props made in Blender, shown one at a time on a turning stand: vertex colours, a texture, several materials, see-through glass and a cut-out | <img src="../images/examples/gallery.png" width="128" alt="gallery"> |
-| [`extras`](../models.md#the-extras-example) | More for models: a field of crates that is one entity, pictures that face the camera, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, and a box riding on its fin | <img src="../images/examples/extras.png" width="128" alt="extras"> |
-| [`auto-lod`](../lod.md#the-auto-lod-example) | Automatic levels of detail: a statue of 20,160 triangles, cut by the converter to 2,000 triangles and three coarser versions with smaller textures, and a column whose version made by hand is kept | <img src="../images/examples/auto-lod.png" width="128" alt="auto-lod"> |
+| [`extras`](../models/billboards-and-copies.md#the-extras-example) | More for models: a field of crates that is one entity, pictures that face the camera, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, and a box riding on its fin | <img src="../images/examples/extras.png" width="128" alt="extras"> |
+| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | Automatic levels of detail: a statue of 20,160 triangles, cut by the converter to 2,000 triangles and three coarser versions with smaller textures, and a column whose version made by hand is kept | <img src="../images/examples/auto-lod.png" width="128" alt="auto-lod"> |
+| [`lod-props`](../lod/examples.md#the-lod-props-example) | Level-of-detail settings as custom properties of an object: four identical urns of 4,032 triangles, each made into something else by LodTopTriangles, LodTopTexture, LodLevels with LodTextures and LodColours, or NoAutoLod. | |
 
 ## Animation
 
@@ -83,7 +85,8 @@ Where to begin reading.
 | [`walker`](../characters.md#the-walker-example) | A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head | <img src="../images/examples/walker.png" width="128" alt="walker"> |
 | [`motor`](../characters.md#the-motor-example) | Movement by components: a player and a scripted walker are both moved only by `MoveIntent` |  |
 | [`ledges`](../climbing.md#the-ledges-example) | Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs a high one, hangs and pulls itself up | <img src="../images/examples/ledges.png" width="128" alt="ledges"> |
-| [`climb`](../climbing.md#the-climb-example) | Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up | <img src="../images/examples/climb.png" width="128" alt="climb"> |
+| [`climb`](../climbing/climb.md#the-climb-example) | Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up | <img src="../images/examples/climb.png" width="128" alt="climb"> |
+| [`grabs`](../climbing.md#the-grabs-example) | Grab points by property: a yard from Blender whose collision objects say which edges can be grabbed; a block's top edges are grab points unless it says NoGrab, a plank of one face has none unless it says Ledge; the edges found are drawn as yellow bars. | |
 
 ## Hits and aiming
 
@@ -103,19 +106,20 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`cameras`](../camera.md#the-cameras-example) | Every kind of camera the engine has: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen onto the ground | <img src="../images/examples/cameras.png" width="128" alt="cameras"> |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | Every kind of camera the engine has: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen onto the ground | <img src="../images/examples/cameras.png" width="128" alt="cameras"> |
 
 ## Effects and lighting
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`sparks`](../particles.md#the-sparks-example) | A fountain of sparks made of small quads, one entity for each spark, with the frame's work time on screen | <img src="../images/examples/sparks.png" width="128" alt="sparks"> |
-| [`embers`](../particles.md#the-embers-example) | Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-shot, with and without a picture, in 2D and in 3D behind and in front of a wall and a pane of glass | <img src="../images/examples/embers.png" width="128" alt="embers"> |
-| [`mixes`](../effects.md#the-mixes-example) | The three ways something can be mixed with what is behind it: over it, added to it, taken away from it | <img src="../images/examples/mixes.png" width="128" alt="mixes"> |
-| [`mist`](../effects.md#the-mist-example) | Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, and a pond whose texture slides | <img src="../images/examples/mist.png" width="128" alt="mist"> |
-| [`fog`](../effects.md#the-fog-example) | Fog by distance over a world-sized view: nine blocks out to 100 metres in a fog from 45 to 95 metres, then a thick one from 10 to 40 in another colour, then none, then under coloured lights |  |
-| [`dusk`](../lighting.md#the-dusk-example) | A walled yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, and a sky | <img src="../images/examples/dusk.png" width="128" alt="dusk"> |
-| [`lantern`](../lighting.md#the-lantern-example) | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, and a lantern that lights the crate beside it | <img src="../images/examples/lantern.png" width="128" alt="lantern"> |
+| [`sparks`](../particles/examples.md#the-sparks-example) | A fountain of sparks made of small quads, one entity for each spark, with the frame's work time on screen | <img src="../images/examples/sparks.png" width="128" alt="sparks"> |
+| [`embers`](../particles/examples.md#the-embers-example) | Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-shot, with and without a picture, in 2D and in 3D behind and in front of a wall and a pane of glass | <img src="../images/examples/embers.png" width="128" alt="embers"> |
+| [`mixes`](../effects/blend-modes.md#the-mixes-example) | The three ways something can be mixed with what is behind it: over it, added to it, taken away from it | <img src="../images/examples/mixes.png" width="128" alt="mixes"> |
+| [`mist`](../effects/fog.md#the-mist-example) | Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, and a pond whose texture slides | <img src="../images/examples/mist.png" width="128" alt="mist"> |
+| [`fog`](../effects/fog.md#the-fog-example) | Fog by distance over a world-sized view: nine blocks out to 100 metres in a fog from 45 to 95 metres, then a thick one from 10 to 40 in another colour, then none, then under coloured lights |  |
+| [`dusk`](../lighting/examples.md#the-dusk-example) | A walled yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, and a sky | <img src="../images/examples/dusk.png" width="128" alt="dusk"> |
+| [`lantern`](../lighting/examples.md#the-lantern-example) | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, and a lantern that lights the crate beside it | <img src="../images/examples/lantern.png" width="128" alt="lantern"> |
+| [`surfaces`](../effects.md#the-surfaces-example) | Surfaces set in Blender: a level whose objects carry the custom properties Blend (add, subtract), ScrollU, ScrollV and NoFog; a glowing pane and a shade pane on a wall, water that flows, and a far post the fog leaves alone. | |
 
 ## Sound
 
@@ -131,7 +135,7 @@ Where to begin reading.
 | Example | What it shows | Picture |
 |---|---|---|
 | [`gamepad`](../input.md#the-gamepad-example) | The controller without Bevy: a square moved with the d-pad or the left stick |  |
-| [`players`](../input.md#the-players-example) | Two players, two controllers: each moves a square of their own | <img src="../images/examples/players.png" width="128" alt="players"> |
+| [`players`](../input/more.md#the-players-example) | Two players, two controllers: each moves a square of their own | <img src="../images/examples/players.png" width="128" alt="players"> |
 
 ## UI
 

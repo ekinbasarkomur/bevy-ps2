@@ -1,0 +1,16 @@
+[package]
+name = "lod-props"
+description = "Level-of-detail settings as custom properties of an object: four identical urns of 4,032 triangles, each made into something else by LodTopTriangles, LodTopTexture, LodLevels with LodTextures and LodColours, or NoAutoLod."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

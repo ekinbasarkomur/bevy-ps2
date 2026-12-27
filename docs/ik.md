@@ -160,7 +160,7 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | `Leg` at `examples/climb/src/lib.rs` line 231 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `Leg` at `examples/climb/src/lib.rs` line 231 |  |
 | [`feet`](#the-feet-example) | `FootIk` at `examples/feet/src/lib.rs` line 207; `Leg` at line 210 |  |
 
 #### Cost and limits
@@ -231,7 +231,7 @@ The component and its targets are set in code.
 
 #### Example program
 
-- [`climb`](climbing.md#the-climb-example): a figure without a climbing animation, its hands
+- [`climb`](climbing/climb.md#the-climb-example): a figure without a climbing animation, its hands
   held to the ledge it hangs from; a check that they are within 3 cm of it.
 
 #### Used in
@@ -242,7 +242,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing.md#the-climb-example) | `HandIk` at `examples/climb/src/lib.rs` line 230; `Leg` at line 231 |  |
+| [`climb`](climbing/climb.md#the-climb-example) | `HandIk` at `examples/climb/src/lib.rs` line 230; `Leg` at line 231 |  |
 | [`feet`](#the-feet-example) | `Leg` at `examples/feet/src/lib.rs` line 210 |  |
 
 #### Cost and limits
@@ -259,8 +259,8 @@ words looked for are the ones in this sentence):
 - Guide: [More for models: 8. Hands on points](#hands-on-points)
 - Reference: [`HandIk`](reference.md#handik), [`Leg`](reference.md#leg),
   [`two_bone_ik`](reference.md#two_bone_ik)
-- Related features: [Feet on the ground](#feet-on-the-ground-1), [Climbing](climbing.md#climbing),
-  [Grab points and vaulting](climbing.md#grab-points-and-vaulting-1), [Bones and skins](animation.md#bones-and-skins)
+- Related features: [Feet on the ground](#feet-on-the-ground-1), [Climbing](climbing/climb.md#climbing),
+  [Grab points and vaulting](climbing.md#grab-points-and-vaulting), [Bones and skins](animation.md#bones-and-skins)
 
 ## The examples of this chapter
 
@@ -309,7 +309,7 @@ off. In a test and on a console a script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 235 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 235 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 137; `SceneId` at line 79 |
 | [`CH_<Name>` collections](BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Strider.glb` |
 | [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 249; `.animation` at line 304 |
@@ -322,7 +322,7 @@ off. In a test and on a console a script plays the first seconds.
 | [Feet on the ground](#feet-on-the-ground-1) | `FootIk` at `src/lib.rs` line 207; `Leg` at line 210 |
 | [Hands on points](#hands-on-points-1) | `Leg` at `src/lib.rs` line 210 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 247; `GamepadButton` at line 272 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 258 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 258 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 169; `Camera3d` at line 226 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 385 |
 - **Engine types:** [`AnimationPlayer`](reference.md#animationplayer),

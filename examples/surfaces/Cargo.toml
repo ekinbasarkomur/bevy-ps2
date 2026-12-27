@@ -1,0 +1,17 @@
+[package]
+name = "surfaces"
+description = "Surfaces set in Blender: a level whose objects carry the custom properties Blend (add, subtract), ScrollU, ScrollV and NoFog; a glowing pane and a shade pane on a wall, water that flows, and a far post the fog leaves alone."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

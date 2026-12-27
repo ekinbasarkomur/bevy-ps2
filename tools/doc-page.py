@@ -6,8 +6,8 @@ book, and keeps what is written from the examples' code in step.
     tools/doc-page.py example <name> --page            (a whole small game: docs/examples/<name>.md)
     tools/doc-page.py property <Name> --chapter=docs/effects.md
     tools/doc-page.py feature "Fog by distance" --chapter=docs/effects.md
-    tools/doc-page.py index [--check]
-    tools/doc-page.py quotes
+    tools/doc-page.py index [--check] [--only=docs/effects.md]
+    tools/doc-page.py quotes [--only=docs/effects.md]
 
 The book is chapters by topic (docs/<topic>.md). A chapter explains its topic whole; in
 it, three kinds of section are known by their headings and checked by tools/check-docs.py:
@@ -41,7 +41,7 @@ asset files:
   row gets one under "Not sorted yet" (move it to its category by hand), and an
   example's row is led to where its section is now.
 `index --check` changes nothing and fails if anything would change: tools/check-docs.py
-runs it.
+runs it. `--only=<page>[,<page>...]` writes those pages alone.
 
 Code in the book is quoted from the examples, which are compiled and checked, never
 made up. A quoted block has a line right above it that says where it is from:
@@ -67,9 +67,7 @@ SECTIONS = {
     "properties": ["What it does", "Where to put it in Blender", "Value and default", "What it becomes in the game", "Example",
                    "The same from code", "What the converter and the loader do", "Try changing", "Common mistakes", "Shown by",
                    "Used in", "Limits and messages"],
-    "features": ["What it is", "Turn it on", "Smallest example", "How it works", "A bigger example", "Try changing", "Common mistakes",
-                 "Settings and defaults", "Blender properties", "Example program", "Used in", "Cost and limits",
-                 "Guide and reference"],
+    "features": ["Try changing", "Common mistakes", "Used in"],
 }
 # What a section inside a chapter must have (an example with a page of its own has all
 # of SECTIONS). Anything else of SECTIONS that it has must stand in that order; a chapter
@@ -85,7 +83,7 @@ NEEDED = {
 OPTIONAL = {
     "examples": {"Its assets", "A tour of the source", "Ideas to change"},
     "properties": {"The same from code", "What the converter and the loader do", "Try changing", "Common mistakes"},
-    "features": {"How it works", "A bigger example", "Try changing", "Common mistakes"},
+    "features": {"Try changing", "Common mistakes"},
 }
 # Code quoted from the repository: a line "From `path`:" or "From `path`, lines 10-24:"
 # right above a code block. tools/check-docs.py checks that the block is still in the file.
@@ -822,7 +820,9 @@ def index(kind, text):
     targets = {}
     for name, part in found.items():
         if not name.endswith(" (twice)"):
-            targets[(part.path, part.anchor if part.level > 1 else "")] = name
+            targets[(part.path, part.anchor)] = name
+            if part.level == 1:
+                targets[(part.path, "")] = name
     seen, out = set(), []
     for line in text.rstrip("\n").split("\n"):
         row = re.match(r"\| \[([^\]]*)\]\(([^)]*)\)", line)
@@ -853,12 +853,15 @@ def index(kind, text):
     return "\n".join(out) + "\n"
 
 
-def reindex(check=False):
+def reindex(check=False, only=None):
     """Brings every "Used in", every example's "Uses" and the three indexes in step.
-    Returns the pages that changed (or, with `check`, that would)."""
+    Returns the pages that changed (or, with `check`, that would). With `only`, no other
+    page than that one is written (for several people at work on different chapters)."""
     changed = []
 
     def write(path, new):
+        if only and path not in only.split(","):
+            return
         if new != book()[path][0]:
             if path not in changed:
                 changed.append(path)
@@ -911,11 +914,11 @@ def main():
     if not arguments or "help" in options or arguments[0] not in ("example", "property", "feature", "index", "quotes"):
         sys.exit(__doc__)
     if arguments[0] == "quotes":
-        wrong = [line for path in sorted(book_pages()) for line in check_quotes(path, fix=True)]
+        wrong = [line for path in sorted(book_pages()) if path in options.get("only", path).split(",") for line in check_quotes(path, fix=True)]
         print("\n".join(wrong) if wrong else "quotes: every quoted block is in its file; line numbers are right")
         sys.exit(1 if wrong else 0)
     if arguments[0] == "index":
-        changed = reindex(check="check" in options)
+        changed = reindex(check="check" in options, only=options.get("only"))
         if "check" in options:
             for path in changed:
                 print(f"{path} is not in step with the examples: run tools/doc-page.py index")

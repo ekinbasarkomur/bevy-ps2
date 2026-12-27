@@ -136,6 +136,18 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
   as objects of their own and the smaller textures are not shown yet. Guide:
   [Automatic levels of detail](docs/lod.md).
+- **Four examples for Blender properties and names that no example showed.**
+  `examples/surfaces`: a level whose objects carry `Blend`, `ScrollU`, `ScrollV` and
+  `NoFog`; the game checks the components they became and the colours on screen, 21
+  checks (2,000 KiB of RAM on the console).
+  `examples/fullcolour`: one gradient of 16,384 colours as `gradient.full.png` (kept
+  whole, 64 KB of video memory) and as an ordinary `.png` (reduced to a palette, 17 KB),
+  side by side, 12 checks. `examples/grabs`: `NoGrab` and `Ledge` on the objects of a
+  `COL_` collection decide which edges become grab points; the edges found are drawn,
+  15 checks. `examples/lod-props`: `LodTopTriangles`, `LodTopTexture`, `LodLevels`,
+  `LodTextures`, `LodColours` and `NoAutoLod` as custom properties of four identical
+  urns, read back from what the converter made, 12 checks. All pass on PC and web and
+  build for the console (1,602, 2,038 and 2,037 KiB of RAM); none has run on a console.
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
@@ -370,7 +382,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   and stopping at its end, up and over, letting go, the same at 50 and 60 frames a
   second). Measured on a PC (Apple M-series, release, not a console): at most 8 µs a
   frame in `examples/climb`; on a console expected well under 0.1 ms, not measured.
-  Guide: [Climbing](docs/climbing.md#climbing-the-body-on-a-spring).
+  Guide: [Climbing](docs/climbing/climb.md#climbing).
 - **Hands on points: `HandIk`.** Arms turned at the shoulder and elbow
   (`two_bone_ik`) so each hand reaches a point the game sets each frame (`targets`),
   the elbows bending backwards and out; arms named with `Leg` (an arm without a hand
@@ -520,7 +532,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   page) or **Play by itself** (page and gallery) starts the game again playing by itself
   exactly as its test does, and F1 again gives it back to the player.
   `bevy_ps2::self_play_asked()` says the player asked for that.
-  [Input](docs/input.md#games-that-play-by-themselves).
+  [Input](docs/input/more.md#games-that-play-by-themselves).
 - **Bevy's vector maths on the vector unit VU0.** On a console every function gives
   exactly the FPU's result (selftest 28 of 28), each runs 3 to 18 times faster than on
   the FPU, and a frame's work went down by 12.8 % in `puppet` (3 970 to 3 434 µs, three
@@ -578,7 +590,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,
   `embers` (34 checks on PC and web), and a new section,
-  [Particles](docs/particles.md#particles-1).
+  [Particles](docs/particles.md#emitters).
   - `Emitter`, a component that holds a fixed number of particles in an array made
     once: no entity per particle, nothing allocated while it runs. A rate (so many a
     second) and bursts (`emitter.burst(n)`), a lifetime, a start velocity with a
@@ -1201,7 +1213,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   does the same). The converter writes such a material as unlit with the emission's
   colour and texture; before, it came out black. `Mesh3d::unlit` already existed and is
   what it sets; meshes with vertex colours and a Principled BSDF are lit on top of their
-  colours, as before. Guide: [docs/BLENDER.md](docs/lighting.md#baked-light-the-blender-side).
+  colours, as before. Guide: [docs/BLENDER.md](docs/lighting.md#in-blender-an-emission-material).
 - **Coloured lights for what moves**: `Sun` (a component: colour, brightness, shining
   along its entity's −z; up to three are used) and `Ambient` (a resource: one colour
   from the sky above, one from the ground below). Inserting `Ambient` switches lit

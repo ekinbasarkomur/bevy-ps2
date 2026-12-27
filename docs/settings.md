@@ -102,7 +102,7 @@ a web page has [its own](#4-options-in-a-web-pages-address).
 | `PS2_DUMP_FRAME` | a frame number | every frame | With `PS2_DUMP`: only that frame is written | [Three platforms](PLATFORMS.md#seeing-the-picture) |
 | `PS2_AUDIO_DUMP` | a file name ending in `.wav` | not set | Writes the game's sound to that file, with or without a window | [Sound and music](audio.md) |
 | `PS2_WINDOW_FRAMES` | a number of frames | not set | With `--run`: closes the window after that many frames | [Getting started](getting-started.md#environment-variables) |
-| `PS2_SELF_PLAY` | `1` | not set | With `--run`: the game plays by itself, as its test does. The window sets it when you press F1 | [Input](input.md#games-that-play-by-themselves) |
+| `PS2_SELF_PLAY` | `1` | not set | With `--run`: the game plays by itself, as its test does. The window sets it when you press F1 | [Input](input/more.md#games-that-play-by-themselves) |
 
 `PS2_CLOCK`, `PS2_ASPECT` and `PS2_VRAM_MB` say so in one line when their value is not
 one they understand, and ignore it. `PS2_CLOCK` and `PS2_ASPECT` win over what the game
@@ -151,7 +151,7 @@ debug = ["bevy_ps2/debug"]
 
 | File | What it sets | Guide |
 |---|---|---|
-| `<game>/assets/lod.toml` | The automatic levels of detail: how many coarser versions the converter makes of a model, their triangle counts, texture sizes, colours and distances, for the whole game, a kind of model, or one file. The keys are the same names as the custom properties (`LodLevels`, `LodTopTriangles`, `LodTopTexture`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`, `NoAutoLod`) | [Automatic levels of detail](lod.md#the-settings) |
+| `<game>/assets/lod.toml` | The automatic levels of detail: how many coarser versions the converter makes of a model, their triangle counts, texture sizes, colours and distances, for the whole game, a kind of model, or one file. The keys are the same names as the custom properties (`LodLevels`, `LodTopTriangles`, `LodTopTexture`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`, `NoAutoLod`) | [Automatic levels of detail](lod/automatic.md#the-settings) |
 | `tools/build-settings/<setting>.toml` | The compiler settings that `--opt=<setting>` chooses between. They belong to the engine; a game picks one, it does not edit them | [Build settings](build-settings.md#the-settings) |
 | `tools/size-guard.txt` | The recorded sizes of three example programs, which CI compares every build with | [Testing](testing.md#the-size-guard) |
 
@@ -167,7 +167,7 @@ What an artist sets in Blender (custom properties and names) is in
 | `tools/assets.py <assets-folder> <out-folder>` | none | Prepares a whole assets folder as `./x` does | [Assets](assets.md#tools-you-can-run-by-hand) |
 | `tools/gltf2scene.py scene.glb [out-folder [prefix]]` | `--max-size=<pixels>` (default 256): the longest side a texture may keep. `--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom`, `--ledge-cell` (each `=<number>`): the rule for grab points, see [Collision](climbing.md#grab-points-and-vaulting). `--lod-settings=<file>`: the `lod.toml` to read. `--lod-cache=<folder>`: where simplified meshes are remembered between builds | One Blender export to a `.scn` scene file and its textures | [Assets](assets.md#tools-you-can-run-by-hand), [Automatic levels of detail](lod.md) |
 | `tools/img2qoi.py picture.png [out.qoi]` | none | One picture to `.qoi` | [Assets](assets.md#tools-you-can-run-by-hand) |
-| `tools/lod.py --self-test` | | Checks the simplifier that makes the levels of detail | [Automatic levels of detail](lod.md#how-it-works) |
+| `tools/lod.py --self-test` | | Checks the simplifier that makes the levels of detail | [Automatic levels of detail](lod/automatic.md#how-it-works) |
 | `tools/build-report.py <converted-assets-folder>` | `--full`: the lists, not one line. `--name=<game>`. `--elf=<file>` or `--wasm=<file>`: the program, for its size | What a build holds against a PS2's budgets | [Performance](performance.md#the-build-report) |
 | `tools/pc-test <program> [assets-folder]` | `-t <seconds>` (default 60): how long to wait for a result | Runs a PC program as a test | [Testing](testing.md#running-tests) |
 | `node tools/web-test.mjs <game.wasm>` | `--frames <n>` (default 3000) | Runs a web program as a test, under Node | [Testing](testing.md#a-longer-self-test-on-the-web) |

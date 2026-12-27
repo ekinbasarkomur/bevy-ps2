@@ -171,7 +171,7 @@ Rules for the artist that keep meshes off the CPU's cutting path.
 - **For:** `cpu_micros` high.
 - **Our status:** **partly built.** The rules are written
   ([Performance](../performance.md#3d), [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take),
-  [Effects](../effects.md#4-cut-long-surfaces-into-pieces)) and the counters exist; the
+  [Effects](../effects/fog.md#cut-long-surfaces-into-pieces)) and the counters exist; the
   converter does not cut the ground into tiles itself.
 - **Used in:** no sourced example.
 
@@ -202,7 +202,7 @@ fixed cost.
 headers alone *(console)*.
 
 **The balance.** Do not make everything one mesh, or culling stops working. Merge "what
-is seen together at one glance". [More for models](../models.md#6-many-copies) shows
+is seen together at one glance". [More for models](../models/billboards-and-copies.md#many-copies-of-one-mesh) shows
 `Mesh::repeated`.
 
 **How the repository differs.** The catalog only knows merging in Blender; the
@@ -338,7 +338,7 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
 
 **How the repository differs.** The catalog does not know `Instances`: one entity that
 holds many copies, with a fixed capacity, each copy culled on its own
-([More for models](../models.md#6-many-copies)). It saves entities, not the hand-off to
+([More for models](../models/billboards-and-copies.md#many-copies-of-one-mesh)). It saves entities, not the hand-off to
 VU1 per copy.
 
 ## Smaller vertex data
@@ -410,7 +410,7 @@ camera.
 - **Our status:** **partly built.** `Billboard` (`crates/bevy_ps2/src/billboard.rs:51`),
   a picture that faces the camera, with frames from a sheet; not run on a console.
   Pictures of a model taken from one or eight angles are not built. Counter:
-  `FrameStats::billboards`. Guide: [More for models](../models.md#1-billboards).
+  `FrameStats::billboards`. Guide: [More for models](../models/billboards-and-copies.md#billboards).
 - **Used in:** no sourced example of flat pictures for far objects.
 
 **How it works.** Take a picture of the object ahead of time and put it on a rectangle
@@ -471,7 +471,7 @@ camera.
   (`crates/bevy_ps2/src/particles.rs:100`): the CPU moves each particle and sends a run of
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
-  [Effects](../particles.md#particles-1).
+  [Effects](../particles.md#emitters).
 - **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/sprite/sprite.gc`).
 
 **How it works (the catalog's way).** A particle is a position, a size and a colour.
@@ -496,7 +496,7 @@ surface: water, lava, clouds.
 - **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs:1087`)
   works on a PC and the web. On a console a scrolled mesh is drawn by the main CPU,
   because the two VU1 programs with the offset are not assembled
-  ([Effects](../effects.md#water-and-other-moving-textures)). Scrolled meshes are counted
+  ([Effects](../effects/moving-textures.md#textures-that-move)). Scrolled meshes are counted
   in `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
 - **Used in:** no sourced example.
 
@@ -513,7 +513,7 @@ ones.
 - **For:** wrong-looking fog and light over long surfaces; wasted VU1 time on tiny
   triangles.
 - **Our status:** **partly built.** The rule is written (4 m ground pieces in
-  [Effects](../effects.md#4-cut-long-surfaces-into-pieces), 10 to 20 m tiles in
+  [Effects](../effects/fog.md#cut-long-surfaces-into-pieces), 10 to 20 m tiles in
   [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take)); the converter has no step
   for it. No counter.
 - **Used in:** Sony's 2003 talk: VU1 "often stalls on big polygons – Subdivide when possible"; "Keep polygons GS friendly – 32 pixels wide" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slides 20, 27).

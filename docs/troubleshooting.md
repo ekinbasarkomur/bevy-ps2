@@ -132,8 +132,8 @@ how many): a self-test longer than that needs `test_frames` in the game's `Cargo
 | No sound in the browser | Browsers allow sound only after a key press or a click |
 | The keyboard does nothing | Click the page (or the window) once so that it has the keyboard; keys are listed in [Input](input.md#keyboard-and-mouse) |
 | The mouse does nothing | Click the game's picture (or the window) first: that gives the game the mouse, for the right stick and the triggers. Escape gives it back. In the window the mouse stops turning the stick at the screen's edge; move it back |
-| The game starts playing by itself, or ignores the controller for a while | F1 or **Play by itself** was pressed: the game runs as its test does. Press F1 again to play ([Input](input.md#games-that-play-by-themselves)) |
-| A game that plays itself in its test just waits in the window or the browser | That is on purpose: there a person plays. F1, or **Play by itself** on the page, lets it play by itself ([Input](input.md#games-that-play-by-themselves)) |
+| The game starts playing by itself, or ignores the controller for a while | F1 or **Play by itself** was pressed: the game runs as its test does. Press F1 again to play ([Input](input/more.md#games-that-play-by-themselves)) |
+| A game that plays itself in its test just waits in the window or the browser | That is on purpose: there a person plays. F1, or **Play by itself** on the page, lets it play by itself ([Input](input/more.md#games-that-play-by-themselves)) |
 | Escape does not close the window | The first Escape gives the mouse back; the next one closes the window |
 | A program runs on PC and console but not on the web | It has a frame loop of its own. A web page cannot block: only games built on `Ps2Plugin`, or programs that run to completion, work there |
 | `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB`, `?ram=`, or `ram_mb` in the game's `Cargo.toml`). Remove it before trusting a result |

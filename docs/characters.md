@@ -375,7 +375,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](collision.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 317; `.walk` at line 392 |  |
-| [`cameras`](camera.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211; `.walk` at line 393 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211; `.walk` at line 393 |  |
 | [`forage`](examples/forage.md) | `.walk` at `examples/forage/src/lib.rs` line 317 |  |
 | [`gleamway`](examples/gleamway.md) | `Character` at `examples/gleamway/src/world.rs` line 290; `.walk` at line 636 |  |
 | [`hopper`](examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 93; `.walk` at line 235 |  |
@@ -469,7 +469,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](collision.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 317 |  |
-| [`cameras`](camera.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211 |  |
 | [`gleamway`](examples/gleamway.md) | `Character` at `examples/gleamway/src/world.rs` line 290 |  |
 | [`hopper`](examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 93 |  |
 | [`motor`](#the-motor-example) | `MoveIntent` at `examples/motor/src/lib.rs` line 321; `CharacterState` at line 182; `Character` at line 323 |  |
@@ -556,7 +556,7 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 312 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 312 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
 | [Aim assist](aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 282 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
@@ -569,10 +569,10 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 178 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 179 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 341; `GamepadButton` at line 351 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 284 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 117; `self_play` at line 315 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 284 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 117; `self_play` at line 315 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 293 |
-| [Hiding an entity and all under it](models.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 307 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 307 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 570 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),
   [`Character`](reference.md#character),
@@ -602,7 +602,7 @@ Not run on a console yet.
 
 - Guide: [A capsule, crouching and a ledge
   guard](#a-capsule-crouching-and-a-ledge-guard), [Keeping it out of
-  walls](camera.md#2-keeping-it-out-of-walls)
+  walls](camera.md#the-right-stick-and-keeping-out-of-walls)
 - [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
 
 ### The `motor` example
@@ -660,7 +660,7 @@ The source has 9 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 386 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 386 |
 | [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 292 |
 | [Aim assist](aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 334 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 203 |
@@ -672,8 +672,8 @@ The source has 9 `.check(` calls: some run more than once, or only on some platf
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 199 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 200 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 436; `GamepadButton` at line 449 |
-| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 336 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 119; `self_play` at line 389 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 336 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 119; `self_play` at line 389 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 276; `Camera3d` at line 341 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 658 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),

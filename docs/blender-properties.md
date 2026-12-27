@@ -16,9 +16,9 @@ arrives with it. These are understood by the engine and become components:
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
 | `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
-| `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](effects.md#glows-the-blender-side) |
-| `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
-| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
+| `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](effects/blend-modes.md#the-blend-property) |
+| `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects/moving-textures.md#textures-that-move) |
+| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects/fog.md#fog-by-distance) |
 | `NoGrab` | anything (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
 | `Ledge` | anything (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
 
@@ -31,7 +31,7 @@ square), panel **Custom Properties**, button **New**. Left, a trigger: `Trigger`
 with a name.*
 
 Two more are read when the game asks for them: `LodDistance` on an object named
-`<name>_LOD1` (see [Level of detail](lod.md#levels-of-detail-made-by-hand-the-blender-side)), and `Event.<animation>.<name>`
+`<name>_LOD1` (see [Level of detail](lod.md#made-by-hand-in-blender)), and `Event.<animation>.<name>`
 (see [Animation events](animation.md#animation-events)), which becomes an event and is not kept as a
 property.
 
@@ -243,8 +243,8 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 - [`PropSpawn`](levels.md#the-propspawn-property): a prop appears there as the object's child.
 - [`Trigger`](collision.md#the-trigger-property), with [`Layers`](collision.md#the-layers-property) and
   [`Mask`](collision.md#the-mask-property): a trigger zone as large as the object.
-- [`Blend`](effects.md#the-blend-property), [`ScrollU`](effects.md#the-scrollu-property),
-  [`ScrollV`](effects.md#the-scrollv-property), [`NoFog`](effects.md#the-nofog-property): how the
+- [`Blend`](effects/blend-modes.md#the-blend-property), [`ScrollU`](effects/moving-textures.md#the-scrollu-property),
+  [`ScrollV`](effects/moving-textures.md#the-scrollv-property), [`NoFog`](effects/fog.md#the-nofog-property): how the
   object is drawn.
 - [Your own properties](#your-own-properties): any other name.
 

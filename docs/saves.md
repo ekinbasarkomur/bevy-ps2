@@ -688,7 +688,7 @@ files; the words looked for are the ones in this sentence):
 - Reference: [`AutosavePlugin`](reference.md#autosaveplugin),
   [`Autosave`](reference.md#autosave), [`Autosaved`](reference.md#autosaved),
   [`SaveNotice`](reference.md#savenotice)
-- Related features: [Saves](#saves-1), [Save slots](#save-slots), [Text](2d.md#text)
+- Related features: [Saves](#saves-1), [Save slots](#save-slots), [Text](2d/text.md#text)
 
 ## The examples of this chapter
 
@@ -734,7 +734,7 @@ The program ends when they are done.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 32 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 32 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 22 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 37 |
 | [Saves](#saves-1) | `SaveError` at `src/lib.rs` line 48 |
@@ -814,7 +814,7 @@ None: it runs by itself: the whole run is a script.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 210 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 210 |
 | [Volume groups, fades and crossfades](audio.md#volume-groups-fades-and-crossfades) | `Volumes` at `src/lib.rs` line 101 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
 | [Saves](#saves-1) | `SaveError` at `src/lib.rs` line 69; `SaveData` at line 58; `SaveWriter` at line 62; `SaveReader` at line 69 |

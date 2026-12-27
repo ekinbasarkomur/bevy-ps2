@@ -552,7 +552,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](camera.md#the-cameras-example) | `Fixed` at `examples/cameras/src/lib.rs` line 225 |  |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Fixed` at `examples/cameras/src/lib.rs` line 225 |  |
 | [`display`](display.md#the-display-example) | `FixedUpdate` at `examples/display/src/lib.rs` line 95; `Fixed` at line 245 |  |
 | [`gleamway`](examples/gleamway.md) | `Fixed` at `examples/gleamway/src/world.rs` line 347 |  |
 | [`hopper`](examples/hopper.md) | `Fixed` at `examples/hopper/src/lib.rs` line 179 |  |
@@ -656,7 +656,7 @@ words looked for are the ones in this sentence):
 - Reference: [`Tween`](reference.md#tween), [`Ease`](reference.md#ease),
   [`Repeat`](reference.md#repeat)
 - Related features: [Timers, delays and cooldowns](#timers-delays-and-cooldowns),
-  [Fades between screens](ui.md#fades-between-screens), [Sprite sheets and animation](2d.md#sprite-sheets-and-animation)
+  [Fades between screens](ui.md#fades-between-screens), [Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation)
 
 ### Random numbers that repeat
 
@@ -707,7 +707,7 @@ None: this is set in code.
 #### Example program
 
 - [`tweens`](#the-tweens-example): stars placed by the seeded generator, and checked.
-- [`sparks`](particles.md#the-sparks-example): launches its sparks with an `Rng` seeded in `main`.
+- [`sparks`](particles/examples.md#the-sparks-example): launches its sparks with an `Rng` seeded in `main`.
 - [`gleamway`](examples/gleamway.md): the generator in a whole small game.
 
 #### Used in
@@ -720,7 +720,7 @@ sentence):
 |---|---|---|
 | [`forage`](examples/forage.md) | `Rng` at `examples/forage/src/lib.rs` line 193 |  |
 | [`gleamway`](examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 585 |  |
-| [`sparks`](particles.md#the-sparks-example) | `Rng` at `examples/sparks/src/lib.rs` line 79 |  |
+| [`sparks`](particles/examples.md#the-sparks-example) | `Rng` at `examples/sparks/src/lib.rs` line 79 |  |
 | [`tweens`](#the-tweens-example) | `Rng` at `examples/tweens/src/lib.rs` line 362 |  |
 
 #### Cost and limits
@@ -737,7 +737,7 @@ sentence):
 - Guide: [Time: 7. Random numbers](#7-random-numbers)
 - Reference: [`Rng`](reference.md#rng)
 - Related features: [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere),
-  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves),
+  [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves),
   [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame)
 
 ## The examples of this chapter
@@ -802,15 +802,13 @@ The source has 22 `.check(` calls: some run more than once, or only on some plat
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 191 |
 | [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 273 |
-| [Text](2d.md#text) | `Text` at `src/lib.rs` line 181 |
-| [Sprite sheets and animation](2d.md#sprite-sheets-and-animation) | `Repeat` at `src/lib.rs` line 218 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 181 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 164 |
-| [Several cameras and glides between them](camera.md#several-cameras-and-glides-between-them) | `Ease` at `src/lib.rs` line 59 |
+| [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) | `Ease` at `src/lib.rs` line 59 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 309 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 309; `GamepadButton` at line 313 |
-| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 310 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 310 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 290; `Camera3d` at line 285 |
-| [Particles](particles.md#particles-2) | `Rng` at `src/lib.rs` line 362 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 485 |
 | [Timers, delays and cooldowns](#timers-delays-and-cooldowns) | `Delay` at `src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 |
 | [Fixed steps](#fixed-steps) | `FixedUpdate` at `src/lib.rs` line 172; `Fixed` at line 167 |

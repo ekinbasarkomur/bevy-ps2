@@ -23,7 +23,7 @@ A sensible order is load ≥ spawn ≥ draw.
 | Far things not to exist at all | The spawn distance |
 | A far guard to keep patrolling, without paying to draw it | Keep it inside the spawn distance and outside the draw distance |
 | Far things drawn with fewer corners | Levels of detail ([docs/lod.md](lod.md)) |
-| Hide one thing myself, whatever the distance | [`Hidden`](models.md#hiding-an-entity-and-all-under-it) |
+| Hide one thing myself, whatever the distance | [`Hidden`](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) |
 
 The line between spawn and draw is the one that is easy to get wrong. Outside the
 **spawn** distance the object is gone, so there is nothing to update. Outside the
@@ -58,7 +58,7 @@ by itself.
   clipping would be extra work, and the purpose is to do less.
 - So the edge of what is drawn is as rough as a piece is large. A good piece size is a
   quarter to a half of the draw distance.
-- Fog that ends just inside the draw distance hides the edge ([fog](effects.md#fog-by-distance)).
+- Fog that ends just inside the draw distance hides the edge ([fog](effects/fog.md#fog-by-distance)).
 - The distance is measured to the nearest point of an object's bounds, not to its
   middle. The piece under the player's feet is always drawn.
 
