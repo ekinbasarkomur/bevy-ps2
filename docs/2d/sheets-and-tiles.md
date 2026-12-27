@@ -228,7 +228,9 @@ sentence):
 | [`embers`](../particles/examples.md#the-embers-example) | `SpriteSheet` at `examples/embers/src/lib.rs` line 137 | A sheet of two 8 by 8 frames, kept in a resource |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `SpriteSheet` at `examples/extras/src/lib.rs` line 272; `SpriteAnimation` at line 275 | A two-frame animation on a billboard, a picture standing in the 3D world |
 | [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264; `SpriteAnimation` at line 264 | The beetle's legs: two frames for each way it faces, paused while it stands |
+| [`platformer`](bodies.md#the-platformer-example) | `SpriteSheet` at `examples/platformer/src/lib.rs` line 307 | The pictures of its map |
 | [`screens`](../ui/screens.md#the-screens-example) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 | A sheet of two small icons; the heart of its HUD is frame 0 |
+| [`states`](../animation/states.md#the-states-example) | `SpriteSheet` at `examples/states/src/lib.rs` line 408; `SpriteAnimation` at line 412 | The sprite that follows the figure's state |
 | [`tiles`](../examples/tiles.md) | `SpriteSheet` at `examples/tiles/src/lib.rs` line 385; `SpriteAnimation` at line 465; `SpriteAnimationFinished` at line 621 | The chick: stand, walk, and a look about played once whose message turns it round; tiles and clouds are frames of a second sheet |
 
 ### What it costs
@@ -481,6 +483,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`platformer`](bodies.md#the-platformer-example) | `TileMap` at `examples/platformer/src/lib.rs` line 307 | The map its hero runs on |
 | [`tiles`](../examples/tiles.md) | `TileMap` at `examples/tiles/src/lib.rs` line 425 | A meadow read from `level.csv` with solid tiles to stand on and bump into, and a second map of far hills made in code |
 
 ### What it costs
@@ -643,6 +646,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`guards`](../sight/guards.md#the-guards-example) | `Camera2d` at `examples/guards/src/lib.rs` line 482; `Parallax` at line 527 | The camera of its radar; words held still with `Parallax::FIXED` |
 | [`screens`](../ui/screens.md#the-screens-example) | `Parallax` at `examples/screens/src/lib.rs` line 485 | Holds a heart icon of its HUD in place with `Parallax::FIXED` |
 | [`tiles`](../examples/tiles.md) | `Camera2d` at `examples/tiles/src/lib.rs` line 700; `Parallax` at line 446 | The camera follows the chick along the meadow; hills at half speed, clouds at a quarter, and the whole HUD fixed |
 

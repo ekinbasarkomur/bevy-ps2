@@ -271,59 +271,79 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](../characters/intent.md#the-actors-example) | `Text` at `examples/actors/src/lib.rs` line 282 | The words on its screen |
 | [`aim`](../aim/assist.md#the-aim-example) | `Text` at `examples/aim/src/lib.rs` line 264 | Lines of read-out at the top, filled in while it runs |
 | [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `Text` at `examples/aim-targets/src/lib.rs` line 213 | Lines of read-out at the top, filled in while it runs |
 | [`assets`](../assets.md#the-assets-example) | `Text` at `examples/assets/src/lib.rs` line 90 | The names of the three files it loaded |
-| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `Text` at `examples/auto-lod/src/lib.rs` line 134 | One read-out line at the top |
+| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `Text` at `examples/auto-lod/src/lib.rs` line 136 | One read-out line at the top |
 | [`beep`](../audio.md#the-beep-example) | `Text` at `examples/beep/src/lib.rs` line 54 | The title "SOUND TEST" at scale 4 |
 | [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `Text` at `examples/bigvram/src/lib.rs` line 154 | How much video memory there is and how many textures fit |
-| [`bricks`](../examples/bricks.md) | `Text` at `examples/bricks/src/lib.rs` line 190 | The score, the lives and a message in the middle |
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Text` at `examples/bumps/src/lib.rs` line 361 | One read-out line at the top |
+| [`blast`](../blast/example.md#the-blast-example) | `Text` at `examples/blast/src/lib.rs` line 338 | The words on its screen |
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `Text` at `examples/bot/src/lib.rs` line 197 | The words on its screen |
+| [`bricks`](../examples/bricks.md) | `Text` at `examples/bricks/src/lib.rs` line 240 | The score, the lives and a message in the middle |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Text` at `examples/bumps/src/lib.rs` line 395 | One read-out line at the top |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Text` at `examples/cameras/src/lib.rs` line 293 | The name tag "HERO" and a read-out line |
+| [`city`](../city.md#the-city-example) | `Text` at `examples/city/src/lib.rs` line 226 | The words on its screen |
 | [`climb`](../climbing/climb.md#the-climb-example) | `Text` at `examples/climb/src/lib.rs` line 255 | One read-out line at the top |
 | [`cubes`](../models.md#the-cubes-example) | `Text` at `examples/cubes/src/lib.rs` line 85 | The title under the 3D scene |
 | [`display`](../display.md#the-display-example) | `Text` at `examples/display/src/lib.rs` line 134 | A line that is filled in while it runs |
+| [`doors`](../levels/flow.md#the-doors-example) | `Text` at `examples/doors/src/lib.rs` line 231 | The words on its screen |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Text` at `examples/draw-distance/src/lib.rs` line 297 | The words on its screen |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `Text` at `examples/dusk/src/lib.rs` line 137 | The example's name in a corner |
 | [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `Text` at `examples/echoes/src/lib.rs` line 129 | The title at scale 4, and small lines filled in while it runs |
 | [`embers`](../particles/examples.md#the-embers-example) | `Text` at `examples/embers/src/lib.rs` line 242 | The example's name in a corner, over the particles (z 9) |
 | [`feet`](../ik.md#the-feet-example) | `Text` at `examples/feet/src/lib.rs` line 235 | One small read-out line at the top |
+| [`fields`](../tiles/examples.md#the-fields-example) | `Text` at `examples/fields/src/lib.rs` line 167 | The words on its screen |
 | [`fog`](../effects/fog.md#the-fog-example) | `Text` at `examples/fog/src/lib.rs` line 131 | The example's name in a corner |
 | [`forage`](../examples/forage.md) | `Text` at `examples/forage/src/lib.rs` line 278 | The dew counter, the clock and the end-of-round message |
 | [`fullcolour`](pictures.md#the-fullcolour-example) | `Text` at `examples/fullcolour/src/lib.rs` line 163 | A title and, under each picture, its file name and its cost |
 | [`gallery`](../examples/gallery.md) | `Text` at `examples/gallery/src/lib.rs` line 141 | The name of the prop on show, and a line of details |
-| [`gleamway`](../examples/gleamway.md) | `Text` at `examples/gleamway/src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `examples/gleamway/src/lib.rs` line 777; `VAlign` at line 778 | A wrapped, left-aligned text, and `measure_text` in its checks |
+| [`gleamway`](../examples/gleamway.md) | `Text` at `examples/gleamway/src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `examples/gleamway/src/lib.rs` line 778; `VAlign` at line 779 | A wrapped, left-aligned text, and `measure_text` in its checks |
 | [`grabs`](../climbing.md#the-grabs-example) | `Text` at `examples/grabs/src/lib.rs` line 228 | Lines of read-out at the top, filled in while it runs |
-| [`hopper`](../examples/hopper.md) | `Text` at `examples/hopper/src/lib.rs` line 192 | One read-out line at the top |
+| [`guards`](../sight/guards.md#the-guards-example) | `Text` at `examples/guards/src/lib.rs` line 526 | The words on its screen |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Text` at `examples/hitboxes/src/lib.rs` line 240 | The words on its screen |
+| [`hopper`](../examples/hopper.md) | `Text` at `examples/hopper/src/lib.rs` line 250 | One read-out line at the top |
 | [`jukebox`](../audio/music.md#the-jukebox-example) | `Text` at `examples/jukebox/src/lib.rs` line 142 | The title, a status line and small lines of help |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `Text` at `examples/lantern/src/lib.rs` line 318 | The example's name in a corner |
 | [`launches`](../assets/files.md#the-launches-example) | `Text` at `examples/launches/src/lib.rs` line 138 | A list of lines spawned from one table, and a line of help |
-| [`layers`](../animation/layers.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 146 | One read-out line at the top |
+| [`layers`](../animation/layers.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 162 | One read-out line at the top |
 | [`ledges`](../climbing.md#the-ledges-example) | `Text` at `examples/ledges/src/lib.rs` line 265 | One read-out line at the top |
-| [`levels`](../levels/example.md#the-levels-example) | `Text` at `examples/levels/src/lib.rs` line 253 | "LOADING" on the loading screen, removed when the state changes |
+| [`levels`](../levels/example.md#the-levels-example) | `Text` at `examples/levels/src/lib.rs` line 263 | "LOADING" on the loading screen, removed when the state changes |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Text` at `examples/lifecycle/src/lib.rs` line 498; `TextStyle` at line 499; `Align` at line 500; `VAlign` at line 501 | Titles in the middle of the screen, with a style and an alignment |
+| [`lod`](../lod/examples.md#the-lod-example) | `Text` at `examples/lod/src/lib.rs` line 141 | The words on its screen |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `Text` at `examples/lod-props/src/lib.rs` line 294 | Small lines under the textures, and a read-out line |
 | [`menu`](../ui.md#the-menu-example) | `Text` at `examples/menu/src/lib.rs` line 183 | The screens' headings and small lines of help |
 | [`mist`](../effects/fog.md#the-mist-example) | `Text` at `examples/mist/src/lib.rs` line 206 | The example's name in a corner |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `Text` at `examples/mixes/src/lib.rs` line 209 | The example's name in a corner |
 | [`models`](../models/materials.md#the-models-example) | `Text` at `examples/models/src/lib.rs` line 112 | The labels FLAT, SMOOTH and TEXTURED over the three models |
 | [`motor`](../characters/intent.md#the-motor-example) | `Text` at `examples/motor/src/lib.rs` line 386 | One read-out line at the top |
+| [`moves`](../characters/moves.md#the-moves-example) | `Text` at `examples/moves/src/lib.rs` line 431 | The words on its screen |
 | [`music`](../audio/music.md#the-music-example) | `Text` at `examples/music/src/lib.rs` line 51 | The title in the middle |
+| [`occluders`](../occluders.md#the-occluders-example) | `Text` at `examples/occluders/src/lib.rs` line 415 | The words on its screen |
 | [`pictures`](pictures.md#the-pictures-example) | `Text` at `examples/pictures/src/lib.rs` line 107 | A title and the names of the three files |
+| [`platformer`](bodies.md#the-platformer-example) | `Text` at `examples/platformer/src/lib.rs` line 368 | The words on its screen |
 | [`players`](../input/more.md#the-players-example) | `Text` at `examples/players/src/lib.rs` line 181 | A counter for each player, in the player's colour |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Text` at `examples/projectiles/src/lib.rs` line 258 | The words on its screen |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `Text` at `examples/puppet/src/lib.rs` line 120 | A name line and a line of details, filled in while it runs |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `Text` at `examples/ragdoll/src/lib.rs` line 440 | The words on its screen |
 | [`rally`](../examples/rally.md) | `Text` at `examples/rally/src/lib.rs` line 223 | Its HUD, through a closure that makes white texts |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `Text` at `examples/reactions/src/lib.rs` line 440 | The words on its screen |
+| [`rope`](../rope.md#the-rope-example) | `Text` at `examples/rope/src/lib.rs` line 274 | The words on its screen |
 | [`saves`](../saves.md#the-saves-example) | `Text` at `examples/saves/src/lib.rs` line 32 | The word SAVING in the middle of the screen |
 | [`scene`](../examples/scene.md) | `Text` at `examples/scene/src/lib.rs` line 93 | A line of help under the scene |
 | [`screens`](../ui/screens.md#the-screens-example) | `Text` at `examples/screens/src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 | Screen headings, and a score lined up right with a shadow |
 | [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `Text` at `examples/slots/src/lib.rs` line 210 | The title, one line for each save slot, and small notes |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `Text` at `examples/sparks/src/lib.rs` line 113 | A meter line at the top |
 | [`sprites`](pictures.md#the-sprites-example) | `Text` at `examples/sprites/src/lib.rs` line 136 | Three lines at three scales and a frame counter rewritten each frame |
+| [`states`](../animation/states.md#the-states-example) | `Text` at `examples/states/src/lib.rs` line 454 | The words on its screen |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `Text` at `examples/streaming/src/lib.rs` line 134 | The words on its screen |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `Text` at `examples/stress/src/lib.rs` line 119 | Small lines filled in while it runs |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Text` at `examples/surfaces/src/lib.rs` line 166 | The example's name in a corner |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `Text` at `examples/sweeps/src/lib.rs` line 240 | One read-out line at the top |
 | [`targets`](../aim.md#the-targets-example) | `Text` at `examples/targets/src/lib.rs` line 320 | One read-out line at the top |
 | [`tiles`](../examples/tiles.md) | `Text` at `examples/tiles/src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 | The whole HUD: left, right and centred, wrapped, with shadow, outline and a picture font |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `Text` at `examples/tweens/src/lib.rs` line 181 | Labels placed by their left end, worked out from the length of the words |
-| [`walker`](../characters.md#the-walker-example) | `Text` at `examples/walker/src/lib.rs` line 312 | One read-out line at the top |
+| [`walker`](../characters.md#the-walker-example) | `Text` at `examples/walker/src/lib.rs` line 318 | One read-out line at the top |
 
 ## What it costs
 
