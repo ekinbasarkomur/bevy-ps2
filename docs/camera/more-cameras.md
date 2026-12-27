@@ -374,7 +374,7 @@ takes over later does not bring an old shake with it.
 
 The wobble is worked out from the time alone, with integer arithmetic: it is the same on
 every platform and in every run, and it does not use the game's
-[`Rng`](../time.md#random-numbers-that-repeat). When the trauma reaches 0 the wobble starts
+[`Rng`](../time/tweens.md#random-numbers-that-repeat). When the trauma reaches 0 the wobble starts
 from the same place again, so the same hit always shakes the same way.
 
 [`View`](#world-to-screen-and-screen-to-world) includes the shake, so a marker placed
@@ -491,7 +491,7 @@ fixed one. The line of help already names the camera the view is going to.*
 - Both cameras keep moving while it runs: the view glides from where the old camera is
   *now* to where the new one is *now*.
 - The curve is `Ease::QuadraticInOut` (slow at both ends) unless `.ease(..)` sets
-  another. The curves are the [tweens'](../time.md#tweens); one that overshoots
+  another. The curves are the [tweens'](../time/tweens.md#tweens); one that overshoots
   (`Ease::BackOut`) makes the camera overshoot.
 - The first frame of a blend shows the start, as a tween does.
 - If another camera takes over while a blend is running, the new blend starts from the
@@ -596,7 +596,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
 | [`debugs`](../debugging.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
 | [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
-| [`tweens`](../time.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
+| [`tweens`](../time/tweens.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
 
 ### What it costs
 

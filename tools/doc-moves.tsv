@@ -43,7 +43,7 @@ docs/examples/saves.md	docs/saves.md#the-saves-example
 docs/examples/screens.md	docs/ui/screens.md#the-screens-example
 docs/examples/selftest.md	docs/testing.md#the-selftest-example
 docs/examples/shades.md	docs/measuring.md#the-shades-example
-docs/examples/slots.md	docs/saves.md#the-slots-example
+docs/examples/slots.md	docs/saves/slots-settings-autosave.md#the-slots-example
 docs/examples/sparks.md	docs/particles/examples.md#the-sparks-example
 docs/examples/spin.md	docs/measuring.md#the-spin-example
 docs/examples/sprites.md	docs/2d/pictures.md#the-sprites-example
@@ -55,7 +55,7 @@ docs/examples/threads.md	docs/measuring.md#the-threads-example
 docs/examples/trial-bullet.md	docs/physics-trial.md#the-trial-bullet-example
 docs/examples/trial-own.md	docs/physics-trial.md#the-trial-own-example
 docs/examples/triangle.md	docs/measuring.md#the-triangle-example
-docs/examples/tweens.md	docs/time.md#the-tweens-example
+docs/examples/tweens.md	docs/time/tweens.md#the-tweens-example
 docs/examples/vu1test.md	docs/measuring.md#the-vu1test-example
 docs/examples/walker.md	docs/characters.md#the-walker-example
 docs/features/README.md	docs/features.md
@@ -68,7 +68,7 @@ docs/features/animation-layers.md	docs/animation/layers.md#animation-layers
 docs/features/animations.md	docs/animation.md#animations-from-blender
 docs/features/assets.md	docs/assets.md#assets-by-name
 docs/features/automatic-lod.md	docs/lod/automatic.md#automatic-levels-of-detail
-docs/features/autosave.md	docs/saves.md#an-autosave-with-its-notice
+docs/features/autosave.md	docs/saves/slots-settings-autosave.md#an-autosave-with-its-notice
 docs/features/baked-light.md	docs/lighting.md#baked-light
 docs/features/bevy-app.md	docs/bevy-in-brief.md#bevys-app-and-ecs-on-the-console
 docs/features/billboards.md	docs/models/billboards-and-copies.md#billboards
@@ -126,14 +126,14 @@ docs/features/point-lights.md	docs/lighting.md#point-lights
 docs/features/positional-sound.md	docs/audio/volumes-and-places.md#sounds-placed-in-the-world
 docs/features/properties-as-components.md	docs/blender-properties.md#properties-that-become-components
 docs/features/quads.md	docs/2d.md#rectangles
-docs/features/random-numbers.md	docs/time.md#random-numbers-that-repeat
+docs/features/random-numbers.md	docs/time/tweens.md#random-numbers-that-repeat
 docs/features/rays.md	docs/collision.md#rays
 docs/features/recorded-input.md	docs/input/more.md#recorded-input-and-games-that-play-by-themselves
 docs/features/rumble.md	docs/input/more.md#rumble
 docs/features/safe-area.md	docs/ui/hud.md#anchors-and-the-tvs-safe-area
-docs/features/save-slots.md	docs/saves.md#save-slots
-docs/features/saved-settings.md	docs/saves.md#settings-that-are-kept
-docs/features/saves.md	docs/saves.md#saves-1
+docs/features/save-slots.md	docs/saves/slots-settings-autosave.md#save-slots
+docs/features/saved-settings.md	docs/saves/slots-settings-autosave.md#settings-that-are-kept
+docs/features/saves.md	docs/saves.md#a-save-by-name
 docs/features/scenes-from-blender.md	docs/blender/in-the-game.md#scenes-from-blender
 docs/features/screen-points.md	docs/camera/more-cameras.md#world-to-screen-and-screen-to-world
 docs/features/second-controller.md	docs/input/more.md#a-second-controller
@@ -149,7 +149,7 @@ docs/features/text.md	docs/2d/text.md#text
 docs/features/tile-maps.md	docs/2d/sheets-and-tiles.md#tile-maps
 docs/features/timers.md	docs/time.md#timers-delays-and-cooldowns
 docs/features/triggers.md	docs/collision/colliders-and-triggers.md#trigger-zones
-docs/features/tweens.md	docs/time.md#tweens
+docs/features/tweens.md	docs/time/tweens.md#tweens
 docs/features/volume-groups.md	docs/audio/volumes-and-places.md#volume-groups-fades-and-crossfades
 docs/features/vu0-maths.md	docs/vu0.md#vector-maths-on-vu0-1
 docs/properties/AimHeight.md	docs/aim/targets-by-property.md#the-aimheight-property

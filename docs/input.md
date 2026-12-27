@@ -325,7 +325,7 @@ words looked for are the ones in this sentence):
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 | Stick or d-pad pushes the ball |
 | [`targets`](aim.md#the-targets-example) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 | The right stick aims; L2 held aims closer; R2 fires or swings |
 | [`tiles`](examples/tiles.md) | `Gamepad` at `examples/tiles/src/lib.rs` line 582; `GamepadButton` at line 603 | Stick or d-pad walks the chick, ✕ jumps |
-| [`tweens`](time.md#the-tweens-example) | `Gamepad` at `examples/tweens/src/lib.rs` line 309; `GamepadButton` at line 313 | ✕ held fires, behind a cooldown |
+| [`tweens`](time/tweens.md#the-tweens-example) | `Gamepad` at `examples/tweens/src/lib.rs` line 309; `GamepadButton` at line 313 | ✕ held fires, behind a cooldown |
 | [`walker`](characters.md#the-walker-example) | `Gamepad` at `examples/walker/src/lib.rs` line 341; `GamepadButton` at line 351 | Stick or d-pad walks, R1 runs, ✕ jumps, ○ crouches, L2 aims |
 
 ### What it costs

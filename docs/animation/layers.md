@@ -140,7 +140,7 @@ A layer has its own `time`, `speed` and `repeat`, as a player has.
 
 - `fade_to(weight, seconds)` eases the weight; `speed_to(speed, seconds)` eases the
   speed. Both go along `layer.ease`, which is `Ease::SmoothStep` unless you set another
-  ([Tweens](../time.md#tweens) lists the curves). Asking again for where it is already
+  ([Tweens](../time/tweens.md#tweens) lists the curves). Asking again for where it is already
   going changes nothing.
 - `hold(weight)` sets the weight at once and ends a fade; `fading()` says whether one
   is under way.

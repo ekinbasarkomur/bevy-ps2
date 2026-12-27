@@ -492,7 +492,7 @@ words looked for are the ones in this sentence):
 | [`surfaces`](effects.md#the-surfaces-example) | `Mesh3d` at `examples/surfaces/src/lib.rs` line 203; `Camera3d` at line 157 | Reads the `Mesh3d`s of a level from Blender to check their materials |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 | Boxes for the small level the ball bounces in |
 | [`targets`](aim.md#the-targets-example) | `Mesh3d` at `examples/targets/src/lib.rs` line 242; `Camera3d` at line 300 | Boxes for the walls and the crates that are shot at |
-| [`tweens`](time.md#the-tweens-example) | `Mesh3d` at `examples/tweens/src/lib.rs` line 290; `Camera3d` at line 285 | One red cube that a tween turns there and back |
+| [`tweens`](time/tweens.md#the-tweens-example) | `Mesh3d` at `examples/tweens/src/lib.rs` line 290; `Camera3d` at line 285 | One red cube that a tween turns there and back |
 | [`walker`](characters.md#the-walker-example) | `Mesh3d` at `examples/walker/src/lib.rs` line 250; `Camera3d` at line 293 | Boxes for the level; a body and a head as children of the character |
 
 ### What it costs

@@ -656,7 +656,7 @@ All in `examples/sparks/src/lib.rs`. Put the file back with `git checkout exampl
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 122; `GamepadButton` at line 140 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 125 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 239 |
-| [Random numbers that repeat](../time.md#random-numbers-that-repeat) | `Rng` at `src/lib.rs` line 79 |
+| [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/lib.rs` line 79 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
   [`FrameStats`](../reference.md#framestats), [`Ps2Plugin`](../reference.md#ps2plugin),

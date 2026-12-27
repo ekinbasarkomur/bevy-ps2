@@ -768,7 +768,7 @@ words looked for are the ones in this sentence):
 | [`saves`](saves.md#the-saves-example) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 22 | Runs a memory card test with no `Update` system: the card is written and read back by the checks, in `First` |
 | [`scene`](examples/scene.md) | `Ps2Plugin` at `examples/scene/src/lib.rs` line 68 | Runs a walk-around level from Blender; `./x new` starts a game from its level |
 | [`screens`](ui/screens.md#the-screens-example) | `Ps2Plugin` at `examples/screens/src/lib.rs` line 267 | In a tuple with `UiPlugin` and Bevy's `StatesPlugin`: menus, a HUD and fades, with `OnEnter` and `OnExit` |
-| [`slots`](saves.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 | Runs a fountain of a few hundred quads inside the frame budget |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 | Runs textured, tinted and transparent sprites with text |
 | [`stress`](measuring.md#the-stress-example) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 | Runs a 3D load test and prints where each frame's time went |
@@ -776,7 +776,7 @@ words looked for are the ones in this sentence):
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a ball and a capsule swept through a level |
 | [`targets`](aim.md#the-targets-example) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; eight systems chained in `Update` |
 | [`tiles`](examples/tiles.md) | `Ps2Plugin` at `examples/tiles/src/lib.rs` line 400 | Runs a whole small side-scrolling scene with a tile map |
-| [`tweens`](time.md#the-tweens-example) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 | Runs the time helpers; one system is in `FixedUpdate`, eight are chained in `Update` |
+| [`tweens`](time/tweens.md#the-tweens-example) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 | Runs the time helpers; one system is in `FixedUpdate`, eight are chained in `Update` |
 | [`walker`](characters.md#the-walker-example) | `Ps2Plugin` at `examples/walker/src/lib.rs` line 182 | Added after a `DisplaySettings` with the frame clock, so the walk repeats exactly |
 
 Try it in `bricks`: open `examples/bricks/src/lib.rs`, and in `play` change

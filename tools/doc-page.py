@@ -848,6 +848,9 @@ def index(kind, text):
         if name and kind == "properties":
             # The last column says which examples show the property: those of its "Used in".
             line = line.rstrip().rstrip("|").rstrip().rsplit(" | ", 1)[0] + f" | {shown_by(found[name], path)} |"
+        if name and kind == "features" and re.search(r"\|\s*\|\s*$", line):
+            # A feature's row with no example named yet gets those of its "Used in".
+            line = line.rstrip().rstrip("|").rstrip().rsplit(" |", 1)[0] + f" | {shown_by(found[name], path)} |"
         if name and name not in seen:
             seen.add(name)
             out.append(line)

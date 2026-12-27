@@ -298,7 +298,7 @@ app.insert_resource(ClearColor(Color(120, 170, 230)));
 TV. (It is `ps2_gs::Rgb` under another name.) `color.pixel()` gives the value as it is
 stored in the framebuffer, for comparing with pixels read back in a test.
 
-Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time/tweens.md#tweens).
 
 ### `FrameStats`
 
@@ -3421,7 +3421,7 @@ Resource, inserted by the game: `Saves::new(game_id, title)`. `game_id` is the d
 ID (`SLUS_990.21`), which names the save folder; `title` is what the console's browser
 shows (up to 32 letters, digits and spaces).
 
-Guide: [Saves: The game ID and the title](saves.md#the-game-id-and-the-title).
+Guide: [Saves: The game ID and the title](saves.md#a-save-by-name).
 
 | Method | |
 |---|---|
@@ -3461,7 +3461,7 @@ fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
 | `CardFull` | The save does not fit in the room that is left; nothing was written |
 | `Damaged` | The bytes are not a whole save of the kind asked for: cut short, changed, another kind, or from a newer version of the game |
 
-Guide: [Saves: Step 1: what is in a save](saves.md#step-1-what-is-in-a-save).
+Guide: [Saves: Step 1: what is in a save](saves.md#typed-saves-and-versions).
 
 It implements `Display` as a short sentence in capitals, which the built-in font can
 show: `format!("{error}")`.
@@ -3472,7 +3472,7 @@ A trait for a type that is stored as a save: `TAG` (four letters), `VERSION`, an
 fields written and read in the same order. `to_bytes()` and `from_bytes(&bytes)` come
 with it.
 
-Guide: [Saves: Step 1: what is in a save](saves.md#step-1-what-is-in-a-save).
+Guide: [Saves: Step 1: what is in a save](saves.md#typed-saves-and-versions).
 
 ```rust
 impl SaveData for Progress {
@@ -3561,7 +3561,7 @@ Guide: [Saves](saves.md).
 Resource. Writes saves at moments the game does not choose itself, with the notice on
 screen first, and never more often than an interval.
 
-Guide: [Saves: Step 5: an autosave with its notice](saves.md#step-5-an-autosave-with-its-notice).
+Guide: [Saves: Step 5: an autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice).
 
 | Field or method | |
 |---|---|
@@ -3589,7 +3589,7 @@ fn checkpoint(mut autosave: ResMut<Autosave>, progress: Res<Progress>) {
 Message: `Autosaved(Result<(), SaveError>)`, sent when an autosave was written or
 could not be.
 
-Guide: [Saves: Step 5: an autosave with its notice](saves.md#step-5-an-autosave-with-its-notice).
+Guide: [Saves: Step 5: an autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice).
 
 ### `SaveNotice`
 
@@ -3597,7 +3597,7 @@ Component beside a [`Text`](#text): `SaveNotice::new("SAVING - DO NOT REMOVE THE
 CARD")`. The text is these words while [`Autosave::showing`](#autosave) and empty
 otherwise. `words` can be changed.
 
-Guide: [Saves: Step 5: an autosave with its notice](saves.md#step-5-an-autosave-with-its-notice).
+Guide: [Saves: Step 5: an autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice).
 
 ### `SettingsPlugin`
 
@@ -3622,7 +3622,7 @@ Resource `SettingsFile<T>`, from the plugin: `loaded` (how reading went at the s
 `Some(Err(SaveError::NotFound))` on a first run), `stored` (how the last write went)
 and `pending()` (a change is waiting to be written).
 
-Guide: [Saves: Step 3: settings](saves.md#step-3-settings).
+Guide: [Saves: Step 3: settings](saves/slots-settings-autosave.md#settings-that-are-kept).
 
 ## Time, tweens and random numbers
 
@@ -3639,7 +3639,7 @@ after the game's `Update` systems, by `Time::delta()`: stop or slow Bevy's clock
 
 Component. Counts down once. `Delay::new(seconds)`.
 
-Guide: [Time, tweens and random numbers: Timers](time.md#2-timers).
+Guide: [Time, tweens and random numbers: Timers](time.md#timers).
 
 | Method | |
 |---|---|
@@ -3667,7 +3667,7 @@ fn explode(bombs: Query<(Entity, &Delay), With<Bomb>>, mut commands: Commands) {
 Component. The wait between two uses of something; ready at first.
 `Cooldown::new(seconds)`.
 
-Guide: [Time, tweens and random numbers: Timers](time.md#2-timers).
+Guide: [Time, tweens and random numbers: Timers](time.md#timers).
 
 | Method | |
 |---|---|
@@ -3695,7 +3695,7 @@ Component, `Tween<K>`: takes a value from one state to another over a time. The 
 says what it changes; an entity can carry one tween of each kind. The kinds are types in
 `bevy_ps2::tween`, and each has a constructor:
 
-Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time/tweens.md#tweens).
 
 | Constructor | Type | Changes |
 |---|---|---|
@@ -3744,7 +3744,7 @@ shorter name. `Linear`; `QuadraticIn`, `QuadraticOut`, `QuadraticInOut`; the sam
 of `Cubic`, `Back` (swings a little outside), `Bounce` and `Elastic`; and Bevy's others
 (`Sine`, `Quartic`, `Quintic`, `Circular`, `Exponential`, `SmoothStep`, `Steps`). `In`
 starts slowly, `Out` ends slowly, `InOut` does both. There is a table in
-[the guide](time.md#6-tweens), and `examples/tweens` shows sixteen of them moving.
+[the guide](time/tweens.md#tweens), and `examples/tweens` shows sixteen of them moving.
 
 ### `Repeat`
 
@@ -3753,7 +3753,7 @@ sprite animation loops unless told otherwise; see its table). For a tween: `Once
 default), `Loop` (starts again from the beginning, for ever) or `PingPong` (runs back
 the way it came, then forwards again, for ever).
 
-Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
+Guide: [Time, tweens and random numbers: Tweens](time/tweens.md#tweens).
 
 ### `Rng`
 
@@ -3762,7 +3762,7 @@ same on the console, on a PC and on the web. It always starts from `Rng::SEED`, 
 game that never calls `seed` plays out the same way in every run. `Rng::new(seed)`
 makes another one, to keep in a resource or component of your own.
 
-Guide: [Time, tweens and random numbers: Random numbers](time.md#7-random-numbers).
+Guide: [Time, tweens and random numbers: Random numbers](time/tweens.md#random-numbers-that-repeat).
 
 | Method | |
 |---|---|

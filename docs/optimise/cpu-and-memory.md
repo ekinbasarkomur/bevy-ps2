@@ -524,7 +524,7 @@ the time that passed.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** (as a choice; it is not the default) |
-| Evidence | `Clock::Frame` in [`options.rs`](../../crates/bevy_ps2/src/options.rs) (one TV frame per update); changelog 0.11.0; [Time: fixed steps](../time.md#3-fixed-steps) for Bevy's own `FixedUpdate` |
+| Evidence | `Clock::Frame` in [`options.rs`](../../crates/bevy_ps2/src/options.rs) (one TV frame per update); changelog 0.11.0; [Time: fixed steps](../time.md#fixed-steps) for Bevy's own `FixedUpdate` |
 | Reach for it | "a fast body passes through a wall" (how far it moves in one step; no counter); physics that behaves differently at another frame rate |
 
 **How it works.** There are two ways to advance game time. One multiplies by the time

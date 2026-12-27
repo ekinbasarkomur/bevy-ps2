@@ -441,7 +441,7 @@ From `examples/launches/src/lib.rs`, lines 159-168:
 
 `autosave.request` does not write. The engine writes one frame later, so that the frame
 on screen during the slow write already says `SAVING`
-([An autosave with its notice](../saves.md#an-autosave-with-its-notice)).
+([An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice)).
 
 **`written`** reads the engine's `Autosaved` message and notes how the write went; with
 no memory card it prints a line and the game carries on without saving. **`buttons`**
@@ -509,7 +509,7 @@ The first three were run with `./x pc launches --test`, where every run is a fir
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 184; `GamepadButton` at line 196 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/lib.rs` line 114; `SaveError` at line 63 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 55; `SaveWriter` at line 59; `SaveReader` at line 63 |
-| [An autosave with its notice](../saves.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 117; `Autosave` at line 118; `Autosaved` at line 174 |
+| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 117; `Autosave` at line 118; `Autosaved` at line 174 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 247 |
 - **Engine types:** [`Autosave`](../reference.md#autosave),
   [`AutosavePlugin`](../reference.md#autosaveplugin),

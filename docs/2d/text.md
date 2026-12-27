@@ -314,7 +314,7 @@ words looked for are the ones in this sentence):
 | [`saves`](../saves.md#the-saves-example) | `Text` at `examples/saves/src/lib.rs` line 32 | The word SAVING in the middle of the screen |
 | [`scene`](../examples/scene.md) | `Text` at `examples/scene/src/lib.rs` line 93 | A line of help under the scene |
 | [`screens`](../ui/screens.md#the-screens-example) | `Text` at `examples/screens/src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 | Screen headings, and a score lined up right with a shadow |
-| [`slots`](../saves.md#the-slots-example) | `Text` at `examples/slots/src/lib.rs` line 210 | The title, one line for each save slot, and small notes |
+| [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `Text` at `examples/slots/src/lib.rs` line 210 | The title, one line for each save slot, and small notes |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `Text` at `examples/sparks/src/lib.rs` line 113 | A meter line at the top |
 | [`sprites`](pictures.md#the-sprites-example) | `Text` at `examples/sprites/src/lib.rs` line 136 | Three lines at three scales and a frame counter rewritten each frame |
 | [`stress`](../measuring.md#the-stress-example) | `Text` at `examples/stress/src/lib.rs` line 119 | Small lines filled in while it runs |
@@ -322,7 +322,7 @@ words looked for are the ones in this sentence):
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `Text` at `examples/sweeps/src/lib.rs` line 240 | One read-out line at the top |
 | [`targets`](../aim.md#the-targets-example) | `Text` at `examples/targets/src/lib.rs` line 320 | One read-out line at the top |
 | [`tiles`](../examples/tiles.md) | `Text` at `examples/tiles/src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 | The whole HUD: left, right and centred, wrapped, with shadow, outline and a picture font |
-| [`tweens`](../time.md#the-tweens-example) | `Text` at `examples/tweens/src/lib.rs` line 181 | Labels placed by their left end, worked out from the length of the words |
+| [`tweens`](../time/tweens.md#the-tweens-example) | `Text` at `examples/tweens/src/lib.rs` line 181 | Labels placed by their left end, worked out from the length of the words |
 | [`walker`](../characters.md#the-walker-example) | `Text` at `examples/walker/src/lib.rs` line 312 | One read-out line at the top |
 
 ## What it costs

@@ -148,7 +148,7 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`tweens`](../time.md#the-tweens-example) | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator | <img src="../images/examples/tweens.png" width="128" alt="tweens"> |
+| [`tweens`](../time/tweens.md#the-tweens-example) | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator | <img src="../images/examples/tweens.png" width="128" alt="tweens"> |
 | [`display`](../display.md#the-display-example) | Display options: a clock that steps one TV frame per update, so a bar is at the same place in every run, and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | <img src="../images/examples/display.png" width="128" alt="display"> |
 | [`debugs`](../debugging.md#the-debugs-example) | The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion | <img src="../images/examples/debugs.png" width="128" alt="debugs"> |
 
@@ -159,7 +159,7 @@ Where to begin reading.
 | [`assets`](../assets.md#the-assets-example) | A game's files: a model, a picture and a sound loaded by name while the program runs | <img src="../images/examples/assets.png" width="128" alt="assets"> |
 | [`saves`](../saves.md#the-saves-example) | Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report | <img src="../images/examples/saves.png" width="128" alt="saves"> |
 | [`launches`](../assets/files.md#the-launches-example) | A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together | <img src="../images/examples/launches.png" width="128" alt="launches"> |
-| [`slots`](../saves.md#the-slots-example) | Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice | <img src="../images/examples/slots.png" width="128" alt="slots"> |
+| [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice | <img src="../images/examples/slots.png" width="128" alt="slots"> |
 | [`files`](../assets/files.md#the-files-example) | File access: it writes a file on the development machine, reads it back and compares |  |
 
 ## Measuring and diagnosing

@@ -695,7 +695,7 @@ words looked for are the ones in this sentence):
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
 | [`targets`](../aim.md#the-targets-example) | `self_play` at `examples/targets/src/lib.rs` line 353 | A script sets the aim at each test's start and leaves the rest to the assist |
 | [`tiles`](../examples/tiles.md) | `self_play` at `examples/tiles/src/lib.rs` line 405 | A script walks the chick right and back; the clock steps a fixed 20 ms in self-play |
-| [`tweens`](../time.md#the-tweens-example) | `self_play` at `examples/tweens/src/lib.rs` line 310 | ✕ counts as held until the checks are done |
+| [`tweens`](../time/tweens.md#the-tweens-example) | `self_play` at `examples/tweens/src/lib.rs` line 310 | ✕ counts as held until the checks are done |
 | [`walker`](../characters.md#the-walker-example) | `Recording` at `examples/walker/src/lib.rs` line 117; `self_play` at line 315 | A recording walks the character and turns its camera |
 
 ### What it costs

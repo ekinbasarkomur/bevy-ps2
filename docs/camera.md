@@ -529,7 +529,7 @@ then         the frame is drawn, and `View` becomes what it was drawn from
 ```
 
 - Cameras are placed after `Update` and before transforms are passed down, with the
-  [tweens](time.md#tweens). So they see where the player has just gone, and the picture
+  [tweens](time/tweens.md#tweens). So they see where the player has just gone, and the picture
   never lags the player by a frame.
 - A system of yours that must see this frame's camera goes in `PostUpdate`, after
   `TransformSystems::Propagate`; one in `Update` sees last frame's, which is what "walk

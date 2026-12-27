@@ -74,7 +74,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Climbing](climbing/climb.md#climbing) | Once a character hangs from a ledge, a `Climb` moves it: along the ledge hand over hand, up to a ledge above, over the top onto the floor, or off it | [`climb`](climbing/climb.md#the-climb-example) |
 | [Grab points and vaulting](climbing.md#grab-points-and-vaulting) | A ledge (a grab point) is an edge a character can take hold of: where a floor that can be stood on meets a wall below it | [`ledges`](climbing.md#the-ledges-example), [`climb`](climbing/climb.md#the-climb-example) |
 | [The character controller](characters.md#the-character-controller) | `Character` is a component that walks an entity over a level's collision | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`walker`](characters.md#the-walker-example), [`hopper`](examples/hopper.md) |
-| [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | Two questions about a shape that stands still: how far is the nearest wall, and does this shape fit here? | |
+| [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | Two questions about a shape that stands still: how far is the nearest wall, and does this shape fit here? | [`climb`](climbing/climb.md#the-climb-example), [`ledges`](climbing.md#the-ledges-example), [`sweeps`](collision/sweeps.md#the-sweeps-example), [`walker`](characters.md#the-walker-example) |
 
 ## Hits and aiming
 
@@ -148,22 +148,22 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Timers, delays and cooldowns](time.md#timers-delays-and-cooldowns) | Three ways to wait | [`tweens`](time.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
-| [Fixed steps](time.md#fixed-steps) | Systems in Bevy's `FixedUpdate` schedule run at a rate of their own, not once a frame | [`tweens`](time.md#the-tweens-example), [`display`](display.md#the-display-example) |
-| [Tweens](time.md#tweens) | A [`Tween`](reference.md#tween) takes something from one state to another over a time: a thing slides in, grows, turns, changes colour or fades | [`tweens`](time.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
-| [Random numbers that repeat](time.md#random-numbers-that-repeat) | [`Rng`](reference.md#rng) is a small seeded generator of random numbers | [`tweens`](time.md#the-tweens-example), [`sparks`](particles/examples.md#the-sparks-example), [`gleamway`](examples/gleamway.md) |
+| [Timers, delays and cooldowns](time.md#timers-delays-and-cooldowns) | Three ways to wait | [`tweens`](time/tweens.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
+| [Fixed steps](time.md#fixed-steps) | Systems in Bevy's `FixedUpdate` schedule run at a rate of their own, not once a frame | [`tweens`](time/tweens.md#the-tweens-example), [`display`](display.md#the-display-example) |
+| [Tweens](time/tweens.md#tweens) | A [`Tween`](reference.md#tween) takes something from one state to another over a time: a thing slides in, grows, turns, changes colour or fades | [`tweens`](time/tweens.md#the-tweens-example), [`gleamway`](examples/gleamway.md) |
+| [Random numbers that repeat](time/tweens.md#random-numbers-that-repeat) | [`Rng`](reference.md#rng) is a small seeded generator of random numbers | [`tweens`](time/tweens.md#the-tweens-example), [`sparks`](particles/examples.md#the-sparks-example), [`gleamway`](examples/gleamway.md) |
 
 ## Saving and files
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Save slots](saves.md#save-slots) | Numbered saves to pick from on a load screen | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
-| [Settings that are kept](saves.md#settings-that-are-kept) | Volumes, an inverted camera and vibration belong to the player, not to one save slot | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
-| [An autosave with its notice](saves.md#an-autosave-with-its-notice) | A console game that saves by itself says so first, and asks that the memory card stay in | [`slots`](saves.md#the-slots-example), [`launches`](assets/files.md#the-launches-example), [`gleamway`](examples/gleamway.md) |
+| [Save slots](saves/slots-settings-autosave.md#save-slots) | Numbered saves to pick from on a load screen | [`slots`](saves/slots-settings-autosave.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
+| [Settings that are kept](saves/slots-settings-autosave.md#settings-that-are-kept) | Volumes, an inverted camera and vibration belong to the player, not to one save slot | [`slots`](saves/slots-settings-autosave.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
+| [An autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice) | A console game that saves by itself says so first, and asks that the memory card stay in | [`slots`](saves/slots-settings-autosave.md#the-slots-example), [`launches`](assets/files.md#the-launches-example), [`gleamway`](examples/gleamway.md) |
 | [Assets by name](assets.md#assets-by-name) | A game's files live in its `assets/` folder | [`assets`](assets.md#the-assets-example), [`oops`](troubleshooting.md#the-oops-example) |
 | [Files on the development machine](assets/files.md#files-on-the-development-machine) | `ps2_rt::fs` reads and writes whole files by full path, with the device in front | [`files`](assets/files.md#the-files-example) |
-| [A save by name](saves.md#a-save-by-name) | The smallest save is a name and some bytes | |
-| [Typed saves and versions](saves.md#typed-saves-and-versions) | Bytes are what a card holds, but a game thinks in levels and coins | |
+| [A save by name](saves.md#a-save-by-name) | The smallest save is a name and some bytes | [`gleamway`](examples/gleamway.md), [`launches`](assets/files.md#the-launches-example), [`saves`](saves.md#the-saves-example), [`slots`](saves/slots-settings-autosave.md#the-slots-example) |
+| [Typed saves and versions](saves.md#typed-saves-and-versions) | Bytes are what a card holds, but a game thinks in levels and coins | [`gleamway`](examples/gleamway.md), [`launches`](assets/files.md#the-launches-example), [`slots`](saves/slots-settings-autosave.md#the-slots-example) |
 
 ## Platform and tools
 
