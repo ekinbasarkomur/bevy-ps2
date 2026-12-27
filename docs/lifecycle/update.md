@@ -148,7 +148,7 @@ what the example logged.
 | Take `.chain()` off the first `configure_sets` | The steps lose their order. In the run that was tried, Bevy ran `count`, `always`, `early_reader`, `hits`, `welcome`, `press`: the star's message was written by `press` at the end of frame 20 and read by `count` in frame 21, so the score came a frame late, and 9 of the 29 checks failed. Another build may pick another order |
 | Put `count` before `press` (`(early_reader, count, press).chain()`) | `count` reads each `Caught` a frame after it was sent. The game is over one frame later (frame 62 instead of 61) |
 | Take `.run_if(in_state(Play::Running))` off the sets | `early_reader`, `press`, `count` and `welcome` run in every frame: on the title (frame 2) and on the pause screen (frame 35) too. ✕ would catch a star on the title. The half-second timer, ticked by a system of these sets, rings in frames 45 and 70 instead of 46 only: it now counts the frame of the pause, and goes on after the game is over |
-| Take `.after(TransformSystems::Propagate)` off `after_transforms` | In the run that was tried, nothing: all 29 checks pass, the system still ran after the transforms. But that is luck, not a promise: see [what a game cannot order against](engine.md#what-a-game-cannot-order-against) |
+| Take `.after(TransformSystems::Propagate)` off `after_transforms` | Two checks fail ("the tween moved the square after Update", "after transforms, the GlobalTransform is this frame's"): in the run that was tried Bevy put it before the engine's jobs. An order must be said: see [ordering against the engine](engine.md#ordering-against-the-engine) |
 
 ## Common mistakes
 

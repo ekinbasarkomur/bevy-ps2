@@ -839,6 +839,19 @@ fn walk<D: Drive>(world: &mut World, state: &mut State, delta: Duration) {
             .and_then(|&MoveRelativeTo(camera)| axes(world, camera))
             .unwrap_or((Vec3::NEG_Z, Vec3::X));
         let (mut character, mut at) = (*character, *at);
+        // A character that has never walked does not know yet that it stands on
+        // anything (`grounded` is only found by walking), so a jump asked for in its
+        // first frame was not made, and was forgotten. For that one frame, with a jump
+        // wanted: stand first, without moving, to find the ground. (The state tells the
+        // two apart: after any walk it is airborne whenever `grounded` is false.)
+        if intent.jump && !character.grounded && was.grounded() {
+            let mut stood = character;
+            let feet = stood.walk(collision, at.translation, Vec3::ZERO, false, seconds);
+            if stood.grounded {
+                character = stood;
+                at.translation = feet;
+            }
+        }
         let before = character;
         let crouched = character.crouch(collision, at.translation, intent.crouch);
         let wish = intent.wish.clamp_length_max(1.0);
@@ -986,11 +999,12 @@ fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
 
 /// `app.property::<MoveIntent>("MoveIntent")`: an intent that wants nothing yet, with
 /// the speeds of the numbers beside the property: `WalkSpeed`, `RunSpeed` and
-/// `CrouchSpeed` (metres a second; the usual ones unless set).
+/// `CrouchSpeed` (metres a second; the usual ones unless set). The property is a
+/// switch: off (0, not ticked, `off`) makes nothing ([`Value::is_on`](crate::Value::is_on)).
 impl crate::FromProperty for MoveIntent {
-    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = MoveIntent::default();
-        Some(MoveIntent {
+        value.is_on().then_some(MoveIntent {
             walk_speed: all.number("WalkSpeed").unwrap_or(usual.walk_speed),
             run_speed: all.number("RunSpeed").unwrap_or(usual.run_speed),
             crouch_speed: all.number("CrouchSpeed").unwrap_or(usual.crouch_speed),
@@ -1000,10 +1014,11 @@ impl crate::FromProperty for MoveIntent {
 }
 
 /// `app.property::<FaceMovement>("FaceMovement")`: the property's number is the turning
-/// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10.
+/// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10,
+/// and one that is off (0, not ticked, `off`) makes nothing.
 impl crate::FromProperty for FaceMovement {
     fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
-        Some(match value.number() {
+        value.is_on().then_some(match value.number() {
             Some(speed) if speed > 0.0 && speed != 1.0 => FaceMovement { turn_speed: speed },
             _ => FaceMovement::default(),
         })
@@ -1022,6 +1037,21 @@ impl crate::FromProperty for Momentum {
             air: all.number("AirControl").unwrap_or(usual.air),
             ..usual
         })
+    }
+}
+
+/// `app.property_in_scene::<MoveRelativeTo>("MoveRelativeTo")`: the property names the
+/// object (a camera, usually) whose facing the stick's "up" follows.
+impl crate::FromScene for MoveRelativeTo {
+    fn from_scene(
+        value: &crate::Value,
+        _: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(target) = scene.named(value) {
+            entity.insert(MoveRelativeTo(target));
+        }
     }
 }
 
@@ -1171,6 +1201,40 @@ mod tests {
             landings[0].speed
         );
         assert_eq!(feet(&app, walker).y, 0.0);
+    }
+
+    #[test]
+    fn a_jump_asked_for_in_the_first_frame_is_made() {
+        let (mut app, _) = app();
+        let jump = MoveIntent {
+            jump: true,
+            ..MoveIntent::default()
+        };
+        // On the floor, and never walked: it does not know yet that it stands.
+        let walker = app.world_mut().spawn(jump).id();
+        frames(&mut app, 1);
+        assert_eq!(state(&app, walker), CharacterState::Rising);
+        assert!(!intent(&mut app, walker).jump);
+        assert_eq!(count::<Jumped>(&mut app), 1);
+        // The same height as a jump from a character that had stood for a while.
+        let stood = app.world_mut().spawn(MoveIntent::default()).id();
+        frames(&mut app, 3);
+        let first = app.world_mut().spawn(jump).id();
+        intent(&mut app, stood).jump = true;
+        frames(&mut app, 1);
+        assert_eq!(feet(&app, first).y, feet(&app, stood).y);
+        assert_eq!(count::<Jumped>(&mut app), 2);
+        // In the air there is nothing to jump from: it falls as one that asked for
+        // nothing does, no faster, and tells of no jump.
+        let high = Transform::from_xyz(5.0, 3.0, 0.0);
+        let asked = app.world_mut().spawn((jump, high)).id();
+        let quiet = app.world_mut().spawn((MoveIntent::default(), high)).id();
+        frames(&mut app, 1);
+        assert_eq!(state(&app, asked), CharacterState::Falling);
+        assert_eq!(feet(&app, asked), feet(&app, quiet));
+        assert!(feet(&app, asked).y < 3.0);
+        assert!(!intent(&mut app, asked).jump);
+        assert_eq!(count::<Jumped>(&mut app), 0);
     }
 
     #[test]
@@ -1751,14 +1815,57 @@ mod tests {
         let slow = FaceMovement::from_property(&Value::Number(6.0), &all);
         assert_eq!(slow, Some(FaceMovement { turn_speed: 6.0 }));
         // Momentum, with its rates beside it.
-        let all = Properties(vec![
+        let rates = Properties(vec![
             (String::from("Acceleration"), Value::Number(12.0)),
             (String::from("AirControl"), Value::Number(0.25)),
         ]);
-        let momentum = Momentum::from_property(&on, &all).unwrap();
+        let momentum = Momentum::from_property(&on, &rates).unwrap();
         assert_eq!(
             momentum,
             Momentum::new(12.0, Momentum::default().deceleration).with_air(0.25)
+        );
+        // Switched off, each makes nothing.
+        for off in [Value::Number(0.0), Value::Text(String::from("off"))] {
+            assert_eq!(MoveIntent::from_property(&off, &all), None);
+            assert_eq!(FaceMovement::from_property(&off, &all), None);
+            assert!(crate::Character::from_property(&off, &all).is_none());
+            assert!(crate::AimTarget::from_property(&off, &all).is_none());
+        }
+        assert!(crate::Character::from_property(&on, &all).is_some());
+        assert!(crate::AimTarget::from_property(&on, &all).is_some());
+    }
+
+    #[test]
+    fn moving_relative_to_a_named_object() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        let (walker, camera) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let name = |name: &str| {
+            Properties(alloc::vec![(
+                String::from("MoveRelativeTo"),
+                Value::Text(String::from(name))
+            )])
+        };
+        place_for_test::<MoveRelativeTo>(
+            &mut world,
+            walker,
+            "MoveRelativeTo",
+            &name("Eye"),
+            &[("Camera", camera)],
+        );
+        assert!(world.get::<MoveRelativeTo>(walker).is_none());
+        place_for_test::<MoveRelativeTo>(
+            &mut world,
+            walker,
+            "MoveRelativeTo",
+            &name("Camera"),
+            &[("Camera", camera)],
+        );
+        assert_eq!(
+            world.get::<MoveRelativeTo>(walker).map(|to| to.0),
+            Some(camera)
         );
     }
 }

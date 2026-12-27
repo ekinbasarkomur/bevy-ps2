@@ -550,10 +550,23 @@ needs a `Collider` for its `Health` to be hit (a `Trigger` property makes a trig
 which hits do not see: add the collider in code), and the hit area's `owner` is not
 set (its own entity attacks; give it a `Team`, or set `owner` in code).
 
-**Not yet from a property:** `Hurtbox` (it names another entity, its owner),
-`Projectile`, `Launch`, `Magazine`, `Shoot` and `AimProbe` (a game puts these on in
-code when it fires). A box-shaped `Hitbox` and a timed `HitboxWindow` are made in code
-too.
+Four more, for what the table above leaves out:
+
+| Property on the object | Becomes |
+|---|---|
+| `HitHalf = 0.5, 1, 0.25` beside `Hitbox` | a box-shaped `Hitbox` reaching that far each way from the empty (`Hitbox::cuboid`); the radius and `HitLength` are then not used |
+| `HitboxTo = 0.3` (and `HitboxFrom = 0.1`) beside `HitboxWindow` | `HitboxWindow::time(0.1, 0.3)`: on for that stretch after each `start()`, whatever the animation says |
+| `HitOwner = Guard` beside `Hitbox`, with `app.property_in_scene::<Hitbox>("Hitbox")` **instead of** `app.property` | the same `Hitbox`, `.owned_by(guard)`: the guard is never hit by its own blade |
+| `Hurtbox = Guard` (and `HurtScale = 2`) on a part with its own collider, with `app.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(guard).scaled(2.0)`: a hit on the head is a hit on the guard, twice as hard |
+
+The last two name another object, so they are registered with `property_in_scene`: the
+name is looked up once every object of the scene exists
+([Properties that name other things](workflow/scene-rules.md)). A name no object has
+prints `Hurtbox: there is no object called 'Gaurd'` and gives no component (for
+`HitOwner`, a hit area with no owner).
+
+**Not from a property:** `Projectile`, `Launch`, `Magazine`, `Shoot` and `AimProbe` (a
+game puts these on in code when it fires).
 
 ## 12. A game's attack table
 
@@ -905,13 +918,43 @@ app.property::<KnockOnHit>("KnockOnHit")
 | `KnockOnHit = 1.0` (and `KnockDrag = 8`, `HitKind = 1`, `MinDamage = 5`) | `KnockOnHit::new(1.0).with_drag(8.0).when(HitWhen::ANY.of_kind(1).at_least(5.0))` |
 | `DespawnOnDeath = 0.5` | `DespawnOnDeath::after(0.5)` |
 
-**Not yet from a property**, so added in code: the sounds (`SoundOnHit`,
-`SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a `Cue` holds a loaded sound, and
-making one needs the `Audio` resource, which a property's mapping cannot reach), the
-bursts (`BurstOnHit`, `BurstOnEvent`, `BurstOnDeath`: they name an emitter entity),
-`FlashOnHit` (it goes on each mesh, and a Blender object's meshes are its children) and
-`DespawnWhenFinished`. A game can do these itself with `app.property_with` for a
-marker and one small system that swaps the marker for the reaction.
+The other reactions name something (a sound file, the object with the emitter) or
+need the object's meshes, so they are registered with `property_in_scene`, which waits
+until every object of the scene exists
+([Properties that name other things](workflow/scene-rules.md)):
+
+```rust
+app.property_in_scene::<SoundOnHit>("SoundOnHit")
+    .property_in_scene::<SoundOnDeath>("SoundOnDeath")
+    .property_in_scene::<SoundOnEvent>("SoundOnEvent")
+    .property_in_scene::<SoundOnEnter>("SoundOnEnter")
+    .property_in_scene::<BurstOnHit>("BurstOnHit")
+    .property_in_scene::<BurstOnDeath>("BurstOnDeath")
+    .property_in_scene::<BurstOnEvent>("BurstOnEvent")
+    .property_in_scene::<FlashOnHit>("FlashOnHit")
+    .property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished");
+```
+
+| Property on the object | Becomes |
+|---|---|
+| `SoundOnHit = sounds/clang` (and `HitSoundVolume = 128`) | `SoundOnHit::new(Cue::new(clang).with_volume(128))`. The file is `assets/sounds/clang.wav`, loaded the first time an object names it and shared after that |
+| `SoundOnDeath = sounds/crash` (and `DeathSoundVolume`) | `SoundOnDeath::new(crash)` |
+| `SoundOnEvent = sounds/step` with `SoundEvent = step` (and `EventSoundVolume`) | `SoundOnEvent::new("step", step)`. Without `SoundEvent` there is no component |
+| `SoundOnEnter = sounds/chime` (and `EnterSoundVolume`) | `SoundOnEnter::new(chime)` |
+| `BurstOnHit = Sparks` (and `HitBurstCount = 12`) | `BurstOnHit::new(sparks, 12)`, where `sparks` is the entity of the object called `Sparks`, which has the `Emitter`. 8 particles unless set |
+| `BurstOnDeath = Sparks` (and `DeathBurstCount`) | `BurstOnDeath::new(sparks, 8)` |
+| `BurstOnEvent = Dust` with `BurstEvent = land` (and `EventBurstCount`) | `BurstOnEvent::new("land", dust, 8)`. Without `BurstEvent` there is no component |
+| `FlashOnHit = 1, 0, 0` (and `FlashSeconds = 0.25`) | `FlashOnHit::new(Color(255, 0, 0), 0.25).of(object)` on **each mesh** of the object and of what is under it (a Blender object's meshes are its children): all of them flash at a hit on the object. 0.1 s unless set |
+| `DespawnWhenFinished` = on | `DespawnWhenFinished::<Emitter>::new()`; register it with `SoundEmitter`, `SpriteAnimation` or `Delay` in place of `Emitter` for the others |
+
+What happens when something is wrong: a sound file that is not there prints
+`no sound could be loaded from 'sounds/clnag.wav'` once and gives no component (the
+game runs without the sound); an emitter's name that no object has prints
+`BurstOnHit: there is no object called 'Sparcs'`.
+
+**Not from a property:** which hits a sound, a burst or a flash answers (`HitWhen`:
+only `KnockOnHit` reads `HitKind` and `MinDamage`), a sound's pitch spread, and a
+burst's offset: set those in code.
 
 ### What reactions cost
 

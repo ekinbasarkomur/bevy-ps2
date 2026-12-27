@@ -1,6 +1,6 @@
 [package]
 name = "auto-lod"
-description = "Automatic levels of detail: a model of 20,000 triangles made ready for the console by the converter, with a top version of 2,000 and three coarser versions with smaller textures, drawn switching by distance."
+description = "Automatic levels of detail: a model of 20,160 triangles made ready for the console by the converter, with a top version of 2,000 and three coarser versions with smaller textures, drawn switching by distance."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

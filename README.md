@@ -85,6 +85,7 @@ from Blender.
 | More for models: billboards, level of detail by distance with any number of meshes (from `_LOD1`, `_LOD2` ... names in Blender), two animations mixed and cross-faded, animation events, things attached to bones, many copies from one entity | 🔶 | ✅ | ✅ | `examples/extras`, [docs/models.md](docs/models.md); compiles for the console, **not run on one yet** |
 | Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, `Trigger`, and your own |
 | Custom properties become components of the game's choosing (`app.property::<T>("Name")`, `FromProperty`); aim assist by property: `AimTarget` on what may be aimed at, `AimAssist` on the camera, with priority and stickiness | 🔶 | ✅ | ✅ | `examples/aim-targets`, [docs/BLENDER.md](docs/BLENDER.md#your-own-properties-as-components), [docs/collision.md](docs/collision.md#aim-assist-by-property); compiles for the console, **not run on one yet** |
+| A Blender workflow like an editor's: **kinds** (`impl Kind for Guard`, `app.add_kind::<Guard>()`, chosen by the property `Kind`), typed fields with defaults, copies of a prop that change their own values, `Ready` bottom-up, `Spawner` for bots, a list of it all written by every build (`assets/properties.json`), checks in the converter, and a Blender add-on with one panel for everything | 🔶 | ✅ | ✅ | `examples/workflow`, [docs/workflow/](docs/workflow/README.md); compiles for the console, not run on one yet; the add-on is tested in Blender 5.1 without a window |
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
 | Music played from a file as it goes | ✅ | ✅ | ✅ | |
 | Volume controls (master, music, effects, voice), fades and music crossfades, sounds placed in the world with left/right panning | ❌ | ✅ | ✅ | written, not run on a console yet; a game that pans nothing is mixed for one speaker as before |
@@ -276,8 +277,7 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
 
 *`bricks`, `forage`, `sparks`, `hopper`, `gallery` and `puppet`, as drawn by the PC
-build's software model of the graphics chip. These six have not been run on a console
-yet.*
+build's software model of the graphics chip.*
 
 ### One feature each
 
@@ -287,7 +287,7 @@ yet.*
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
-| `lifecycle` | How a game's code runs: a tiny game with states (title, playing, paused as a sub-state, over, a computed state for the menus) that writes down the order of its own systems, state schedules, hooks, observers and messages, shows it on screen and checks it frame by frame; also where the engine's tweens, `Rotate`, overlaps and drawing fall, and what a pause stops | 29 | not yet |
+| `lifecycle` | How a game's code runs: a tiny game with states (title, playing, paused as a sub-state, over, a computed state for the menus) that writes down the order of its own systems, state schedules, hooks, observers and messages, shows it on screen and checks it frame by frame; also where the engine's tweens, `Rotate`, overlaps and drawing fall, and what a pause stops | 35 | not yet |
 | `menu` | Screens as Bevy states (`bevy_state`): title, options, game, pause, with the menus of `UiPlugin` | 6 | not since its menus moved to `UiPlugin` |
 | `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
@@ -307,6 +307,7 @@ yet.*
 | `targets` | Hit queries: a crosshair that finds the first thing under it, level or target; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the two crates in front once each and not the one behind; aim assist that draws the aim onto a target near the crosshair and leaves one further off alone; the questions' cost on screen | 16 | not yet |
 | `aim` | Aim assist alone: a view turned with the right stick, five targets near and far; one outside the cone left alone, one inside drawing the view on, closer every frame and never past; one behind a wall that never pulls; the target nearest the middle or the nearest in metres, switched with a button; the assist switched off; which target helps, the turn and the stick's slow-down on screen; played by a recording | 10 | not yet |
 | `aim-targets` | Aim assist by property: a range made by a script as Blender would export it, whose objects with the `AimTarget` property are targets and one without is never helped; a higher priority wins over a target nearer the middle; while the view shakes between two equal targets the camera keeps one and an entity without stickiness flips; taking `AimTarget` off a target or `AimAssist` off the camera stops the help; properties with values become the game's own components | 11 | not yet |
+| `workflow` | The Blender workflow, like an editor with nodes and scripts: four kinds (`Guard`, `Crate`, `Lamp`, `Door`), one Rust type and file each, chosen in Blender by the property `Kind`, with typed fields and defaults; a prop whose root holds its copies' defaults and a copy that changes two; a reference to another object arriving as its entity; `Ready` for the copies before the level and before `LevelLoaded`; a spawner making three guards two at a time, one removed by the game; the guards' figure a character with bones, each animated by its own player; every type of field; an unknown kind reported; a second level wrong on purpose | 36 | not yet |
 | `hitboxes` | Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation; dummies with health in its arc (hit once a swing, one dies, one is safe for a while after each hit), in its follow-through and behind it (untouched); a blade turned 50 degrees a frame whose swept hit area finds a thin post that the unswept one misses; a phoenix that a trap kills, `Health::revive` stands up (safe for a while), and that dies and is told again | 15 | not yet |
 | `projectiles` | Projectiles and shots by components: balls launched from muzzles that stop at a target, go through two and stop at the third, stop at a wall, are lobbed over one and bounce to rest; a magazine of two rounds used in turn; shots that arrive at once; health, hurts and deaths as messages | 17 | not yet |
 | `reactions` | Reactions by components: dummies that thud, throw sparks from the point of the hit, blink and are pushed when a blade or a ball hits them, and are gone half a second after dying; one that answers only fire; a walker from Blender's pipeline whose animation events play its steps and puff dust at its feet; a post that chimes when it comes by; a sound and a crate that remove themselves | 19 | not yet |
@@ -320,8 +321,9 @@ yet.*
 | `lod` | Versions by distance: a tower in four files drawn in the one for its distance, the finest not in memory when far, nothing beyond 150 m, no flicker at a switch; a `Lod` of six meshes hidden far away | 8 | not yet |
 | `debugs` | The debugging tools on a small level: lines, boxes, balls, a grid and labels drawn over it, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion; worked by a recording | 41 | not yet |
 | `extras` | More for models: a field of crates that is one entity, pictures that face a camera going round them, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, a box riding on its fin | 19 | not yet |
-| `doors` | Level flow by components: two small levels made by a script, a door in each (`Trigger`, `LevelExit`, `SpawnAt` properties); a character walks hall, yard, hall, yard on a recorded stick; each door fires once, a cart that is no `Traveller` sits in the doorway and nothing happens, the phases and the game's own state go in order behind a fade, the player stands on the spawn point each door names | 13 | not yet |
+| `doors` | Level flow by components: two small levels made by a script, a door in each (`Trigger`, `LevelExit`, `SpawnAt` properties); a character walks hall, yard, hall, yard on a recorded stick; each door fires once, a cart that is no `Traveller` sits in the doorway and nothing happens, the phases and the game's own state go in order behind a fade, the player stands on the spawn point each door names | 16 | not yet |
 | `draw-distance` | Draw distance: a camera flies across a ground of 512 m and only what is within 60 m is drawn; the ground whole (drawn whole: the camera stands on it) and cut by the converter into pieces of 64, 32 and 16 m, measured without and with the distance; crates that slide and a reed that sways go on while they are not drawn; distances of an entity's own, from code and from Blender; the game's own `Hidden` kept apart; copies, billboards, shadows and particles left out | 23 | not yet |
+| `city` | The three distances in one small city made in Blender: eight tiles of 128 m streamed round the player (`Tiles`: load radius 228 m, spawn radius 100 m), a draw distance of 80 m with fog closing at 72 m, and each kind of thing with its own distances as a Rust file of its own (`Building`: there from 220 m, always drawn, three levels of detail made by hand, by the converter and as files of their own with each copy's distances; `Car`: there from 120 m, drawn within 40 m, driving on unseen; `Bin`: 40 m and 30 m, one copy 90 m and 70 m by its marker; `Lamp` with a glow whose distance is set in code; `Pedestrian` from a `Spawner`, bones at rest while not drawn); the ground of each tile in pieces of 64, 32 and 16 m; fog, distance and pieces changed by the d-pad with entities, meshes drawn, too far and out of view, triangles and versions counted on screen; a tour with 25 checks that also measures what is hidden behind buildings | 25 | not yet |
 | `rope` | Ropes by component: a bell rope made by a `Rope` property in the level that is pushed and sways to rest, a cable pinned to a point and to an entity that sags a metre, a rope under a trolley on a recorded stick that is let go (it falls and lies on the floor) and pinned again, a loose rope that falls over a crate and sleeps there; pins exact every frame, lengths within 8 per cent, nothing below the floor or in the crate, two equal ropes equal bit for bit, a sleeping rope asks the level nothing, a gust wakes them | 18 | not yet |
 | `auto-lod` | Automatic levels of detail: a statue of 20,160 triangles made by a script, cut by the converter to 2,000 triangles and three coarser versions with textures of 128, 64 and 32 pixels, and a column whose version made by hand is kept; both slide away and back, switching at their distances | 8 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
@@ -331,33 +333,33 @@ yet.*
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
 | `feet` | Feet on the ground: a character on stairs and a slope, each foot put on the floor under it by two-bone IK, the hips lowered, the knees bending forwards | 11 | not yet |
-| `layers` | Animation layers: five copies of one figure, the legs walking while a layer holds an aim on the upper body, walking alone, a layer at weight 0, the aim alone, and a breath added on top; three more that lose their layer and must be the walk alone again; the bones compared every frame | 9 | not yet |
+| `layers` | Animation layers: five copies of one figure, the legs walking while a layer holds an aim on the upper body, walking alone, a layer at weight 0, the aim alone, and a breath added on top; three more that lose their layer and must be the walk alone again; the bones compared every frame | 10 | not yet |
 | `states` | Animation from a state machine: a figure whose `Move` state (idle, walk, run, jump) and `Upper` state (relaxed, aim) are written from the controller, with tables that play, cross-fade and layer the animations; a twin to compare its bones with; a sprite on the same state; a figure and a sprite whose clip stands at a time the game writes (`driven()`), compared bone for bone with a player set by hand; played by a recording | 20 | not yet |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 | ✅ |
 | `music` | Music played from a file as it goes, with a sound effect over it | 6 | ✅ |
 | `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | 11 | ✅ |
 | `saves` | A save written to the memory card and read back | 7 | ✅ |
-| `launches` | A save that counts how often the program was started: a typed save that still reads the older layout, written by the autosave | 6 | ✅ before this change; not yet since |
+| `launches` | A save that counts how often the program was started: a typed save that still reads the older layout, written by the autosave | 6 | ✅ before its latest change; not yet since |
 | `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, an autosave with its notice | 21 | not yet |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
-| `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | ❌ |
+| `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | not yet |
 | `actors` | Input as a component: two characters on two controller ports through `PlayerInput` and `ActionState`, and a robot whose `ActionState` the game writes, all walked by `MoveFromAction` with no system that reads a controller; a press seen for one frame, held time, a jump pressed just before landing made with a buffer and lost without; a character taken from its player and handed to the other; played by two recordings | 16 | not yet |
-| `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
+| `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | not yet |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 
 ### Measuring and diagnosing
 
 | Example | What it shows | Checks | Console |
 |---|---|:-:|:-:|
-| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 25 | ✅ |
+| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 28 | ✅ |
 | `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
-| `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | |
+| `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | not yet |
 | `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 20 (28 on a console) | ✅ |
-| `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
-| `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
+| `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | 1 | ✅ |
+| `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | 2 | ✅ |
 | `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
 | `bilin` | A measuring program for smoothed textures, which the engine does not have: probes drawn smoothed and with their texture coordinates, to be dumped from a console and fitted (`tools/fit-bilinear.py`). Not run on a console yet | 3 | not yet |
 | `trial-own`, `trial-bullet` | The physics trial: one small game of falling crates on the engine's own physics and on Bullet, to compare what each costs ([docs/physics-trial.md](docs/physics-trial.md)) | 12 each | ✅ |
@@ -400,7 +402,7 @@ What is promised to be the same on all three, and what cannot be:
 
 ## Status and limits
 
-Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
+Version 0.12.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 
 - **Tests on the console are run by hand.** CI runs every example on PC and web, which
   enforce the console's limits, and builds every PS2 program. Running on a PlayStation 2
@@ -418,8 +420,9 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
 - **Not there:** a gamepad in the PC build's window, the multitap, bilinear
-  filtering, fog, blend modes other than source-over, shape keys, point lights that
-  light anything, Bevy's own renderer, UI and reflection-based features.
+  filtering, shape keys, point lights that light a level (they light what moves, one
+  amount of light per mesh), Bevy's own renderer, UI and reflection-based features.
+  Fog and the blend modes have not run on a console yet.
 - **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory
   (about 0.9 MB for textures in a 3D game). The PC and web builds enforce the same.
 - **APIs change.** Before 1.0, minor versions may break them. The crates are not on

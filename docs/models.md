@@ -254,7 +254,9 @@ Good to know:
 - Layers send no events; the player's and the blend's still do.
 - A layer that goes out (its weight comes to 0, eased or at once, or it is stopped)
   leaves nothing behind: bones that only it moved go back to how they stand in the
-  file, in that frame.
+  file, in that frame. Removing the whole component does the same
+  (`commands.entity(figure).remove::<AnimationLayers>()`), and the player goes on
+  alone.
 - Only bones the player, the blend or a layer moves are written, and only when they
   change, so a still character is not bent again.
 - Each layer at a weight above 0 samples one more animation each frame, and its mask

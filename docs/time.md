@@ -6,7 +6,7 @@ seeded random number generator. `examples/tweens` shows all of it on one screen 
 the place to copy from:
 
 ```sh
-./x pc tweens --test     # or: ./x web tweens --run, ./x ps2 tweens --run
+./x pc tweens --test     # or: ./x web tweens --run, ./x ps2 tweens --release --run
 ```
 
 **Not run on a console yet.** Everything on this page passes its checks on a PC and on
@@ -80,6 +80,11 @@ fn pause(mut clock: ResMut<Time<Virtual>>) {
     // clock.set_relative_speed(0.5);   half speed
 }
 ```
+
+A paused clock stops what moves by `Time` (tweens, delays, cooldowns, animations,
+`Rotate`, `FixedUpdate`). It does not stop your own systems, and it does not keep
+messages: one written during a pause is gone after two frames, as always. The whole
+recipe, with states: [Pausing a game](lifecycle/pause.md#pausing-a-game).
 
 ## 2. Timers
 

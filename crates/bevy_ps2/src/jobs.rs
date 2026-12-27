@@ -66,7 +66,8 @@ enum When {
 #[derive(Resource, Default)]
 pub struct Jobs([Vec<Entry>; 3]);
 
-/// The plugin's three systems, for ordering other systems against them.
+/// The plugin's three systems, for ordering other systems against them. (A game names
+/// them through [`Ps2Systems`].)
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Step {
     /// [`run_early`].
@@ -304,4 +305,236 @@ pub fn run(world: &mut World) {
 /// The plugin's other system: runs the late jobs, after transforms have been passed down.
 pub fn run_late(world: &mut World) {
     run_list(world, When::Late);
+}
+
+// Down here, so that adding it moved no line above (panic messages carry line numbers).
+
+/// The engine's own systems, by name, for ordering a game's systems against them.
+///
+/// A game's systems mostly go in `Update`, and then none of this is needed: the
+/// controller was read before it and everything the engine moves, moves after it. These
+/// names are for a system that must sit in the same schedule as the engine's work, on
+/// one side of it:
+///
+/// ```ignore
+/// app.add_systems(
+///     PostUpdate,
+///     // A camera of the game's own: after the engine has walked the characters and
+///     // moved the tweens, before transforms are passed down to children.
+///     my_camera
+///         .after(Ps2Systems::Jobs)
+///         .before(TransformSystems::Propagate),
+/// )
+/// // Reads `OverlapStarted` in the frame the overlap began.
+/// .add_systems(PostUpdate, hits.after(Ps2Systems::LateJobs));
+/// ```
+///
+/// | Name | Schedule | What the engine does there |
+/// |---|---|---|
+/// | `ReadInput` | `First` | Reads the controllers into the `Gamepad`s |
+/// | `EarlyJobs` | `PreUpdate` | Levels and tiles come and go, the action map, the level flow, menus |
+/// | `Jobs` | `PostUpdate`, before `TransformSystems::Propagate` | Animations, `Rotate`, characters with a `MoveIntent`, tweens, timers, cameras, and last of all `Rope`s |
+/// | `LateJobs` | `PostUpdate`, after `TransformSystems::Propagate` | Bones, overlaps and their messages, the lists for drawing |
+/// | `Draw` | `Last` | Sends the frame to the graphics chip |
+/// | `Present` | `Last`, after `Draw` | Waits for the TV and shows the picture |
+///
+/// A name only has a meaning in its own schedule: `.after(Ps2Systems::Jobs)` on a system
+/// in `Update` orders nothing (and `Update` is before all of `PostUpdate` anyway).
+///
+/// They are names to order against, with `.before(..)` and `.after(..)` (on a system, a
+/// tuple of systems or a set of the game's own). They are not sets to put systems into
+/// or to give a condition: `.in_set(Ps2Systems::Jobs)` does not compile. That is what
+/// lets a game that names none of them have no code for them: each name stands for a
+/// system the engine has anyway, and nothing was added to the schedules to make them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Ps2Systems {
+    /// The controllers are read: `Gamepad`s made and filled, in `First`.
+    ReadInput,
+    /// The early jobs, in `PreUpdate`.
+    EarlyJobs,
+    /// The jobs, in `PostUpdate` before transforms are passed down.
+    Jobs,
+    /// The late jobs, in `PostUpdate` after transforms are passed down.
+    LateJobs,
+    /// The frame is drawn, in `Last`.
+    Draw,
+    /// The finished picture is shown, in `Last` after [`Ps2Systems::Draw`]: the wait
+    /// for the TV is here.
+    Present,
+}
+
+impl bevy_ecs::schedule::IntoSystemSet<()> for Ps2Systems {
+    type Set = bevy_ecs::schedule::InternedSystemSet;
+
+    /// The set Bevy knows the named system by.
+    ///
+    /// (Never inlined, on purpose. Compiled here and named by nothing in the engine,
+    /// it is left out of a game that orders against none of these by the linker. As an
+    /// inline function it would be compiled into the game instead, and the engine's
+    /// systems it names would have to be visible from there: that alone changed how
+    /// they were compiled, and made every game 47 bytes larger on the web and 128 on
+    /// the console.)
+    #[inline(never)]
+    fn into_system_set(self) -> Self::Set {
+        use bevy_ecs::schedule::IntoSystemSet as Named;
+        match self {
+            Ps2Systems::ReadInput => Named::into_system_set(crate::input::read_controller).intern(),
+            Ps2Systems::EarlyJobs => Step::Early.intern(),
+            Ps2Systems::Jobs => Step::Update.intern(),
+            Ps2Systems::LateJobs => Step::Late.intern(),
+            Ps2Systems::Draw => Named::into_system_set(crate::render::draw).intern(),
+            Ps2Systems::Present => Named::into_system_set(crate::render::present).intern(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Controllers, FrameStats, Port, Ps2Plugin, Quad, Recording};
+    use bevy_app::{App, First, Last, PostUpdate, PreUpdate, Startup, Update};
+    use bevy_ecs::lifecycle::HookContext;
+    use bevy_input::gamepad::Gamepad;
+    use bevy_transform::TransformSystems;
+    use bevy_transform::components::Transform;
+
+    /// What ran, in order.
+    #[derive(Resource, Default)]
+    struct Ran(Vec<&'static str>);
+
+    /// A component with a job on each of the three lists, which only say that they ran.
+    #[derive(Component)]
+    #[component(on_add = enlist_all)]
+    struct Marked;
+
+    fn enlist_all(mut world: DeferredWorld, _: HookContext) {
+        enlist_early::<Marked>(&mut world, |world, _, _| note(world, "early jobs"));
+        enlist::<Marked>(&mut world, |world, _, _| note(world, "jobs"));
+        enlist_late::<Marked>(&mut world, |world, _, _| note(world, "late jobs"));
+    }
+
+    fn note(world: &mut World, what: &'static str) {
+        world.resource_mut::<Ran>().0.push(what);
+    }
+
+    fn says(what: &'static str) -> impl Fn(ResMut<Ran>) {
+        move |mut ran: ResMut<Ran>| ran.0.push(what)
+    }
+
+    #[test]
+    fn a_game_orders_its_systems_against_the_engines_by_name() {
+        let mut app = App::new();
+        app.add_plugins(Ps2Plugin)
+            .insert_resource(Ran::default())
+            .add_systems(
+                Startup,
+                |mut commands: Commands, mut controllers: ResMut<Controllers>| {
+                    // A controller in port 1, played from a recording.
+                    controllers.play(Port::ONE, Recording::new().wait(4));
+                    commands.spawn(Marked);
+                    commands.spawn((
+                        Quad {
+                            size: bevy_math::Vec2::splat(8.0),
+                            color: crate::Color(255, 255, 255),
+                        },
+                        Transform::IDENTITY,
+                    ));
+                },
+            )
+            .add_systems(
+                First,
+                (
+                    (|pads: Query<&Gamepad>, mut ran: ResMut<Ran>| {
+                        ran.0.push(if pads.is_empty() {
+                            "no gamepad yet"
+                        } else {
+                            "a gamepad before the read"
+                        });
+                    })
+                    .before(Ps2Systems::ReadInput),
+                    (|pads: Query<&Gamepad>, mut ran: ResMut<Ran>| {
+                        ran.0.push(if pads.is_empty() {
+                            "still no gamepad"
+                        } else {
+                            "a gamepad"
+                        });
+                    })
+                    .after(Ps2Systems::ReadInput),
+                ),
+            )
+            .add_systems(
+                PreUpdate,
+                (
+                    says("before the early jobs").before(Ps2Systems::EarlyJobs),
+                    says("after the early jobs").after(Ps2Systems::EarlyJobs),
+                ),
+            )
+            .add_systems(Update, says("update"))
+            .add_systems(
+                PostUpdate,
+                (
+                    says("before the jobs").before(Ps2Systems::Jobs),
+                    says("after the jobs")
+                        .after(Ps2Systems::Jobs)
+                        .before(TransformSystems::Propagate),
+                    says("before the late jobs")
+                        .after(TransformSystems::Propagate)
+                        .before(Ps2Systems::LateJobs),
+                    says("after the late jobs").after(Ps2Systems::LateJobs),
+                ),
+            )
+            .add_systems(
+                Last,
+                (
+                    (|stats: Res<FrameStats>, mut ran: ResMut<Ran>| {
+                        ran.0.push(if stats.quads == 0 {
+                            "nothing drawn yet"
+                        } else {
+                            "drawn too early"
+                        });
+                    })
+                    .before(Ps2Systems::Draw),
+                    (|stats: Res<FrameStats>, mut ran: ResMut<Ran>| {
+                        ran.0.push(if stats.quads == 1 && stats.frame == 0 {
+                            "drawn, not shown"
+                        } else {
+                            "not between draw and present"
+                        });
+                    })
+                    .after(Ps2Systems::Draw)
+                    .before(Ps2Systems::Present),
+                    (|stats: Res<FrameStats>, mut ran: ResMut<Ran>| {
+                        ran.0.push(if stats.frame == 1 {
+                            "shown"
+                        } else {
+                            "not shown"
+                        });
+                    })
+                    .after(Ps2Systems::Present),
+                ),
+            );
+        app.finish();
+        app.cleanup();
+        app.update();
+        assert_eq!(
+            app.world().resource::<Ran>().0,
+            [
+                "no gamepad yet",
+                "a gamepad",
+                "before the early jobs",
+                "early jobs",
+                "after the early jobs",
+                "update",
+                "before the jobs",
+                "jobs",
+                "after the jobs",
+                "before the late jobs",
+                "late jobs",
+                "after the late jobs",
+                "nothing drawn yet",
+                "drawn, not shown",
+                "shown",
+            ]
+        );
+    }
 }
