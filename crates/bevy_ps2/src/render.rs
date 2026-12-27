@@ -558,6 +558,11 @@ pub struct Profile {
     pub vu1_wait_micros: u32,
     /// Meshes skipped because they were out of view.
     pub culled_meshes: u32,
+    /// Quads and 2D sprites skipped because nothing of them was on the screen.
+    pub culled_2d: u32,
+    /// Billboards skipped because they were out of view: nearer than the camera's near
+    /// distance, beyond the far one, or wholly off the sides of the screen.
+    pub culled_billboards: u32,
     /// Particles: moving every emitter's particles on and listing them (part of
     /// `late_micros`), and sending them to the graphics chip (part of
     /// `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones).
@@ -881,13 +886,29 @@ pub(crate) fn draw(
         (x0, y0, x0 + w as i32, y0 + h as i32)
     };
 
+    // A rectangle wholly off the screen is not listed: nothing of it would be drawn.
+    // (And it must not be sent: the graphics chip's coordinates come round again every
+    // 4096 pixels, so one far enough off a side used to show up on the other.)
+    let mut culled_2d = 0;
+    let mut in_view = |rect: (i32, i32, i32, i32)| {
+        let off = rect.0.max(rect.2) <= 0
+            || rect.1.max(rect.3) <= 0
+            || rect.0.min(rect.2) >= screen.width as i32
+            || rect.1.min(rect.3) >= screen.height as i32;
+        culled_2d += off as u32;
+        !off
+    };
     order.clear();
     for (quad, blend, at) in &quads {
         let at = place(at);
+        let rect = rect(at, quad.size);
+        if !in_view(rect) {
+            continue;
+        }
         order.push((
             at.0.z,
             Item::Quad {
-                rect: rect(at, quad.size),
+                rect,
                 color: quad.color,
                 blend: blend.copied().unwrap_or_default(),
             },
@@ -895,10 +916,14 @@ pub(crate) fn draw(
     }
     for (sprite, flip, blend, at) in &sprites {
         let at = place(at);
+        let rect = rect(at, sprite.size);
+        if !in_view(rect) {
+            continue;
+        }
         order.push((
             at.0.z,
             Item::Sprite {
-                rect: rect(at, sprite.size),
+                rect,
                 sprite: *sprite,
                 flip: flip.map_or((false, false), |flip| (flip.x, flip.y)),
                 blend: blend.copied().unwrap_or_default(),
@@ -994,6 +1019,7 @@ pub(crate) fn draw(
         early_micros: time::micros(pre.wrapping_sub(frame)),
         update_micros: time::micros(post.wrapping_sub(pre)),
         late_micros: time::micros(started_3d.wrapping_sub(post)),
+        culled_2d,
         ..Profile::default()
     };
     stats.triangles = match camera {
@@ -1089,7 +1115,9 @@ pub(crate) fn draw(
             stats.billboards = match draw_billboards {
                 Some(draw) if !billboards.is_empty() => {
                     let texture_of = |id: TextureId| textures.get(id.0).copied();
-                    draw(screen, packet, camera, &texture_of, billboards)
+                    let (drawn, culled) = draw(screen, packet, camera, &texture_of, billboards);
+                    profile.culled_billboards = culled;
+                    drawn
                 }
                 _ => 0,
             };

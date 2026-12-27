@@ -617,6 +617,26 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
+  A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
+  every frame, and one far enough off a side **showed up on the other**: the chip's
+  coordinates come round again every 4096 pixels, so a quad 4096 pixels to the right
+  was drawn in the middle. A billboard off the sides was not drawn, but its texture
+  was looked up, it was sorted, and its texture was set on the chip for nothing. All
+  three are now left out as soon as their rectangle is known, before anything else is
+  done for them, and counted: `FrameStats::profile.culled_2d` and
+  `culled_billboards`, beside `culled_meshes`.
+
+  ```rust
+  fn report(stats: Res<FrameStats>) {
+      let skipped = stats.profile.culled_2d + stats.profile.culled_billboards;
+      println!("{skipped} things were off the screen and cost nothing to draw");
+  }
+  ```
+
+  `FrameStats::quads` and `sprites` still count every entity. Two unit tests (one
+  reads the picture: the far quad is not in the middle). The pictures of `sprites`,
+  `pictures` and `extras` are as they were.
 - **A paused clock kept every message until the game went on.** A message is dropped
   when it is two frames old, but the sign to drop was given by the fixed step, and a
   clock stopped with `Time<Virtual>::pause()` takes none: a message written during a

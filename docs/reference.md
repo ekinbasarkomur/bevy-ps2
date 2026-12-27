@@ -413,6 +413,8 @@ done. See [Performance](performance.md) for how to read it, and `examples/stress
 | `vu1_queue_micros`, `vu1_meshes` | Handing meshes to the vector unit: the time, and how many |
 | `vu1_wait_micros` | Sending the queue and waiting for the vector unit and the graphics chip to finish |
 | `culled_meshes` | Meshes skipped because they were out of view |
+| `culled_2d` | Quads and 2D sprites skipped because nothing of them was on the screen |
+| `culled_billboards` | Billboards skipped because they were out of view: nearer than the near distance, beyond the far one, or wholly off the sides of the screen |
 | `particle_step_micros` | [`Emitter`](#emitter)s: moving their particles on and listing them (part of `late_micros`) |
 | `particle_draw_micros` | Sending the particles to the graphics chip (part of `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones) |
 
