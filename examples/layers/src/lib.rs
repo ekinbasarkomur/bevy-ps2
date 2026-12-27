@@ -56,8 +56,8 @@ const BREATHE: usize = 1;
 const UPPER: BoneMask = BoneMask::from_bone("Torso");
 /// The seconds the aim takes to come in.
 const FADE: f32 = 0.5;
-/// How many copies there are, and the frame the last three lose their aim layer.
-const COPIES: usize = 8;
+/// How many copies there are, and the frame the last four lose their aim layer.
+const COPIES: usize = 9;
 const TAKE_OUT_FRAME: u32 = 150;
 /// The figure's bones, as make-assets.py names them; the first six are under the mask.
 const MASKED: [&str; 6] = [
@@ -72,7 +72,7 @@ const UNMASKED: [&str; 8] = [
     "Root", "Hips", "Thigh.L", "Shin.L", "Foot.L", "Thigh.R", "Shin.R", "Foot.R",
 ];
 
-/// Which copy an entity is (0..5, left to right; 5..8 behind them).
+/// Which copy an entity is (0..5, left to right; 5..9 behind them).
 #[derive(Component, Clone, Copy)]
 struct Place(usize);
 
@@ -101,11 +101,11 @@ struct Story {
     /// most that turn was off the x axis (radians).
     breath: f32,
     breath_off_axis: f32,
-    /// The three copies whose layer was taken out (eased, at once, stopped): frames
-    /// compared since it was out, and the most their masked bones were off the walk
-    /// alone.
-    out_frames: [u32; 3],
-    left_behind: [f32; 3],
+    /// The four copies whose layer was taken out (eased, at once, stopped, and the
+    /// whole `AnimationLayers` component removed): frames compared since it was out,
+    /// and the most their masked bones were off the walk alone.
+    out_frames: [u32; 4],
+    left_behind: [f32; 4],
 }
 
 fn main() {
@@ -241,13 +241,22 @@ fn controls(
     }
 }
 
-/// Halfway through the test the three copies at the back lose their aim layer, each
+/// Halfway through the test the four copies at the back lose their aim layer, each
 /// another way.
-fn take_out(stats: Res<FrameStats>, mut copies: Query<(&Place, &mut AnimationLayers)>) {
+fn take_out(
+    stats: Res<FrameStats>,
+    mut copies: Query<(Entity, &Place, &mut AnimationLayers)>,
+    mut commands: Commands,
+) {
     if stats.frame != TAKE_OUT_FRAME {
         return;
     }
-    for (copy, mut layers) in &mut copies {
+    for (entity, copy, mut layers) in &mut copies {
+        if copy.0 == 8 {
+            // The component itself goes: the bones only its layer moved go back too.
+            commands.entity(entity).remove::<AnimationLayers>();
+            continue;
+        }
         let Some(layer) = layers.get_mut(AIM) else {
             continue;
         };
@@ -288,11 +297,14 @@ fn watch(
     }
     let mut players: [Option<&AnimationPlayer>; COPIES] = [None; COPIES];
     let mut fading = false;
-    // Whether each of the last three copies' layers is out: no weight left, or stopped.
-    let mut out = [false; 3];
+    // Whether each of the last four copies' layers is out: no weight left, stopped, or
+    // the component gone.
+    let mut out = [false; 4];
     for (copy, player, layers) in &copies {
         players[copy.0] = Some(player);
-        if copy.0 >= 5 {
+        if copy.0 == 8 {
+            out[3] = layers.is_none();
+        } else if copy.0 >= 5 {
             out[copy.0 - 5] = layers
                 .and_then(|layers| layers.get(AIM))
                 .is_some_and(|layer| layer.animation().is_none() || layer.weight == 0.0);
@@ -403,7 +415,8 @@ fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &Ani
         "frame {}: {} frames compared; masked bones from the aim alone {:.6}, the others \
          from the walk alone {:.6}; weight 0 differed on {} frames; stride {:.3} rad; \
          breath {:.4} rad, {:.4} rad off the x axis; mask picked {} objects; layers taken \
-         out (eased, at once, stopped) left {:?} behind over {:?} frames; work {} us",
+         out (eased, at once, stopped, component removed) left {:?} behind over {:?} frames; \
+         work {} us",
         stats.frame,
         story.frames,
         story.masked_off,
@@ -447,8 +460,12 @@ fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &Ani
     );
     t.check(
         "a layer taken out leaves no pose behind: eased out, at once, or stopped (1e-6)",
-        story.out_frames.iter().all(|&frames| frames > 100)
-            && story.left_behind.iter().all(|&off| off <= 1e-6),
+        story.out_frames[..3].iter().all(|&frames| frames > 100)
+            && story.left_behind[..3].iter().all(|&off| off <= 1e-6),
+    );
+    t.check(
+        "removing the whole AnimationLayers component leaves no pose behind either (1e-6)",
+        story.out_frames[3] > 100 && story.left_behind[3] <= 1e-6,
     );
     t.check("something was drawn", stats.triangles > 100);
     t.report(); // the test runner stops here; the copies are yours from now on

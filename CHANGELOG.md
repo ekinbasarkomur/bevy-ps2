@@ -634,6 +634,12 @@ on a console yet**.
   For that one frame the motor now stands the character first, without moving it, and
   then jumps. In the air nothing changes: it falls as one that asked for nothing. Unit
   test `a_jump_asked_for_in_the_first_frame_is_made`.
+- **Removing `AnimationLayers` left bones in their last layered pose.** A layer that
+  went out put back the bones it alone had moved; removing the whole component did
+  not, and nothing wrote those bones again. The component's remove hook now puts them
+  back as they stand in the file, and the player poses the rest from the next frame.
+  Unit test `removing_the_layers_puts_back_the_bones_they_alone_moved`; `examples/layers`
+  has a ninth copy that loses its component and a tenth check for it.
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until

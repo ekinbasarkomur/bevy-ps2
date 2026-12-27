@@ -176,6 +176,17 @@ impl Object {
     }
 }
 
+#[cfg(test)]
+impl Scenes {
+    /// A scene of these objects and nothing else, for a test in another module.
+    pub(crate) fn add_objects_for_test(&mut self, objects: Vec<Object>) -> SceneId {
+        SceneId(self.scenes.push(SceneData {
+            objects,
+            ..SceneData::empty()
+        }))
+    }
+}
+
 /// The value of a custom property: a number (an on/off switch arrives as 1 or 0) or text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
