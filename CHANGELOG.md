@@ -572,6 +572,17 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **A paused clock kept every message until the game went on.** A message is dropped
+  when it is two frames old, but the sign to drop was given by the fixed step, and a
+  clock stopped with `Time<Virtual>::pause()` takes none: a message written during a
+  pause was handed to its reader when the game resumed, however much later (in
+  `examples/lifecycle`, one written in frame 33 was read in frame 40). A frame in which
+  the game's clock has not moved now gives the sign too, so a message lives two frames,
+  paused or not. A message still waits for a fixed step that is slower than the frames,
+  as in Bevy. The engine's own system for this replaces Bevy's two, so every game is a
+  little smaller. Three unit tests, and the check "paused: a message is still dropped
+  after two frames" in `examples/lifecycle`. Guide:
+  [Pausing a game](docs/lifecycle/pause.md#pausing-a-game).
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until

@@ -274,15 +274,36 @@ use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_ecs::world::World;
 
+/// The `FixedMain` loop, and when messages may be dropped.
+///
+/// A message is dropped when it is two frames old. Bevy's `TimePlugin` makes one
+/// exception, kept here: with a fixed step slower than the frames, a message waits for
+/// the next step, so that a system in `FixedUpdate` cannot miss it. That is done by
+/// letting the fixed step give the sign to drop. But a paused clock takes no fixed step
+/// at all, and then nothing gave the sign: every message written during a pause was
+/// kept until the game went on, however long that was, and handed out then. So a frame
+/// in which the game's clock has not moved gives the sign too.
+///
+/// (Bevy's plugin has a system of its own in `FixedPostUpdate` for the sign. Given here
+/// instead, every game is that system smaller.)
+fn fixed_main(world: &mut World) {
+    use bevy_ecs::message::{MessageRegistry, ShouldUpdateMessages};
+    use bevy_time::{Fixed, Time, Virtual};
+    let before = world.resource::<Time<Fixed>>().elapsed();
+    bevy_time::run_fixed_main_schedule(world);
+    let stepped = world.resource::<Time<Fixed>>().elapsed() != before;
+    if stepped || world.resource::<Time<Virtual>>().delta().is_zero() {
+        world.resource_mut::<MessageRegistry>().should_update = ShouldUpdateMessages::Ready;
+    }
+}
+
 /// What Bevy's `TimePlugin` does: the clocks, the system that steps them, the system
 /// that runs `commands.delayed()` when their time comes, the `FixedMain` loop, and
-/// messages kept until `FixedUpdate` has seen them. Left out: the plugin's system that,
-/// when the program exits, keeps delayed commands that never ran from warning as they
-/// are dropped.
+/// messages kept until `FixedUpdate` has seen them (see [`fixed_main`]). Left out: the
+/// plugin's system that, when the program exits, keeps delayed commands that never ran
+/// from warning as they are dropped.
 fn time_plugin(app: &mut App) {
-    use bevy_ecs::message::{
-        MessageRegistry, ShouldUpdateMessages, message_update_system, signal_message_update_system,
-    };
+    use bevy_ecs::message::{MessageRegistry, ShouldUpdateMessages, message_update_system};
     use bevy_time::{Fixed, Real, Time, TimeSystems, TimeUpdateStrategy, Virtual};
     // (`insert_resource` and not `init_resource`: the same values, less program.)
     app.insert_resource(Time::<()>::default())
@@ -299,10 +320,8 @@ fn time_plugin(app: &mut App) {
         .add_systems(bevy_app::PreUpdate, bevy_time::check_delayed_command_queues)
         .add_systems(
             bevy_app::RunFixedMainLoop,
-            bevy_time::run_fixed_main_schedule
-                .in_set(bevy_app::RunFixedMainLoopSystems::FixedMainLoop),
-        )
-        .add_systems(bevy_app::FixedPostUpdate, signal_message_update_system);
+            fixed_main.in_set(bevy_app::RunFixedMainLoopSystems::FixedMainLoop),
+        );
     // Messages wait for the first fixed update before they are cleared, as with the plugin.
     app.world_mut()
         .resource_mut::<MessageRegistry>()
@@ -439,3 +458,94 @@ pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, O
 #[cfg(any(feature = "frame-log", test))]
 #[cfg_attr(not(feature = "frame-log"), allow(dead_code))]
 mod frame_log;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy_app::Update;
+    use bevy_ecs::message::{Message, Messages};
+    use bevy_ecs::prelude::*;
+    use bevy_time::{Fixed, Time, Virtual};
+
+    #[derive(Message)]
+    struct Ping;
+
+    /// The frame in which a `Ping` is to be written, and the frame being run.
+    #[derive(Resource, Default)]
+    struct Script {
+        write_in: u32,
+        frame: u32,
+    }
+
+    fn app() -> App {
+        let mut app = App::new();
+        app.insert_resource(DisplaySettings {
+            clock: Clock::Frame,
+            ..DisplaySettings::default()
+        })
+        .add_plugins(Ps2Plugin)
+        .add_message::<Ping>()
+        .insert_resource(Script::default())
+        .add_systems(
+            Update,
+            |mut script: ResMut<Script>, mut pings: MessageWriter<Ping>| {
+                if script.frame == script.write_in {
+                    pings.write(Ping);
+                }
+                script.frame += 1;
+            },
+        );
+        app.finish();
+        app.cleanup();
+        app
+    }
+
+    /// Runs frames `from..to` and says how many `Ping`s were there after each.
+    fn kept(app: &mut App, frames: core::ops::Range<u32>) -> alloc::vec::Vec<usize> {
+        frames
+            .map(|_| {
+                app.update();
+                app.world().resource::<Messages<Ping>>().len()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_message_lives_two_frames_while_the_game_runs() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Script>().write_in = 5;
+        // Written in frame 5: there in frames 5 and 6, gone in 7.
+        assert_eq!(kept(&mut app, 0..9), [0, 0, 0, 0, 0, 1, 1, 0, 0]);
+    }
+
+    #[test]
+    fn a_message_lives_two_frames_while_the_clock_is_paused() {
+        let mut app = app();
+        kept(&mut app, 0..4);
+        app.world_mut().resource_mut::<Time<Virtual>>().pause();
+        app.world_mut().resource_mut::<Script>().write_in = 6;
+        // The clock stands still from frame 5 on; written in frame 6, gone in 8, and
+        // not kept for however long the pause lasts.
+        assert_eq!(kept(&mut app, 4..12), [0, 0, 1, 1, 0, 0, 0, 0]);
+        // The same in the frames around the resume.
+        app.world_mut().resource_mut::<Script>().write_in = 12;
+        app.world_mut().resource_mut::<Time<Virtual>>().unpause();
+        assert_eq!(kept(&mut app, 12..16), [1, 1, 0, 0]);
+    }
+
+    #[test]
+    fn a_message_waits_for_a_fixed_step_slower_than_the_frames() {
+        let mut app = app();
+        // A fixed step every fifth frame (frames are 20 ms, or 16.7 at 60 Hz).
+        let frame = app.world().resource::<Time<Fixed>>().timestep();
+        app.world_mut()
+            .resource_mut::<Time<Fixed>>()
+            .set_timestep(frame * 5);
+        app.world_mut().resource_mut::<Script>().write_in = 6;
+        let kept = kept(&mut app, 0..20);
+        // Kept past two frames, until fixed steps have come round: a system in
+        // `FixedUpdate` cannot miss it. And dropped in the end.
+        assert!(kept[6..9].iter().all(|pings| *pings == 1), "{kept:?}");
+        assert_eq!(kept[19], 0, "{kept:?}");
+    }
+}
