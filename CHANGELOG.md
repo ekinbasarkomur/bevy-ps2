@@ -96,7 +96,7 @@ on a console yet**.
   out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
   with a block the game has hidden, with a draw distance, from a roof and from 400 m
   above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
-  (82 % fewer). Linked for the console: 2,425 KiB of RAM. **Not run on a console yet.**
+  (82 % fewer). Linked for the console: 2,327 KiB of RAM. **Not run on a console yet.**
 - **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
   own systems had no public names, so a game could not write `.before(..)` or
   `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or
@@ -1030,6 +1030,12 @@ on a console yet**.
   unit).
 
 ### Fixed
+
+- `./x ps2 <game> --test` tells the game to play by itself, whether or not a controller is
+  plugged into the console: `gleamway` used to wait for a player there and its test never
+  ended.
+- `vu1test` on a console: the reference of the programs with fog multiplies the texture
+  point with the console's own instruction, whose last bit differs (28 of 28 checks).
 - **A game with property rules and no kinds carried the kinds' code.** Since kinds
   arrived, the first `app.property` brought in what builds a kind (`KindOf`,
   `UnknownKind`), what finds the objects a property names, a remove command for each

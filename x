@@ -343,7 +343,7 @@ ps2)
             result=
             if [ $ACTION = test ]; then
                 echo "== $NAME-$1.elf on the console (build setting $1)"
-                tools/ps2-test "$OUT/$NAME-$1.elf" && result=PASS || { result="FAIL status=$?"; FAILED=1; }
+                tools/ps2-test "$OUT/$NAME-$1.elf" self-play && result=PASS || { result="FAIL status=$?"; FAILED=1; }
             fi
             RESULTS+=("$result")
         done
@@ -366,7 +366,7 @@ ps2)
     fi
     case $ACTION in
         build) [ "$OPT" = default ] && echo "built $ELF" || echo "built $ELF (build setting $OPT)" ;;
-        test)  tools/ps2-test "$ELF" ;;
+        test)  tools/ps2-test "$ELF" self-play ;;
         run)   tools/ps2-test -t 5 "$ELF" || true ;;   # start it and leave it running
         iso)   # The game's ID: `id = "SLUS_990.42"` under [package.metadata.ps2] in its Cargo.toml.
                ID=$(toml "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' id)

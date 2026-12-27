@@ -210,6 +210,12 @@ fn watch(
     runners: Query<&Transform, With<Runner>>,
     pillars: Query<&Lod, With<Pillar>>,
 ) {
+    // The pillar is there from the first frame; the level takes a few on a console.
+    if let Ok(lod) = pillars.single()
+        && story.pillar.last() != Some(&lod.level())
+    {
+        story.pillar.push(lod.level());
+    }
     let (Ok(at), Some(level)) = (runners.single(), tiles.scene_of(LEVEL)) else {
         return;
     };
@@ -237,11 +243,6 @@ fn watch(
         for (seen, now) in far.iter_mut().zip(loaded) {
             *seen |= now;
         }
-    }
-    if let Ok(lod) = pillars.single()
-        && story.pillar.last() != Some(&lod.level())
-    {
-        story.pillar.push(lod.level());
     }
 }
 

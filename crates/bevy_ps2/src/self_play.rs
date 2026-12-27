@@ -8,7 +8,8 @@
 //!
 //! | Where the game runs | [`self_play`] | [`self_play_asked`] |
 //! |---|---|---|
-//! | The console, a PC test (`./x pc <game> --test`), the web test runner, the gallery's pictures | true | false |
+//! | The console (a disc, `./x ps2 <game> --run`), a PC test (`./x pc <game> --test`), the web test runner, the gallery's pictures | true | false |
+//! | A test on the console (`./x ps2 <game> --test`), which often has a controller plugged in | true | true |
 //! | The PC's window (`./x pc <game> --run`), the web page, the gallery's player | false | false |
 //! | The same, after the player pressed F1 or "Play by itself" | true | true |
 //!
@@ -25,7 +26,8 @@
 //!
 //! How the window and the page set it: the PC's window reads `PS2_SELF_PLAY=1` from the
 //! environment (the window starts the game again with it for F1); the page calls the
-//! program's `ps2_set_self_play` before starting it (`web/player.js`).
+//! program's `ps2_set_self_play` before starting it (`web/player.js`); a test on the
+//! console passes the program the word `self-play`.
 use core::sync::atomic::{AtomicU8, Ordering::Relaxed};
 
 /// Nobody is known to be playing: a test, the console. The games' scripts run.
@@ -70,6 +72,10 @@ fn decide() -> u8 {
         not(any(target_arch = "mips64", target_arch = "wasm32"))
     ))]
     return from_environment(std::env::var("PS2_SELF_PLAY").ok().as_deref());
+    #[cfg(target_arch = "mips64")]
+    if ps2_rt::platform::self_play() {
+        return ASKED;
+    }
     #[allow(unreachable_code)]
     ALLOWED
 }
