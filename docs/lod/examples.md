@@ -132,7 +132,7 @@ and `COLUMN` at the top of the file say the same.
 
 ### What it checks
 
-8 checks (`./x pc auto-lod --test`); the program prints each with `ok` or `FAIL`:
+9 checks (`./x pc auto-lod --test`); the program prints each with `ok` or `FAIL`:
 
 - the statue has a top version and three automatic ones, at their targets and distances
 - the column keeps its versions made by hand and gets one automatic version
@@ -140,6 +140,7 @@ and `COLUMN` at the top of the file say the same.
 - the statue's version follows its distance
 - the statue went through every version, each way once
 - the column's version follows its distance, each way once
+- each version is drawn with its own texture
 - fewer triangles are drawn the farther it is
 - it is back up close at the end
 
@@ -154,6 +155,8 @@ What they prove:
 - The three about following and switching: the **engine's `Lod`** shows each version
   only inside its band (10% past a distance going away, 10% inside it coming back) and
   switches exactly once at each distance each way: no flicker.
+- "each version is drawn with its own texture": the texture is swapped with the mesh, and
+  the coarser ones are the smaller ones.
 - "fewer triangles are drawn": the swap really reaches the drawing; the frame's
   triangle count falls at each switch.
 - "back up close": the finest version returns.
@@ -162,9 +165,9 @@ What they prove:
 
 | Change | What happens |
 |---|---|
-| `assets/lod.toml`: `LodLevels = 3` → `5` | The build makes `Statue_LOD4` (10 triangles, 16x16, from 60 m) and `Statue_LOD5` (4 triangles, 8x8, from 120 m) and prints `note: object 'Statue': the engine's Lod uses up to _LOD3 today; the versions after it are drawn as objects of their own`. In the game the two are drawn inside the statue all the time: 14 more triangles in every frame. The check "no _LOD object is drawn by itself" fails; 7 pass |
+| `assets/lod.toml`: `LodLevels = 3` → `5` | The build makes `Statue_LOD4` (10 triangles, 16x16, from 60 m) and `Statue_LOD5` (4 triangles, 8x8, from 120 m) as well: two more steps of the same `Lod`. The check that counts the versions of the statue fails; 8 pass |
 | `assets/lod.toml`: `LodTextures = [128, 64, 32]` → `[0]` | Every version of the statue keeps the 256x256 texture: the file has 1 texture instead of 4, and 65 KB of video memory instead of 89 KB. On screen nothing changes; all 8 checks still pass |
-| `assets/lod.toml`: add `[props]` and under it `LodTopTriangles = 500` | The statue's top version is 500 triangles and its versions 125, 40 and 10 (shares of the top one). The column's warning now names a budget of 500; all 8 checks still pass: they accept a version under its target |
+| `assets/lod.toml`: add `[props]` and under it `LodTopTriangles = 500` | The statue's top version is 500 triangles and its versions 125, 40 and 10 (shares of the top one). The column's warning now names a budget of 500; all 9 checks still pass: they accept a version under its target |
 | `make-assets.py`: `Column_LOD1`'s `"LodDistance": 10.0` → `5.0`, run the script | The column is coarse from the first frame and stays so: it is about 5.5 m from the camera at its nearest, the switch to coarser needs 5.5 m and the switch back 4.5 m. Its 3,840 triangles are never drawn. The checks "the column keeps its versions made by hand and gets one automatic version" and "the column's version follows its distance, each way once" fail |
 | `make-assets.py`: name the object `Column_lod1`, run the script | `Column_lod1` is no longer a version of `Column` but an object of its own, drawn on top of it all the time. The converter now treats `Column` as any other model: it cuts it to 2,000 triangles and makes `Column_LOD1` (500) and `Column_LOD2` (20) itself. It also makes three versions of `Column_lod1`: 11 objects in the file instead of 7. The check "the column keeps its versions made by hand and gets one automatic version" fails; 7 pass |
 | `src/lib.rs`: take `lods_from_names` out of the `Update` systems and the `use` line | The same: the models look right, every version is drawn, and the line at the top stays empty, because no entity has a `Lod` to read; all 8 fail: every one of them reads the `Lod`s or what `note` wrote down from them |
@@ -673,7 +676,10 @@ the pillar's.
 
 | Change | What happens |
 |---|---|
-LODIDEAS
+| `.prop_lods("Tower", &VERSIONS)` taken out | The tower has one version, the finest, in memory and drawn at every distance. 2 checks fail |
+| `MARGIN` 8.0 → 0.0 | Standing at 45 m and swaying, the runner sees the tower change 6 times. 2 checks fail |
+| `VERSIONS` `[20, 45, 90]` → `[10, 20, 30]` | The finest version is never seen: the runner does not come within 10 m. The distances are so close together that four versions are wanted at once, and the three slots make one wait 114 times. 2 checks fail |
+| `lod.hide_beyond(PILLAR_HIDE)` → `lod` | The pillar is drawn at any distance, in its last mesh. 1 check fails |
 
 ### Uses
 

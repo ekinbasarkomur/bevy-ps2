@@ -268,7 +268,7 @@ versions (made by hand or not) under "levels of detail".
 | `warning: Statue_LOD3: 52 triangles, over its target of 40` | The simplifier stopped more than a tenth over the target: it would have had to tear a seam or an open edge, or turn a triangle over. Usually harmless; a lower target or fewer seams (texture islands, sharp edges) helps |
 | `warning: Column: 3,840 triangles, over the budget of 2,000; not simplified, as it has versions made by hand` | Made by hand wins: cut it down in Blender, or delete its `_LOD` objects to let the converter do all of it |
 | `note: object 'X': _LOD2 and after not made: it cannot go below N triangles ...` | A version would have been no smaller than the one before, so it and the ones after it are left out. Usually a flat-shaded model (every face's corners split from its neighbours') or one made of many small separate pieces: smooth its shading in Blender, or make its far versions by hand |
-| `note: object 'X': the engine's Lod uses up to _LOD3 today; ...` | `LodLevels` over 3: see [Limits](#limits) |
+| `note: object 'X': the engine's Lod reads up to _LOD31 from names; ...` | `LodLevels` over 31: see [Limits](#limits) |
 | `note: lod.toml [default]: 'X' is not a level-of-detail setting, left out` | A misspelt setting in the file |
 | `note: object 'X': 'LodLevels' must be a number, left out` | The value is text, or below 0. For the four lists: `must be a number or a list of numbers` |
 | `warning: ... Rock_LOD2 has 80 triangles, no fewer than Rock_LOD1 ...` (report) | A version that saves nothing over the one before |
@@ -372,8 +372,6 @@ file's budget and fall apart; the outer two carry a property that says otherwise
   hand (the build warns), or `NoAutoLod`.
 - **A `LodDistances` list that falls** (`[30, 10]`): the converter writes it as given;
   the game then skips a version ([the feature's mistakes](../lod.md#common-mistakes)).
-- **The smaller textures do not show on the model:** today only the mesh is swapped
-  ([Limits](#limits)).
 
 ## Used in
 
@@ -401,10 +399,9 @@ says ..." fail. Put it back with `git checkout examples/lod-props`.
   (the statue: 46,892 bytes for 2,000 triangles). With the default quarter steps, all
   the coarser versions together are a third of the top version's size again.
 - **Video memory for the smaller textures.** The coarser versions' textures add about
-  a third to the top one's (89 KB instead of 65 KB for the statue's four). Today they
-  are loaded with the scene and not used on the model: the engine draws a coarser mesh
-  with the top version's texture (see [Limits](#limits)). Until it swaps textures too,
-  set `LodTextures = [0]` to share the top version's texture and pay nothing for them.
+  a third to the top one's (89 KB instead of 65 KB for the statue's four). They are
+  loaded with the scene, and the engine shows each with its mesh. `LodTextures = [0]`
+  shares the top version's texture instead and pays nothing for them.
 - **Build time.** Pure Python: a 20,000-triangle model takes about 1.5 seconds, a
   200,000-triangle one about 20 seconds (measured on a recent laptop). The result is
   remembered (`target/assets/.lod-cache/`, keyed by the mesh and its targets), so the
@@ -414,14 +411,11 @@ says ..." fail. Put it back with `git checkout examples/lod-props`.
 
 ## Limits
 
-- **The engine's `Lod` takes up to four meshes today** (the top version and
-  `_LOD1`..`_LOD3`). Versions after `_LOD3` are written and the build says so, but until
-  the engine takes more they are drawn as objects of their own, on top of the others.
-  Keep `LodLevels` at 3 or fewer for now.
-- **Only the mesh is swapped.** The engine draws a coarser version with the top
-  version's material and texture, so the smaller textures are written but not shown
-  yet (and cost video memory: `LodTextures = [0]` avoids that). `lod-props` shows them
-  as squares for that reason.
+- **From names, the engine takes versions up to `_LOD31`.** Versions after it are written
+  and the build says so, and they are drawn as objects of their own, on top of the others.
+- **The mesh and its texture are swapped, nothing else.** A coarser version keeps the
+  colour and the other settings of the top one (`Lod::textures` in
+  `crates/bevy_ps2/src/lod.rs`).
 - **`NoAutoLod` and `LodTopTexture` do not lift the converter's own texture limit.**
   Every texture is first made no larger than 256 a side (`convert_texture` in
   `tools/gltf2scene.py`), whatever the object says: the kept urn of `lod-props` has a
@@ -496,8 +490,7 @@ The object and file used in every "Example" below is one of the four urns of
 
 How many coarser versions of the object the converter makes. Nothing is modelled by
 hand ([In three steps](#in-three-steps)). A level the object already has by hand is not
-made again. Keep it at 3 or fewer: the engine uses up to `_LOD3` today
-([Limits](#limits)).
+made again. The engine takes up to 31 ([Limits](#limits)).
 
 #### Value and default
 
@@ -540,7 +533,7 @@ hand, and stops early when a version would be no smaller than the one before.
 | `UrnLevels`: 2 → 3 | A `UrnLevels_LOD3` appears: 9 triangles, 8x8, from 60 m (all by the rules: a quarter, half, twice). It is never shown: the urns go no further than 44 m | "the prop has seven objects ...", "LodLevels: ...", "LodTextures: ..." and "LodColours: ..." fail |
 | `UrnTop`: the property taken out | It takes `lod.toml`'s 1: a `UrnTop_LOD1` appears, a quarter of the top version, with half its texture, from 15 m | "the prop has seven objects ...", "LodTopTriangles: ..." and "UrnPlain changes ...; UrnTop and UrnKept have no Lod" fail |
 | `UrnPlain`: `"two"` (text) | The build prints `note: object 'UrnPlain': 'LodLevels' must be a number, left out`, and the urn keeps `lod.toml`'s 1 | alone it changes nothing the checks see (run with three other wrong values: [Try changing](#try-changing)) |
-| `auto-lod`, `lod.toml`: 3 → 5 | The build makes `Statue_LOD4` (10 triangles, 16x16, from 60 m) and `Statue_LOD5` (4 triangles, 8x8, from 120 m) and prints `note: object 'Statue': the engine's Lod uses up to _LOD3 today; the versions after it are drawn as objects of their own`. In the game the two are drawn inside the statue all the time: 14 more triangles in every frame | "no _LOD object is drawn by itself" fails; 7 pass |
+| `auto-lod`, `lod.toml`: 3 → 5 | The build makes `Statue_LOD4` (10 triangles, 16x16, from 60 m) and `Statue_LOD5` (4 triangles, 8x8, from 120 m) as well: two more steps of the same `Lod` | "the statue has a top version and three automatic ones, at their targets and distances" fails: it expects four versions; 8 pass |
 
 #### Used in
 
@@ -802,9 +795,8 @@ in this sentence):
 
 #### Limits and messages
 
-- **Only the mesh is swapped today.** The smaller textures are written and loaded but
-  not shown on the model, and cost video memory. Until that changes, `LodTextures` =
-  `[0]` shares the top version's texture and pays nothing ([Limits](#limits)).
+- Every version's texture is in video memory as long as the level is there. `LodTextures`
+  = `[0]` shares the top version's texture and pays nothing.
 - It does nothing without [`LodLevels`](#the-lodlevels-property) above 0.
 
 ### The `LodColours` property
@@ -813,8 +805,7 @@ in this sentence):
 
 How many colours the texture of each coarser version keeps: one number per version.
 Fewer colours make a far texture flatter on purpose, and its file smaller. It does not
-save video memory yet, and today these textures are not shown on the model
-([Choosing numbers](#choosing-numbers-for-the-ps2), [Limits](#limits)).
+save video memory yet ([Choosing numbers](#choosing-numbers-for-the-ps2)).
 
 #### Value and default
 

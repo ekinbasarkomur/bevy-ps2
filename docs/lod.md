@@ -748,7 +748,9 @@ Edits of `examples/lod/make-assets.py`; run it again, then
 
 | Change | What you see | What the checks report |
 |---|---|---|
-LODHIDEROWS
+| The tower: `"LodHide": 150.0` → `80.0` | It is gone beyond 80 m: its coarsest version, meant for 90 m and more, is never seen | 6 passed, 2 failed: "the tower went through its versions in and out again: none, 3, ...", "at 120 m only the coarsest version was in memory, never the finest" |
+| `"LodHide"` taken out | Nothing to see from the checks: the tiles of this example take the tower away at 170 m (`.spawn_radius(170.0)`) in any case | All 8 pass |
+| `"LodHide": "150"`, a text | As if it were not there: only a number is read | All 8 pass |
 
 #### Common mistakes
 

@@ -8,8 +8,8 @@ speed and weight, and a **mask** that names its bones.
 and holds up to eight of them. A game without it has none of its code, and players
 without it are moved as before.
 
-![Five box figures in a row on grass under two lines of text: the first, the fourth and the fifth hold their arms out forwards, the second and the third let them hang and swing](../images/examples/layers.png)
-*`examples/layers`: from the left, walk with the aim on top; walk alone; walk with the
+![Five box figures in a row on grass and four more behind them, under two lines of text: in the front row the first, the fourth and the fifth hold their arms out, the second and the third let them hang and swing](../images/examples/layers.png)
+*`examples/layers`, the front row from the left: walk with the aim on top; walk alone; walk with the
 layer at weight 0; the aim alone; walk, aim and a breath added on top.*
 
 ## Start a layer
@@ -252,9 +252,8 @@ files; the words looked for are the ones in this sentence):
 Animation layers, with the proof beside them: five copies of one figure in a row at the
 front, and four more behind them that lose their layer halfway through.
 
-![Five box figures in a row on grass, two lines of text above them: AIM LAYER 1.00 and BREATH 1.00](../images/examples/layers.png)
-*Copies 1 to 5, from the left. (The picture is from before the four copies behind them were
-added.)*
+![Five box figures in a front row and four behind them on grass, two lines of text above them: AIM LAYER 1.00 and BREATH 1.00](../images/examples/layers.png)
+*Frame 140: copies 1 to 5 in front, from the left; 6 to 9 behind them.*
 
 | Copy | Plays | Why it is there |
 |---|---|---|
