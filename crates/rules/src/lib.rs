@@ -53,8 +53,7 @@ pub use team::Team;
 
 use bevy_app::{App, PostUpdate};
 use bevy_ecs::prelude::*;
-use bevy_ecs::world::DeferredWorld;
-use bevy_ps2::{HitLanded, Ps2Systems};
+use bevy_ps2::Ps2Systems;
 use bevy_transform::TransformSystems;
 
 /// When the rules run, all in `PostUpdate`, around the engine's own work there:
@@ -113,13 +112,12 @@ pub fn order(app: &mut App) {
     );
 }
 
-/// Makes [`HitLanded`] known to the world, the way the engine does when the first
-/// hitbox or projectile appears: a system that reads it may then run before there is
-/// one. (Through the engine's own function, so that the program has that code once.)
+/// Makes [`HitLanded`](bevy_ps2::HitLanded) known to the world, the way the engine
+/// does when the first hitbox or projectile appears: a system that reads it may then
+/// run before there is one. (Through the engine's own function, so that the program
+/// has that code once.)
 pub fn expect_hits(app: &mut App) {
-    let world = app.world_mut();
-    bevy_ps2::register_message::<HitLanded>(&mut DeferredWorld::from(&mut *world));
-    world.flush();
+    bevy_ps2::expect_hits(app.world_mut());
 }
 
 /// What the unit tests of the rules share: an `App` without the engine's plugin, whose
@@ -131,7 +129,7 @@ pub(crate) mod testing {
     use bevy_app::Last;
     use bevy_ecs::message::Messages;
     use bevy_math::Vec3;
-    use bevy_ps2::Damage;
+    use bevy_ps2::{Damage, HitLanded};
     use bevy_time::Time;
     use core::time::Duration;
 

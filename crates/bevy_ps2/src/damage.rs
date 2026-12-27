@@ -152,6 +152,24 @@ pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
     crate::level_ref::register_message::<M>(world);
 }
 
+/// Makes [`HitLanded`] known to a world in which nothing that sends one exists yet: a
+/// system of the game's that reads hits (its health, its score) may then run from the
+/// first frame. The engine does the same when the first hit area, projectile or blast
+/// appears; calling this as well does no harm.
+///
+/// ```ignore
+/// bevy_ps2::expect_hits(app.world_mut());
+/// app.add_systems(PostUpdate, take_hits.after(Ps2Systems::LateJobs));
+/// ```
+///
+/// (A function of the engine's and not `register_message::<HitLanded>` in the game:
+/// the code that makes a message known is some 7 KiB for each message *and each crate
+/// that asks*, and through this one the game shares the engine's.)
+pub fn expect_hits(world: &mut World) {
+    message::<HitLanded>(&mut DeferredWorld::from(&mut *world));
+    world.flush();
+}
+
 /// A rule of the game's about which hits are sent at all, as a number and a function:
 /// the engine carries the number and asks the function, and gives neither a meaning.
 ///

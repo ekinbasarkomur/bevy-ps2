@@ -801,6 +801,14 @@ fn blast_on_hit(world: &mut World, state: &mut State, _: Duration) {
     );
 }
 
+/// Makes the messages of a blast known ([`HitLanded`], [`BlastHit`], [`Blasted`]) to a
+/// world in which no [`Blast`] or [`BlastOnHit`] exists yet: for a game whose own system
+/// sets blasts off with [`Blasts`], or reads them from its first frame.
+pub fn expect_blasts(world: &mut World) {
+    messages(&mut DeferredWorld::from(&mut *world));
+    world.flush();
+}
+
 /// Sets blasts off from a system of the game's: the same search, the same messages
 /// ([`HitLanded`] and [`BlastHit`] for each target, one [`Blasted`]) as a [`Blast`] on
 /// an entity, at once, without spawning anything. For a blast whose moment is a rule of
@@ -818,8 +826,7 @@ fn blast_on_hit(world: &mut World, state: &mut State, _: Duration) {
 ///
 /// The three messages must be known before the system first runs: an entity with a
 /// [`Blast`] or a [`BlastOnHit`] makes them so, and a game without one says it itself,
-/// once, with [`register_message`](crate::register_message) for [`HitLanded`],
-/// [`BlastHit`] and [`Blasted`].
+/// once, with [`expect_blasts`].
 ///
 /// A system that runs before [`Ps2Systems::LateJobs`](crate::Ps2Systems) has its hits
 /// read in the same frame by whatever reads the frame's hits after the late jobs.

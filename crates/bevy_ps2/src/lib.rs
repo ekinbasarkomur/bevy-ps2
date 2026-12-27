@@ -184,7 +184,7 @@ pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
 pub use billboard::Billboard;
-pub use blast::{Blast, BlastHit, BlastOnHit, BlastWalls, Blasted, Blasts, Falloff};
+pub use blast::{Blast, BlastHit, BlastOnHit, BlastWalls, Blasted, Blasts, Falloff, expect_blasts};
 pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
@@ -193,7 +193,7 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
-pub use damage::{Damage, HitGate, HitLanded, HitSides, Hurtbox, InLevel};
+pub use damage::{Damage, HitGate, HitLanded, HitSides, Hurtbox, InLevel, expect_hits};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,

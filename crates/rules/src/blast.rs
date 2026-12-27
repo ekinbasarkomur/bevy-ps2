@@ -17,12 +17,8 @@
 use crate::{Died, RuleSet};
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_ecs::prelude::*;
-use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
-use bevy_ps2::{
-    Blast, BlastHit, Blasted, Blasts, Field, FromProperty, InLevel, Properties, PropertyApp, Unit,
-    Value,
-};
+use bevy_ps2::{Blast, Blasts, Field, FromProperty, InLevel, Properties, PropertyApp, Unit, Value};
 use bevy_transform::components::GlobalTransform;
 
 /// Sets a [`Blast`] off when the entity's [`Health`](crate::Health) reaches zero
@@ -77,11 +73,7 @@ impl Plugin for BlastOnDeathPlugin {
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);
-        let world = app.world_mut();
-        let mut deferred = DeferredWorld::from(&mut *world);
-        bevy_ps2::register_message::<BlastHit>(&mut deferred);
-        bevy_ps2::register_message::<Blasted>(&mut deferred);
-        world.flush();
+        bevy_ps2::expect_blasts(app.world_mut());
         // Before the push of a hit: something beside a barrel is pushed in the frame
         // the barrel goes up.
         app.add_message::<Died>().add_systems(

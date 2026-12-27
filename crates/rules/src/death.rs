@@ -305,22 +305,29 @@ impl FromScene for BurstOnDeath {
     }
 }
 
-/// Registers the Blender properties of these rules and describes them for the tools:
-/// `DespawnOnDeath`, `SoundOnDeath` with `DeathSoundVolume`, `BurstOnDeath` with
-/// `DeathBurstCount`. (A game that wants only some of them registers those itself:
-/// the three lines are below.)
+/// Registers the Blender properties of all three and describes them for the tools.
 pub fn properties(app: &mut App) {
-    app.property::<DespawnOnDeath>("DespawnOnDeath")
-        .property_in_scene::<SoundOnDeath>("SoundOnDeath")
-        .property_in_scene::<BurstOnDeath>("BurstOnDeath")
-        .describe(
-            Field::number("DespawnOnDeath", 0.0)
-                .range(0.0, 1.0e6)
-                .unit(Unit::Seconds)
-                .group("Rules")
-                .on("an object with Health")
-                .about("The object is removed that long after it died."),
-        )
+    despawn_properties(app);
+    sound_properties(app);
+    burst_properties(app);
+}
+
+/// `DespawnOnDeath` alone: for a game that sets only this one in its levels (a
+/// property's rule is code in the program, like the component's).
+pub fn despawn_properties(app: &mut App) {
+    app.property::<DespawnOnDeath>("DespawnOnDeath").describe(
+        Field::number("DespawnOnDeath", 0.0)
+            .range(0.0, 1.0e6)
+            .unit(Unit::Seconds)
+            .group("Rules")
+            .on("an object with Health")
+            .about("The object is removed that long after it died."),
+    );
+}
+
+/// `SoundOnDeath` and `DeathSoundVolume`.
+pub fn sound_properties(app: &mut App) {
+    app.property_in_scene::<SoundOnDeath>("SoundOnDeath")
         .describe(
             Field::asset("SoundOnDeath", Asset::Sound, "")
                 .group("Rules")
@@ -333,7 +340,12 @@ pub fn properties(app: &mut App) {
                 .group("Rules")
                 .companion_of("SoundOnDeath")
                 .about("How loud the death's sound is."),
-        )
+        );
+}
+
+/// `BurstOnDeath` and `DeathBurstCount`.
+pub fn burst_properties(app: &mut App) {
+    app.property_in_scene::<BurstOnDeath>("BurstOnDeath")
         .describe(
             Field::object("BurstOnDeath")
                 .group("Rules")
