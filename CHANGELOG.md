@@ -7,8 +7,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
-by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
-on a console yet**.
+by distance. Built and checked on a PC and the web. On a console the tiles have run **only with
+the files coming through the network**, not from a disc or a USB stick.
 
 ### Added
 - **Blasts: damage over an area that falls off with distance.** `Blast { radius,
