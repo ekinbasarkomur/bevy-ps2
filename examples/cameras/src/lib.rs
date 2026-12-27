@@ -86,13 +86,20 @@ const SPOT: Vec3 = Vec3::new(1.0, 0.0, -1.5);
 /// The script: by `MARK_FRAME` the walk is over and the camera has settled; from
 /// `STICK_FRAME` the right stick is held to the right for `STICK_FRAMES`; at
 /// `SWITCH_FRAME` the fixed camera takes over; at `SHAKE_FRAME` it is shaken; the
-/// checks are reported at `CHECK_FRAME`.
+/// checks are reported at `CHECK_FRAME`. The numbers are frames at 50 Hz; [`frame_of`]
+/// gives the frame at the same moment on a 60 Hz screen, because the walk, the cameras
+/// and the blends go by seconds.
 const MARK_FRAME: u32 = 250;
 const STICK_FRAME: u32 = 252;
 const STICK_FRAMES: u32 = 40;
 const SWITCH_FRAME: u32 = 320;
 const SHAKE_FRAME: u32 = 430;
 const CHECK_FRAME: u32 = 560;
+
+/// The frame at which a moment of the script comes, on a screen of `hz` frames a second.
+fn frame_of(frame_at_50: u32, hz: u32) -> u32 {
+    frame_at_50 * hz / 50
+}
 
 #[derive(Resource)]
 struct Level(SceneId);
@@ -310,20 +317,22 @@ fn setup(
 fn direct(
     mut commands: Commands,
     stats: Res<FrameStats>,
+    display: Res<Display>,
     gamepads: Query<&Gamepad>,
     mut controllers: ResMut<Controllers>,
     mut cameras: ResMut<Cameras>,
     mut shakes: Query<&mut CameraShake>,
 ) {
+    let at = |frame| frame_of(frame, display.hz());
     let (mut next, mut shake) = (false, 0.0);
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
-        if stats.frame == STICK_FRAME {
+    if stats.frame <= at(CHECK_FRAME) && bevy_ps2::self_play() {
+        if stats.frame == at(STICK_FRAME) {
             // Nobody holds a controller in a test: a recording does.
-            let script = Recording::new().state(Vec2::ZERO, Vec2::X, &[], STICK_FRAMES);
+            let script = Recording::new().state(Vec2::ZERO, Vec2::X, &[], at(STICK_FRAMES));
             controllers.play(Port::ONE, script);
         }
-        next = stats.frame == SWITCH_FRAME;
-        if stats.frame == SHAKE_FRAME {
+        next = stats.frame == at(SWITCH_FRAME);
+        if stats.frame == at(SHAKE_FRAME) {
             shake = 1.0;
         }
     } else if let Some(gamepad) = gamepads.iter().next() {
@@ -356,6 +365,7 @@ fn direct(
 fn walk(
     time: Res<Time>,
     stats: Res<FrameStats>,
+    display: Res<Display>,
     scenes: Res<Scenes>,
     level: Res<Level>,
     view: Res<View>,
@@ -369,7 +379,7 @@ fn walk(
         return;
     };
     let mut velocity = Vec3::ZERO;
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
+    if stats.frame <= frame_of(CHECK_FRAME, display.hz()) && bevy_ps2::self_play() {
         if let Some(corner) = PATH.get(story.corner) {
             let way = Vec3::new(
                 corner.x - at.translation.x,
@@ -476,7 +486,8 @@ fn checks(
         return;
     };
     let frame = stats.frame;
-    if !(2..=CHECK_FRAME).contains(&frame) || !bevy_ps2::self_play() {
+    let at = |frame| frame_of(frame, display.hz());
+    if !(2..=at(CHECK_FRAME)).contains(&frame) || !bevy_ps2::self_play() {
         return;
     }
     let (Ok(player), Some(collision)) = (players.single(), scenes.collision(level.0)) else {
@@ -503,7 +514,7 @@ fn checks(
     }
 
     // The walk, with the follow camera.
-    if frame == 60 {
+    if frame == at(60) {
         // Still in the open: at its distance (a little behind, since it eases) and height.
         let level_gap = (follow.0.translation - player.translation)
             .with_y(0.0)
@@ -517,13 +528,13 @@ fn checks(
             priorities.is_empty() && near(seen.translation, follow.0.translation, 1e-4),
         );
     }
-    if frame <= MARK_FRAME {
+    if frame <= at(MARK_FRAME) {
         let gap = (follow.0.translation - head).length();
         let wanted = (Vec3::new(0.0, UP - 1.0, BACK)).length();
         story.pulled += (gap < wanted - 1.0) as u32;
         story.blocked += collision.segment(head, follow.0.translation).is_some() as u32;
     }
-    if frame == MARK_FRAME {
+    if frame == at(MARK_FRAME) {
         let (pulled, blocked) = (story.pulled, story.blocked);
         let wanted = player.translation + Vec3::new(0.0, UP, BACK);
         note!(
@@ -612,7 +623,7 @@ fn checks(
     }
 
     // The right stick.
-    if frame == SWITCH_FRAME {
+    if frame == at(SWITCH_FRAME) {
         note!(
             "the right stick swings the follow camera round the character",
             follow.2.is_some_and(|follows| follows.yaw < -1.0)
@@ -625,19 +636,19 @@ fn checks(
     }
 
     // The glide to the fixed camera.
-    if frame == SWITCH_FRAME + 1 {
+    if frame == at(SWITCH_FRAME) + 1 {
         note!(
             "a blend starts from the camera the view is leaving",
             near(seen.translation, follow.0.translation, 1e-3) && lens.fov_degrees == 60.0,
         );
     }
-    if frame > SWITCH_FRAME + 1 && frame < SHAKE_FRAME {
+    if frame > at(SWITCH_FRAME) + 1 && frame < at(SHAKE_FRAME) {
         story.between |= !near(seen.translation, follow.0.translation, 1.0)
             && !near(seen.translation, CORNER, 1.0)
             && lens.fov_degrees > 45.0
             && lens.fov_degrees < 55.0;
     }
-    if frame == SHAKE_FRAME {
+    if frame == at(SHAKE_FRAME) {
         let between = story.between;
         note!(
             "on the way the view is between the two, field of view and all",
@@ -658,19 +669,19 @@ fn checks(
     }
 
     // The shake.
-    if frame > SHAKE_FRAME {
+    if frame > at(SHAKE_FRAME) {
         story.shaken = story
             .shaken
             .max((seen.translation - fixed.0.translation).length());
         story.camera_moved |= story.fixed_at != Some(*fixed.0);
     }
-    if frame == SHAKE_FRAME + 2 {
+    if frame == at(SHAKE_FRAME) + 2 {
         note!(
             "a shaken camera's picture moves at once",
             !near(seen.translation, CORNER, 0.01),
         );
     }
-    if frame < CHECK_FRAME {
+    if frame < at(CHECK_FRAME) {
         return;
     }
     let mut t = Checks::new();

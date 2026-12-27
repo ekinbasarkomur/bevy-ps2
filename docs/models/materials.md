@@ -285,7 +285,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`assets`](../assets.md#the-assets-example) | `.textured` at `examples/assets/src/lib.rs` line 83 | Wraps a bark picture loaded from a file over the tree from an OBJ file |
 | [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `.textured` at `examples/bigvram/src/lib.rs` line 149 | An unlit ball wrapped in a very large texture |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `.double_sided` at `examples/bumps/src/lib.rs` line 319 | A ramp made of one sheet of triangles, drawn from both sides |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 213 | The character's hat is unlit: it shows exactly its own colour |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 220 | The character's hat is unlit: it shows exactly its own colour |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `.smooth` at `examples/dusk/src/lib.rs` line 124 | A white ball shaded smoothly under coloured lights |
 | [`embers`](../particles/examples.md#the-embers-example) | `AlphaMode` at `examples/embers/src/lib.rs` line 238; `.unlit` at line 204 | An unlit wall, and a pane of glass with `AlphaMode::Blend` at `opacity` 128 |
 | [`fog`](../effects/fog.md#the-fog-example) | `.unlit` at `examples/fog/src/lib.rs` line 116 | An unlit ground, so that only the fog changes its colour |

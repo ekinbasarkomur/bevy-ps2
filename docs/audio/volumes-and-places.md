@@ -52,7 +52,7 @@ To put a sound in another group, start it with `play_with` and a
 [`Playback`](../reference.md#playback) that names the group. `examples/gleamway` plays a
 short tone as a line of speech when its text box opens:
 
-From `examples/gleamway/src/lib.rs`, lines 785-792:
+From `examples/gleamway/src/lib.rs`, lines 786-793:
 
 ```rust
     // A voice, in the voice group: its own slider in the options.
@@ -181,7 +181,7 @@ From `examples/echoes/src/lib.rs`, lines 250-262:
 A game with a tune per place wants "this tune, unless it is already playing".
 `gleamway` wraps that in a small function:
 
-From `examples/gleamway/src/lib.rs`, lines 441-450:
+From `examples/gleamway/src/lib.rs`, lines 442-451:
 
 ```rust
 /// Starts `tune` unless it is the one playing: it fades in while the other fades out.
@@ -250,7 +250,7 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 | Example | Where | What it does there |
 |---|---|---|
 | [`echoes`](#the-echoes-example) | `.set_volumes` at `examples/echoes/src/lib.rs` line 248; `Group` at line 303; `Playback` at line 268; `.fade_out` at line 266; `.fade_out_music` at line 260 | A menu of the four controls; a hum that fades in and out; music that fades out; a ping in the voice group |
-| [`gleamway`](../examples/gleamway.md) | `.set_volumes` at `examples/gleamway/src/lib.rs` line 417; `Group` at line 633; `Playback` at line 646 | Sliders in an options menu, kept in the save; a sample of each group played when its slider moves; speech in the voice group |
+| [`gleamway`](../examples/gleamway.md) | `.set_volumes` at `examples/gleamway/src/lib.rs` line 418; `Group` at line 634; `Playback` at line 647 | Sliders in an options menu, kept in the save; a sample of each group played when its slider moves; speech in the voice group |
 
 ### What it costs
 

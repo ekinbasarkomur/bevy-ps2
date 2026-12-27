@@ -741,7 +741,7 @@ words looked for are the ones in this sentence):
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Ps2Plugin` at `examples/bot/src/lib.rs` line 147 | In a tuple with Bevy's `StatesPlugin`: the game has a state, and each bot has one of its own |
 | [`bricks`](examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 146 | Runs a whole small 2D game; `Update` is six chained systems, three of them tied to a state |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 198 | Runs a small level with triggers, overlaps and a scripted character |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 150 | Runs a level seen through four kinds of camera in turn |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 157 | Runs a level seen through four kinds of camera in turn |
 | [`city`](city.md#the-city-example) | `Ps2Plugin` at `examples/city/src/lib.rs` line 154 | After a `DisplaySettings`; the game's own systems come with it and the tour is a plugin of its own (`tour::plugin`) |
 | [`climb`](climbing/climb.md#the-climb-example) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 | Runs a climbing figure on a scripted path |
 | [`cubes`](models.md#the-cubes-example) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 | Runs the first 3D program: lit cubes and a camera |
@@ -759,7 +759,7 @@ words looked for are the ones in this sentence):
 | [`forage`](examples/forage.md) | `Ps2Plugin` at `examples/forage/src/lib.rs` line 214 | Runs a whole small top-down game with sprites and a score |
 | [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `Ps2Plugin` at `examples/fullcolour/src/lib.rs` line 109 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
 | [`gallery`](examples/gallery.md) | `Ps2Plugin` at `examples/gallery/src/lib.rs` line 93 | Runs a stand that shows one Blender prop at a time |
-| [`gleamway`](examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 310; `small_app` at line 308 | Started with `small_app()` instead of `App::new()`; `Ps2Plugin` is first in a tuple of plugins |
+| [`gleamway`](examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 311; `small_app` at line 309 | Started with `small_app()` instead of `App::new()`; `Ps2Plugin` is first in a tuple of plugins |
 | [`grabs`](climbing.md#the-grabs-example) | `Ps2Plugin` at `examples/grabs/src/lib.rs` line 154 | Runs a yard from Blender and draws the edges that can be grabbed |
 | [`guards`](sight/guards.md#the-guards-example) | `Ps2Plugin` at `examples/guards/src/lib.rs` line 389 | Added after a `DisplaySettings` with the frame clock; guards that patrol, look and chase |
 | [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Ps2Plugin` at `examples/hitboxes/src/lib.rs` line 138 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |

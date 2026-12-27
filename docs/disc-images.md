@@ -133,7 +133,7 @@ id = "SLUS_990.30"
 
 and use the same ID in the game's code if it saves:
 
-From `examples/gleamway/src/lib.rs`, lines 50-316:
+From `examples/gleamway/src/lib.rs`, lines 50-317:
 
 ```rust
 /// The disc's ID (also in `Cargo.toml`): it names the folder of the saves.

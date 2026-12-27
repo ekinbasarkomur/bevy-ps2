@@ -679,7 +679,7 @@ words looked for are the ones in this sentence):
 | [`city`](city.md#the-city-example) | `.property` at `examples/city/src/lib.rs` line 165; `Properties` at line 273 | `DrawDistance` and `Spawner`, set on objects of the city |
 | [`doors`](levels/flow.md#the-doors-example) | `.property` at `examples/doors/src/lib.rs` line 165 | `LevelExit`: the door in each level says where it leads |
 | [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.property` at `examples/draw-distance/src/lib.rs` line 211 | `DrawDistance`: single objects with a distance of their own |
-| [`gleamway`](examples/gleamway.md) | `.property` at `examples/gleamway/src/lib.rs` line 323; `Properties` at `examples/gleamway/src/world.rs` line 85 | Reads the levels' own properties to furnish a level when it arrives |
+| [`gleamway`](examples/gleamway.md) | `.property` at `examples/gleamway/src/lib.rs` line 324; `Properties` at `examples/gleamway/src/world.rs` line 85 | Reads the levels' own properties to furnish a level when it arrives |
 | [`hopper`](examples/hopper.md) | `.property` at `examples/hopper/src/lib.rs` line 164; `Properties` at line 119 | `Pickup` on each gem's empty and `Goal` on the end |
 | [`occluders`](occluders.md#the-occluders-example) | `.property` at `examples/occluders/src/lib.rs` line 303 | `Occluder` and `DrawDistance` on objects of the level |
 | [`rope`](rope.md#the-rope-example) | `.property` at `examples/rope/src/lib.rs` line 185 | `Rope`: an object of the level with that property becomes a rope |

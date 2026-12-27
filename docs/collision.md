@@ -197,7 +197,7 @@ impl Yard {
 level's (a [follow camera](camera.md#the-right-stick-and-keeping-out-of-walls) and blob
 shadows ask `Scenes` for it), hand it over, as `examples/cameras` does:
 
-From `examples/cameras/src/lib.rs`, lines 206-207:
+From `examples/cameras/src/lib.rs`, lines 213-214:
 
 ```rust
     let level = scenes.add_collision(Collision::from_triangles(triangles));
@@ -273,7 +273,7 @@ words looked for are the ones in this sentence):
 | [`aim`](aim/assist.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 | A floor and a wall built in code, for the aim assist's line of sight |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `.collision` at `examples/bot/tests/guide.rs` line 557 | Only in the old code its guide test keeps |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 92; `.collision` at line 104 | The yard built in code, and built again when the door opens or shuts |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 206; `.collision` at line 367 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 213; `.collision` at line 377 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
 | [`city`](city.md#the-city-example) | `.collision` at `examples/city/src/tour.rs` line 787 | The checks look for what is hidden behind walls |
 | [`climb`](climbing/climb.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.collision` at line 356 | A climbing wall built in code, kept beside its ledges |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 | A small level handed to `Scenes`, to be drawn by the debug tools |
@@ -568,7 +568,7 @@ the ones in this sentence):
 |---|---|---|
 | [`aim`](aim/assist.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 787; `.segment` at line 563 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 606; `.segment` at line 524 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 617; `.segment` at line 535 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
 | [`city`](city.md#the-city-example) | `.ray` at `examples/city/src/tour.rs` line 822 | Its tour asks whether a wall is between the camera and a point |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
 | [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436; `.segment` at line 642 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |

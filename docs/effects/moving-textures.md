@@ -186,7 +186,7 @@ repeat 30 times across one mesh; a 256-texel one, 7 times.
 One small job of the engine moves every offset once a frame, by the time the frame
 took:
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 1256-1267:
+From `crates/bevy_ps2/src/render3d.rs`, lines 1257-1268:
 
 ```rust
 /// Moves every [`UvScroll`] along by its speed, and keeps its offset within one turn.

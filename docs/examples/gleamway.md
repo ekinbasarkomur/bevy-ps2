@@ -124,7 +124,7 @@ Three of the names are read by the game's code:
   every object that has one gets a component of the same name
   ([Properties that become components](../blender-properties.md#properties-that-become-components)).
 
-From `examples/gleamway/src/lib.rs`, lines 322-324:
+From `examples/gleamway/src/lib.rs`, lines 323-325:
 
 ```rust
         // What the pond's file marks with a property is a component of this game.
@@ -246,7 +246,7 @@ every other screen.
 
 ### The app
 
-From `examples/gleamway/src/lib.rs`, lines 308-372:
+From `examples/gleamway/src/lib.rs`, lines 309-373:
 
 ```rust
     bevy_ps2::small_app()
@@ -297,8 +297,9 @@ From `examples/gleamway/src/lib.rs`, lines 308-372:
 ```
 
 - `small_app()` stands where other examples write `App::new()`. It is a Bevy app
-  without Bevy's list of reflected types, which is 400 KB of program this game never
-  reads; a game this size needs the room on a console
+  without Bevy's list of reflected types, 400 KB this game never reads, whether the
+  engine's `reflect` feature is on or not. With the feature off, which is the default,
+  `App::new()` makes no such list either and the two are the same
   ([What a game pays for what it does not use](../performance.md#what-a-game-pays-for-what-it-does-not-use)).
 - Four plugins: the engine; `UiPlugin` for menus, panels, fades and text boxes
   ([Adding the plugin](../ui.md#adding-the-plugin)); `AutosavePlugin`; and Bevy's
@@ -312,7 +313,7 @@ From `examples/gleamway/src/lib.rs`, lines 308-372:
 
 ### `setup`: what stays for the whole game
 
-From `examples/gleamway/src/lib.rs`, lines 393-429:
+From `examples/gleamway/src/lib.rs`, lines 394-430:
 
 ```rust
     commands.insert_resource(Kept {
@@ -361,7 +362,7 @@ engine fills with words while a save is written.
 
 ### The title screen and its menu
 
-From `examples/gleamway/src/lib.rs`, lines 492-503:
+From `examples/gleamway/src/lib.rs`, lines 493-504:
 
 ```rust
     commands
@@ -395,7 +396,7 @@ are on show:
 despawns everything marked `Session`, unloads the level, resets `Run`, and unpauses
 the clock (the way here may have been the pause menu).
 
-From `examples/gleamway/src/lib.rs`, lines 533-575:
+From `examples/gleamway/src/lib.rs`, lines 534-576:
 
 ```rust
     for message in chosen.read() {
@@ -437,7 +438,7 @@ change the screen. It starts a fade and leaves a note of what to do next.
 
 ### The curtain: fade, switch, loading screen
 
-From `examples/gleamway/src/lib.rs`, lines 678-695:
+From `examples/gleamway/src/lib.rs`, lines 679-696:
 
 ```rust
     if covered.read().count() == 0 {
@@ -471,7 +472,7 @@ despawned and unloaded with everything loaded since it came, and the new one is 
 a part each frame ([Switching and unloading levels](../levels.md#switching-and-unloading-levels)).
 Meanwhile the state is `Loading`, whose screen is a word and a bar:
 
-From `examples/gleamway/src/lib.rs`, lines 726-744:
+From `examples/gleamway/src/lib.rs`, lines 727-745:
 
 ```rust
     match levels.progress() {
@@ -855,7 +856,7 @@ words differ, because a write makes the engine draw it anew.
 The options are a menu of three sliders, `MenuItem::slider(label, value, 0, 10).step(2)`
 ([Toggles and sliders](../ui.md#toggles-and-sliders)). The answer:
 
-From `examples/gleamway/src/lib.rs`, lines 624-652:
+From `examples/gleamway/src/lib.rs`, lines 625-653:
 
 ```rust
     for message in changed.read() {
@@ -897,7 +898,7 @@ remembers which, and going back sets the state to it.
 
 ### Pause, and the text box
 
-From `examples/gleamway/src/lib.rs`, lines 818-822:
+From `examples/gleamway/src/lib.rs`, lines 819-823:
 
 ```rust
 fn pause(actions: Res<Actions>, fade: Res<Fade>, mut next: ResMut<NextState<Screen>>) {
@@ -1138,19 +1139,19 @@ file back with `git checkout examples/gleamway`.
 | Feature or property | Where in this example |
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 252 |
-| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 778; `VAlign` at line 779 |
+| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 779; `VAlign` at line 780 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/world.rs` line 608; `.animation` at line 681 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 681 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/gate.png` |
-| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 407; `SoundId` at line 263; `Voice` at line 296 |
-| [Music from a file](../audio/music.md) | `.crossfade_music` at `src/lib.rs` line 445 |
-| [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 417; `Group` at line 633; `Playback` at line 646 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 408; `SoundId` at line 263; `Voice` at line 296 |
+| [Music from a file](../audio/music.md) | `.crossfade_music` at `src/lib.rs` line 446 |
+| [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 418; `Group` at line 634; `Playback` at line 647 |
 | [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 460; `SoundListener` at line 344 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 310; `small_app` at line 308 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 311; `small_app` at line 309 |
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/world.rs` line 85; `Value` at line 85 |
 | [Properties that become components](../blender-properties.md#properties-that-become-components) | `FromProperty` at `src/world.rs` line 84; `Value` at line 85 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
-| [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 323; `Properties` at `src/world.rs` line 85 |
+| [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 324; `Properties` at `src/world.rs` line 85 |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 220 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
@@ -1172,7 +1173,7 @@ file back with `git checkout examples/gleamway`.
 | [Disc images](../disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 51 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 197; `GamepadButton` at line 76 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/demo.rs` line 217 |
-| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 382; `Action` at line 73; `Binding` at line 419 |
+| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 383; `Action` at line 73; `Binding` at line 420 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
 | [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 334 |
 | [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 319 |
@@ -1180,29 +1181,29 @@ file back with `git checkout examples/gleamway`.
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
 | [Markers and templates](../levels/placing.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
 | [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
-| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 472 |
-| [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/lib.rs` line 463 |
-| [States](../lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 338; `OnExit` at line 342; `NextState` at line 531; `DespawnOnExit` at line 490 |
-| [Update systems](../lifecycle/update.md) | `run_if` at `src/lib.rs` line 352 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 473 |
+| [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/lib.rs` line 464 |
+| [States](../lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 339; `OnExit` at line 343; `NextState` at line 532; `DespawnOnExit` at line 491 |
+| [Update systems](../lifecycle/update.md) | `run_if` at `src/lib.rs` line 353 |
 | [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 345 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 423; `Camera3d` at line 370 |
 | [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 423 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 336; `SaveError` at `src/lib.rs` line 143 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
-| [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 320 |
+| [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 321 |
 | [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
-| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 317; `SettingsFile` at `src/demo.rs` line 338 |
-| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 312; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
+| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 318; `SettingsFile` at `src/demo.rs` line 338 |
+| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 313; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 741 |
 | [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/world.rs` line 445; `Cooldown` at line 342 |
 | [Tweens](../time/tweens.md#tweens) | `Tween` at `src/world.rs` line 461; `Ease` at line 443; `Repeat` at line 463 |
 | [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 602 |
-| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 500; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 613; `MenuBack` at line 615 |
-| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar::new` at `src/lib.rs` line 708 |
-| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 436; `SafeArea` at `src/demo.rs` line 340 |
-| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 671 |
-| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 827 |
-| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 797 |
+| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 501; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 614; `MenuBack` at line 616 |
+| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar::new` at `src/lib.rs` line 709 |
+| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 437; `SafeArea` at `src/demo.rs` line 340 |
+| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 672 |
+| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 828 |
+| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 798 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Align`](../reference.md#align),
   [`Anchor`](../reference.md#anchor),

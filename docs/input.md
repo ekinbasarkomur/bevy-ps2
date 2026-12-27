@@ -169,8 +169,16 @@ positive; the plugin turns it over).
 
 ### A dead zone for the sticks
 
-A stick that has seen use does not rest at exactly (0, 0), and few reach 1 in every
-direction. Instead of a threshold in every system, set a dead zone per port, once.
+**A stick needs a dead zone.** A controller that nobody touches does not read (0, 0):
+the spring that centres the stick stops a little beside the middle, and a worn one
+further out. On the console `examples/cameras` was run on, the right stick at rest read
+(0.03, 0.04). That is a twentieth of its travel, and it turned the first-person camera
+by 4 degrees a second for as long as the game ran. A walking character creeps in the same
+way, and a check such as `stick != Vec2::ZERO` is always true. You do not see it on a PC:
+keys and a recording rest at exactly 0. Few sticks reach 1 in every direction either.
+
+So say how much of the stick's travel counts as "not touched". Not with a threshold in
+every system: set a dead zone per port, once, for every port whose sticks the game reads.
 `Controllers` is a resource the plugin adds; `examples/players` sets a dead zone for
 player 2 in its `Startup` system:
 
@@ -305,7 +313,7 @@ words looked for are the ones in this sentence):
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Gamepad` at `examples/bot/src/lib.rs` line 224; `GamepadButton` at line 337 | The stick or the d-pad moves the player's square; START begins again when it was caught |
 | [`bricks`](examples/bricks.md) | `GamepadButton` at `examples/bricks/src/lib.rs` line 181 | Stick or d-pad moves the bat; ✕ serves, START starts again: only in the bindings |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Gamepad` at `examples/bumps/src/lib.rs` line 404; `GamepadButton` at line 441 | Stick or d-pad walks, ✕ jumps (quoted above) |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 313; `GamepadButton` at line 330; `DeadZone` at line 193 | The left stick walks; △ is the next camera, ✕ a shake |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 321; `GamepadButton` at line 339; `DeadZone` at line 200 | The left stick walks; △ is the next camera, ✕ a shake |
 | [`city`](city.md#the-city-example) | `Gamepad` at `examples/city/src/lib.rs` line 294; `GamepadButton` at line 302 | The d-pad changes the settings while you look: right and left the draw distance, up the size of the ground's pieces, down the fog |
 | [`climb`](climbing/climb.md#the-climb-example) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 | Stick or d-pad walks and moves along a ledge; ✕ grabs and pulls up, □ lets go |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 | Names the buttons its recording holds to open the debugging tools |

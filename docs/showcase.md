@@ -59,7 +59,7 @@ pattern: one `States` enum, systems per screen with `run_if(in_state(..))`, and
 (`Title`, `Options`, `Loading`, `Talk`, `Game`, `Paused`, `Ending`), and `main` is
 where they are wired:
 
-From `examples/gleamway/src/lib.rs`, lines 336-365:
+From `examples/gleamway/src/lib.rs`, lines 337-366:
 
 ```rust
         .init_state::<Screen>()

@@ -971,7 +971,7 @@ there; **the rest has not**, unless its entry says so.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
-- Levels guide, step 7: level flow by components and messages, doors made in Blender,
+- A page of the levels guide, [docs/levels/flow.md](docs/levels/flow.md): level flow by components and messages, doors made in Blender,
   and a game's own `States` following `LevelPhase`.
 - **Automatic levels of detail in the asset converter.** Give it a high-detail model
   and it makes the console's versions: the top version cut down to a triangle budget

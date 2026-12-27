@@ -281,7 +281,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 213 | The character's hat is unlit, so it has one colour from every side |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 220 | The character's hat is unlit, so it has one colour from every side |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `"emissiveFactor"` in `examples/dusk/assets/levels/LVL_Yard.glb` | The yard from Blender: three Emission materials (paving, stone, the lamp's glow) arrive baked |
 | [`embers`](particles/examples.md#the-embers-example) | `.unlit` at `examples/embers/src/lib.rs` line 204 | A helper `unlit` that makes meshes shown in exactly their own colour, for checks that read colours back |
 | [`fog`](effects/fog.md#the-fog-example) | `.unlit` at `examples/fog/src/lib.rs` line 116 | The ground is baked; the blocks on it are lit, and fog fades both |

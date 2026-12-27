@@ -799,7 +799,7 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](examples/gleamway.md) | `.in_background` at `examples/gleamway/src/lib.rs` line 320 | The game's autosave: the pond and the figure go on while the card is written |
+| [`gleamway`](examples/gleamway.md) | `.in_background` at `examples/gleamway/src/lib.rs` line 321 | The game's autosave: the pond and the figure go on while the card is written |
 | [`saves`](#the-saves-example) | `store_in_background` at `examples/saves/src/lib.rs` line 147; `BackgroundSavesPlugin` at line 58; `SaveWritten` at line 211 | Two saves on one frame, 20,000 bytes and 60, the small one asked for twice, while a square goes on moving; `written` keeps what each message says and when it came |
 
 ### What it costs

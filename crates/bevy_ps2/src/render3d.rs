@@ -1221,7 +1221,8 @@ pub(crate) fn drop_hidden(objects: &mut Vec<Object>, hidden: &[Entity]) {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 #[component(on_add = enlist_scroll)]
 pub struct UvScroll {
-    /// Turns of the texture a second, across and down.
+    /// Turns of the texture a second: across, and along its height. (A negative second
+    /// number moves a picture that is upright in Blender down, a positive one up.)
     pub speed: Vec2,
     /// What is added to the mesh's texture coordinates right now: 0..1 each way.
     pub offset: Vec2,

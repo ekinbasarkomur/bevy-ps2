@@ -45,9 +45,9 @@
 //! On screen: the four urns in a row, `UrnTop` on the left, then `UrnLevels`, `UrnPlain`
 //! and `UrnKept`. Under them, for every version the converter made (TOP, LEVELS,
 //! LEVELS 1 for `UrnLevels_LOD1`, ...): its triangles, its texture's size, from how far
-//! it is shown, and the texture itself. The engine's [`Lod`] swaps only the mesh and
-//! keeps the top version's texture on the model, so the squares are where the smaller
-//! and flatter textures are seen. The urns slide away to 44 m and back; the line at the
+//! it is shown, and the texture itself. (The engine's [`Lod`] swaps the texture together
+//! with the mesh, but only far away, where nobody can judge it: the squares show each
+//! texture from near.) The urns slide away to 44 m and back; the line at the
 //! top says how far they are and which version of `UrnLevels` and `UrnPlain` is drawn
 //! (0 is the top version).
 //!

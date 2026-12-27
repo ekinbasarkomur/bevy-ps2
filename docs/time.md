@@ -96,7 +96,7 @@ this chapter stops and slows with it: timers ticked by `time.delta()`, delays,
 cooldowns, tweens, fixed steps. The clock to tell is `Time<Virtual>`. `examples/gleamway`
 pauses it when its pause menu opens and lets it go when the menu closes:
 
-From `examples/gleamway/src/lib.rs`, lines 824-827:
+From `examples/gleamway/src/lib.rs`, lines 825-828:
 
 ```rust
 /// Stops the game's clock, and with it everything the engine moves by itself (tweens,
@@ -105,7 +105,7 @@ fn open_paused(mut commands: Commands, mut clock: ResMut<Time<Virtual>>, kept: R
     clock.pause();
 ```
 
-From `examples/gleamway/src/lib.rs`, lines 854-856:
+From `examples/gleamway/src/lib.rs`, lines 855-857:
 
 ```rust
 fn resume_clock(mut clock: ResMut<Time<Virtual>>) {

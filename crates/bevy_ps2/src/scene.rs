@@ -51,7 +51,7 @@
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
 //! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
 //! | `Blend` | `"add"` or `"subtract"` | [`Blend`] on the object's meshes: added to, or taken away from, what is behind them |
-//! | `ScrollU`, `ScrollV` | speed, turns of the texture a second | [`UvScroll`]: the texture slides across (U) or down (V) |
+//! | `ScrollU`, `ScrollV` | speed, turns of the texture a second | [`UvScroll`]: the texture slides across (U) or along its height (V; a negative number moves an upright picture down) |
 //! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for

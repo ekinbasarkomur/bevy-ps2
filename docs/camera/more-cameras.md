@@ -30,7 +30,7 @@ const RAIL: [Vec3; 3] = [
 ];
 ```
 
-From `examples/cameras/src/lib.rs`, lines 249-271:
+From `examples/cameras/src/lib.rs`, lines 256-278:
 
 ```rust
     // 2. The fixed camera in a corner: a narrower view, so the blend changes that too.
@@ -175,7 +175,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](#the-cameras-example) | `FixedCamera` at `examples/cameras/src/lib.rs` line 256; `RailCamera` at line 266 | A camera that watches from a corner with a narrower lens, and one that slides along three points |
+| [`cameras`](#the-cameras-example) | `FixedCamera` at `examples/cameras/src/lib.rs` line 263; `RailCamera` at line 273 | A camera that watches from a corner with a narrower lens, and one that slides along three points |
 | [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 442 | Watches the gate sink when enough glints are found, then gives the view back |
 
 ### What it costs
@@ -197,7 +197,7 @@ is to make it a child of the player, at the height of the eyes.
 
 ### The smallest first-person camera
 
-From `examples/cameras/src/lib.rs`, lines 272-282:
+From `examples/cameras/src/lib.rs`, lines 279-289:
 
 ```rust
     // 4. First person: a child of the character, at its eyes.
@@ -233,7 +233,7 @@ and the way to its right, both of length 1. Multiply them by the left stick's `y
 `x`. `examples/cameras` does the same from the [`View`](#world-to-screen-and-screen-to-world),
 so that one piece of code serves all four of its cameras:
 
-From `examples/cameras/src/lib.rs`, lines 390-397:
+From `examples/cameras/src/lib.rs`, lines 400-407:
 
 ```rust
         // "Up" on the stick is the way the picture looks, along the ground.
@@ -304,7 +304,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](#the-cameras-example) | `FirstPerson` at `examples/cameras/src/lib.rs` line 276 | A camera at the character's eyes, the fourth of its cameras |
+| [`cameras`](#the-cameras-example) | `FirstPerson` at `examples/cameras/src/lib.rs` line 283 | A camera at the character's eyes, the fourth of its cameras |
 
 ### What it costs
 
@@ -331,7 +331,7 @@ Put a [`CameraShake`](../reference.md#camerashake) on a camera's entity
 happens, call `add`.
 `examples/cameras` shakes when ✕ is pressed:
 
-From `examples/cameras/src/lib.rs`, lines 329-350:
+From `examples/cameras/src/lib.rs`, lines 338-359:
 
 ```rust
     } else if let Some(gamepad) = gamepads.iter().next() {
@@ -434,7 +434,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](#the-cameras-example) | `CameraShake` at `examples/cameras/src/lib.rs` line 245 | One on each of the four cameras; ✕ adds 0.6 to all, and the checks measure how far the picture moved |
+| [`cameras`](#the-cameras-example) | `CameraShake` at `examples/cameras/src/lib.rs` line 252 | One on each of the four cameras; ✕ adds 0.6 to all, and the checks measure how far the picture moved |
 | [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 378 | On the follow camera: 0.45 when the gate starts to sink |
 
 ### What it costs
@@ -461,7 +461,7 @@ among equals, the camera that was made first wins. That is why the follow camera
 `examples/cameras`, spawned first, is the one in use at the start though no camera has a
 priority yet. △ goes to the next:
 
-From `examples/cameras/src/lib.rs`, lines 335-344:
+From `examples/cameras/src/lib.rs`, lines 344-353:
 
 ```rust
     if next {
@@ -604,7 +604,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 339; `CameraBlend` at line 239 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
+| [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 348; `CameraBlend` at line 246 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
 | [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 380; `Ease` at line 443 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
@@ -640,7 +640,7 @@ system and it is there.
 [`Text`](../reference.md#text): (0, 0) is the centre of the screen, +y is up, one unit is
 one pixel. `examples/cameras` spawns a small square and a name in 2D:
 
-From `examples/cameras/src/lib.rs`, lines 288-301:
+From `examples/cameras/src/lib.rs`, lines 295-308:
 
 ```rust
     // 2D: the marker and the name over the head, and a line of help.
@@ -661,7 +661,7 @@ From `examples/cameras/src/lib.rs`, lines 288-301:
 
 and moves both every frame to where the character's hat is on screen:
 
-From `examples/cameras/src/lib.rs`, lines 408-429:
+From `examples/cameras/src/lib.rs`, lines 418-439:
 
 ```rust
 /// Puts the marker on the hat and the name above it: where the hat was drawn last
@@ -758,7 +758,7 @@ its direction, of length 1. Hand both to [`Collision::ray`](../collision.md#rays
 what the line hits. The checks of `examples/cameras` do it for a known spot of the
 ground:
 
-From `examples/cameras/src/lib.rs`, lines 602-607:
+From `examples/cameras/src/lib.rs`, lines 613-618:
 
 ```rust
         // Picking: a ray through where a spot of the ground is on screen hits the
@@ -848,7 +848,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 424; `.screen_to_ray` at line 593; `View` at line 361 | A marker and a name over the character's head; a ray back through the marker; a pick ray onto the ground; "up" on the stick from `view.eye()` |
+| [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 434; `.screen_to_ray` at line 604; `View` at line 371 | A marker and a name over the character's head; a ray back through the marker; a pick ray onto the ground; "up" on the stick from `view.eye()` |
 | [`city`](../city.md#the-city-example) | `View` at `examples/city/src/tour.rs` line 370 | Works out how large a building is on the screen, for its checks |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 | In its checks: finds the pixels where debug lines should be drawn |
 | [`display`](../display.md#the-display-example) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 | In its checks: where a cube's corner should be on screen, in each picture shape |
@@ -924,7 +924,7 @@ PC). Read it in this order.
 
 **1. The app.**
 
-From `examples/cameras/src/lib.rs`, lines 147-157:
+From `examples/cameras/src/lib.rs`, lines 154-164:
 
 ```rust
 fn main() {
@@ -951,7 +951,7 @@ exactly as it was drawn.
 [The right stick, and keeping out of walls](../camera.md#the-right-stick-and-keeping-out-of-walls)),
 then the character:
 
-From `examples/cameras/src/lib.rs`, lines 209-225:
+From `examples/cameras/src/lib.rs`, lines 216-232:
 
 ```rust
     // The character: its transform is where its feet are.
@@ -986,7 +986,7 @@ Then come the four cameras, each quoted in its own part of the chapter: the
 `CameraBlend` and a `CameraShake` of their own. Their entities are kept in a resource,
 so that `direct` can go from one to the next:
 
-From `examples/cameras/src/lib.rs`, lines 283-286:
+From `examples/cameras/src/lib.rs`, lines 290-293:
 
 ```rust
     commands.insert_resource(Cameras {
@@ -1001,18 +1001,19 @@ line of help.
 **3. `direct`** decides two things each frame: whether to go to the next camera, and
 how hard to shake.
 
-From `examples/cameras/src/lib.rs`, lines 318-334:
+From `examples/cameras/src/lib.rs`:
 
 ```rust
+    let at = |frame| frame_of(frame, display.hz());
     let (mut next, mut shake) = (false, 0.0);
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
-        if stats.frame == STICK_FRAME {
+    if stats.frame <= at(CHECK_FRAME) && bevy_ps2::self_play() {
+        if stats.frame == at(STICK_FRAME) {
             // Nobody holds a controller in a test: a recording does.
-            let script = Recording::new().state(Vec2::ZERO, Vec2::X, &[], STICK_FRAMES);
+            let script = Recording::new().state(Vec2::ZERO, Vec2::X, &[], at(STICK_FRAMES));
             controllers.play(Port::ONE, script);
         }
-        next = stats.frame == SWITCH_FRAME;
-        if stats.frame == SHAKE_FRAME {
+        next = stats.frame == at(SWITCH_FRAME);
+        if stats.frame == at(SHAKE_FRAME) {
             shake = 1.0;
         }
     } else if let Some(gamepad) = gamepads.iter().next() {
@@ -1036,10 +1037,10 @@ second branch is the player: △ is `GamepadButton::North`, ✕ is `South`. What
 **4. `walk`** moves the character. With the script it walks to the two corners of
 `PATH`, round the end of the wall and along the back of it:
 
-From `examples/cameras/src/lib.rs`, lines 372-384:
+From `examples/cameras/src/lib.rs`:
 
 ```rust
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
+    if stats.frame <= frame_of(CHECK_FRAME, display.hz()) && bevy_ps2::self_play() {
         if let Some(corner) = PATH.get(story.corner) {
             let way = Vec3::new(
                 corner.x - at.translation.x,
@@ -1062,7 +1063,11 @@ With a player it reads the left stick (or the d-pad) relative to the picture, qu
 (quoted in [A marker over a character's head](#a-marker-over-a-characters-head)), and **`hud`** writes the line of
 help again when the camera in use has changed (`cameras.is_changed()`).
 
-**6. The script's timetable**, from the constants at the top of the file:
+**6. The script's timetable**, from the constants at the top of the file. They are frames
+at 50 Hz; `frame_of` turns each into the frame at the same moment of a 60 Hz screen,
+because the walk and the cameras go by seconds. (Before it did, the check of the rail
+camera failed at 60 Hz: 250 frames are 4.2 seconds there and not 5, and the camera was
+still sliding. `PS2_REGION=ntsc ./x pc cameras --test` runs it at 60 Hz.)
 
 ```text
 frame   2 .. 250   the character walks round the wall and stops; the follow camera is in use
@@ -1079,10 +1084,10 @@ frame 560          CHECK_FRAME: the shake has faded; every check is reported
 `Story` with its `note!` macro; at frame 560 it reports them all. Two examples of how a
 check is made. The wall test is counted on every frame of the walk:
 
-From `examples/cameras/src/lib.rs`, lines 520-525:
+From `examples/cameras/src/lib.rs`:
 
 ```rust
-    if frame <= MARK_FRAME {
+    if frame <= at(MARK_FRAME) {
         let gap = (follow.0.translation - head).length();
         let wanted = (Vec3::new(0.0, UP - 1.0, BACK)).length();
         story.pulled += (gap < wanted - 1.0) as u32;
@@ -1095,10 +1100,10 @@ wants to be, `blocked` the frames on which something was between the head and th
 camera. The first must be many, the second none. And the blend is watched through
 `Res<View>`, which is what was really drawn:
 
-From `examples/cameras/src/lib.rs`, lines 634-639:
+From `examples/cameras/src/lib.rs`:
 
 ```rust
-    if frame > SWITCH_FRAME + 1 && frame < SHAKE_FRAME {
+    if frame > at(SWITCH_FRAME) + 1 && frame < at(SHAKE_FRAME) {
         story.between |= !near(seen.translation, follow.0.translation, 1.0)
             && !near(seen.translation, CORNER, 1.0)
             && lens.fov_degrees > 45.0
@@ -1184,27 +1189,27 @@ put the file back with `git checkout examples/cameras`.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 291 |
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 299 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 150 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 186; `SceneId` at line 98 |
-| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 229 |
-| [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/lib.rs` line 256; `RailCamera` at line 266 |
-| [A first-person camera](#a-first-person-camera) | `FirstPerson` at `src/lib.rs` line 276 |
-| [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 245 |
-| [Several cameras and glides between them](#several-cameras-and-glides-between-them) | `CameraPriority` at `src/lib.rs` line 339; `CameraBlend` at line 239 |
-| [World to screen and screen to world](#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 424; `.screen_to_ray` at line 593; `View` at line 361 |
-| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 217 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 206; `.collision` at line 367 |
-| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 606; `.segment` at line 524 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 312 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 313; `GamepadButton` at line 330; `DeadZone` at line 193 |
-| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 193 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 322; `self_play` at line 319 |
-| [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 213 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 234 |
-| [Materials](../models/materials.md) | `.unlit` at `src/lib.rs` line 213 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 676 |
+| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 298 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 306 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 157 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 193; `SceneId` at line 105 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 236 |
+| [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/lib.rs` line 263; `RailCamera` at line 273 |
+| [A first-person camera](#a-first-person-camera) | `FirstPerson` at `src/lib.rs` line 283 |
+| [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 252 |
+| [Several cameras and glides between them](#several-cameras-and-glides-between-them) | `CameraPriority` at `src/lib.rs` line 348; `CameraBlend` at line 246 |
+| [World to screen and screen to world](#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 434; `.screen_to_ray` at line 604; `View` at line 371 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 224 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 213; `.collision` at line 377 |
+| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 617; `.segment` at line 535 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 319 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 321; `GamepadButton` at line 339; `DeadZone` at line 200 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 200 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 331; `self_play` at line 328 |
+| [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 220 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 209; `Camera3d` at line 241 |
+| [Materials](../models/materials.md) | `.unlit` at `src/lib.rs` line 220 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 687 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`CameraBlend`](../reference.md#camerablend),
   [`CameraPriority`](../reference.md#camerapriority),

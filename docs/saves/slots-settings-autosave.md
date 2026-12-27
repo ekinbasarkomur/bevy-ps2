@@ -98,7 +98,7 @@ From `examples/slots/src/lib.rs`, lines 301-313:
 **A bigger use.** `examples/gleamway` has one slot. Its title screen reads it once,
 when the screen opens, for the line under the menu:
 
-From `examples/gleamway/src/lib.rs`, lines 504-509:
+From `examples/gleamway/src/lib.rs`, lines 505-510:
 
 ```rust
     // What "continue" would load. Read once, when the screen opens.
@@ -111,7 +111,7 @@ From `examples/gleamway/src/lib.rs`, lines 504-509:
 
 and CONTINUE loads it, with a sound of refusal for an empty or damaged slot:
 
-From `examples/gleamway/src/lib.rs`, lines 546-554:
+From `examples/gleamway/src/lib.rs`, lines 547-555:
 
 ```rust
                 // Whatever is wrong with the slot, `from_bytes` says so: no panic and no
@@ -343,7 +343,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 317; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338 | The three volume sliders of the options screen, kept between runs |
+| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 318; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338 | The three volume sliders of the options screen, kept between runs |
 | [`slots`](#the-slots-example) | `SettingsPlugin` at `examples/slots/src/lib.rs` line 179; `SettingsFile` at line 398 | A slider moved three frames running is one write, ten frames after the last change |
 
 ### What it costs
@@ -496,7 +496,7 @@ files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `AutosavePlugin` at `examples/gleamway/src/lib.rs` line 312; `Autosave` at `examples/gleamway/src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 | `Autosave::new(2, 50, 250)`: progress asked into slot 0 while playing, the notice in a `SaveNotice` text |
+| [`gleamway`](../examples/gleamway.md) | `AutosavePlugin` at `examples/gleamway/src/lib.rs` line 313; `Autosave` at `examples/gleamway/src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 | `Autosave::new(2, 50, 250)`: progress asked into slot 0 while playing, the notice in a `SaveNotice` text |
 | [`launches`](../assets/files.md#the-launches-example) | `AutosavePlugin` at `examples/launches/src/lib.rs` line 117; `Autosave` at line 118; `Autosaved` at line 174 | `Autosave::new(1, 25, 50)`: the count is asked for at the start and after every press that changes it |
 | [`slots`](#the-slots-example) | `AutosavePlugin` at `examples/slots/src/lib.rs` line 185; `Autosave` at line 186; `Autosaved` at line 436; `SaveNotice` at line 232 | Three requests, two writes; the notice's frames checked one by one |
 

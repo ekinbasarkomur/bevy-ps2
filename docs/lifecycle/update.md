@@ -188,7 +188,7 @@ words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `run_if` at `examples/bot/src/lib.rs` line 163 | The bots think only while the game is played |
 | [`bricks`](../examples/bricks.md) | `run_if` at `examples/bricks/src/lib.rs` line 158 | Each phase has its systems |
 | [`doors`](../levels/flow.md#the-doors-example) | `run_if` at `examples/doors/src/lib.rs` line 176 | Nobody walks while a level loads |
-| [`gleamway`](../examples/gleamway.md) | `run_if` at `examples/gleamway/src/lib.rs` line 352 | The title screen plays by itself |
+| [`gleamway`](../examples/gleamway.md) | `run_if` at `examples/gleamway/src/lib.rs` line 353 | The title screen plays by itself |
 | [`levels`](../levels/example.md#the-levels-example) | `run_if` at `examples/levels/src/lib.rs` line 196 | The loading screen moves only while it shows |
 | [`lifecycle`](example.md#the-lifecycle-example) | `configure_sets` at `examples/lifecycle/src/lib.rs` line 396; `SystemSet` at line 128; `run_if` at line 399 | Three sets in order, and two that rest in a pause |
 | [`menu`](../ui.md#the-menu-example) | `run_if` at `examples/menu/src/lib.rs` line 131 | The menu's keys work only while a menu is open |

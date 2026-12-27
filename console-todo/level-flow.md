@@ -21,6 +21,6 @@ instructions); never run on one.
 
 - How long the phase `Loading` lasts for these two levels from a disc and from
   `host:` (frames between the two `LevelPhaseChanged` messages; each level is one
-  4 KB file). Write it into docs/levels.md, step 7, "What it costs".
+  4 KB file). Write it into docs/levels/flow.md, "What it costs".
 - The job's cost in a frame in which nothing happens (a counter compared, no overlap
   messages, no `PlaceAtSpawn`): expected well under 10 microseconds. Same place.

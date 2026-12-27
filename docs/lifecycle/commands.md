@@ -165,7 +165,7 @@ words looked for are the ones in this sentence):
 | [`embers`](../particles/examples.md#the-embers-example) | `.despawn` at `examples/embers/src/lib.rs` line 672 | The whole scene, before it measures one emitter alone |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.despawn` at `examples/extras/src/lib.rs` line 478 | The copies of a prop |
 | [`gallery`](../examples/gallery.md) | `.despawn` at `examples/gallery/src/lib.rs` line 202 | The prop on show, before the next one |
-| [`gleamway`](../examples/gleamway.md) | `.despawn` at `examples/gleamway/src/lib.rs` line 472 | What belonged to the play-through that ended |
+| [`gleamway`](../examples/gleamway.md) | `.despawn` at `examples/gleamway/src/lib.rs` line 473 | What belonged to the play-through that ended |
 | [`guards`](../sight/guards.md#the-guards-example) | `.despawn` at `examples/guards/src/lib.rs` line 752 | Its cast, when its script starts again |
 | [`hopper`](../examples/hopper.md) | `.despawn` at `examples/hopper/src/lib.rs` line 311 | A gem's marker, and the gem with it |
 | [`lifecycle`](example.md#the-lifecycle-example) | `commands.trigger` at `examples/lifecycle/src/lib.rs` line 837 | An event, answered by its observers |

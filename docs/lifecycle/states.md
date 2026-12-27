@@ -279,7 +279,7 @@ files; the words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `OnEnter` at `examples/bot/src/lib.rs` line 154; `NextState` at line 311; `DespawnOnExit` at line 329 | Playing, caught |
 | [`bricks`](../examples/bricks.md) | `OnExit` at `examples/bricks/src/lib.rs` line 151; `NextState` at line 323 | Serve, play, lost |
 | [`doors`](../levels/flow.md#the-doors-example) | `OnEnter` at `examples/doors/src/lib.rs` line 170; `NextState` at line 247; `DespawnOnExit` at line 263 | Loading, playing, following the level |
-| [`gleamway`](../examples/gleamway.md) | `OnEnter` at `examples/gleamway/src/lib.rs` line 338; `OnExit` at line 342; `NextState` at line 531; `DespawnOnExit` at line 490 | Title, loading, playing and its menus |
+| [`gleamway`](../examples/gleamway.md) | `OnEnter` at `examples/gleamway/src/lib.rs` line 339; `OnExit` at line 343; `NextState` at line 532; `DespawnOnExit` at line 491 | Title, loading, playing and its menus |
 | [`levels`](../levels/example.md#the-levels-example) | `OnEnter` at `examples/levels/src/lib.rs` line 191; `NextState` at line 291; `DespawnOnExit` at line 265 | Loading, playing |
 | [`lifecycle`](example.md#the-lifecycle-example) | `OnEnter` at `examples/lifecycle/src/lib.rs` line 350; `OnExit` at line 351; `NextState` at line 671; `DespawnOnExit` at line 560 | Title, playing, game over, with a mark at each step |
 | [`menu`](../ui.md#the-menu-example) | `OnEnter` at `examples/menu/src/lib.rs` line 122; `NextState` at line 318; `DespawnOnExit` at line 182 | Title, options, game |

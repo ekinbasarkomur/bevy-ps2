@@ -155,7 +155,7 @@ From `examples/gleamway/src/world.rs`, lines 314-316:
 `levels.unload()` takes the level away without loading another, for the way back to a
 title screen:
 
-From `examples/gleamway/src/lib.rs`, lines 474-476:
+From `examples/gleamway/src/lib.rs`, lines 475-477:
 
 ```rust
     if levels.scene().is_some() || levels.is_loading() {
@@ -517,7 +517,7 @@ uncover) the fade's sprite stays in front of everything up to `Fade::Z`, which i
 Give the loading screen's text and bar a `z` above it, or they are drawn behind a black
 screen:
 
-From `examples/gleamway/src/lib.rs`, lines 69-712:
+From `examples/gleamway/src/lib.rs`, lines 69-713:
 
 ```rust
 const Z_LOADING: f32 = Fade::Z + 1.0;

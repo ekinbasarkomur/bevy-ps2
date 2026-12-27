@@ -220,7 +220,7 @@ words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `FrameStats` at `examples/bot/src/lib.rs` line 459 | The frame number its script and its checks go by |
 | [`bricks`](../examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 285 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads` and `texts` |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 402 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 312 | Reads `frame` (to act and check in fixed frames) and `triangles` |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 319 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`city`](../city.md#the-city-example) | `FrameStats` at `examples/city/src/lib.rs` line 379 | The triangles on its screen |
 | [`climb`](../climbing/climb.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`cubes`](../models.md#the-cubes-example) | `FrameStats` at `examples/cubes/src/lib.rs` line 90 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |

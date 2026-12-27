@@ -455,7 +455,7 @@ sentence):
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Checks` at `examples/bot/src/lib.rs` line 569 | 14 `.check(` calls; ends with `report()`. It looks at the states the bots went through |
 | [`bricks`](examples/bricks.md) | `Checks` at `examples/bricks/src/lib.rs` line 468 | 8 `.check(` calls; ends with `report()`, and the game plays on |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 679 | 19 `.check(` calls; ends with `report()`, and the game plays on |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 676 | 5 `.check(` calls; ends with `report()`, and the game plays on |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 687 | 5 `.check(` calls; ends with `report()`, and the game plays on |
 | [`city`](city.md#the-city-example) | `Checks` at `examples/city/src/measure.rs` line 255 | 25 `.check(` calls; ends with `report()`. It looks at what was loaded, spawned and drawn on a tour of the city |
 | [`climb`](climbing/climb.md#the-climb-example) | `Checks` at `examples/climb/src/lib.rs` line 596 | 9 `.check(` calls; ends with `report()`, and the game plays on |
 | [`cubes`](models.md#the-cubes-example) | `Checks` at `examples/cubes/src/lib.rs` line 104 | 10 `.check(` calls; ends with `report()`, and the game plays on |

@@ -227,7 +227,7 @@ words looked for are the ones in this sentence):
 | [`blast`](../blast/example.md#the-blast-example) | `Scenes` at `examples/blast/src/lib.rs` line 254 | The yard with its barrels |
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `Scenes` at `examples/bot/tests/guide.rs` line 552; `SceneId` at line 543 | Only in the old code its guide test keeps: the hopper's level |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 302 | Loads a hand-written `.gltf` level by its path and reads its triggers' properties |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 186; `SceneId` at line 98 | No file: gives triangles made in code to `add_collision`, to get a `SceneId` for the camera |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 193; `SceneId` at line 105 | No file: gives triangles made in code to `add_collision`, to get a `SceneId` for the camera |
 | [`city`](../city.md#the-city-example) | `Scenes` at `examples/city/src/lib.rs` line 202 | The character of the player and the pedestrians; `Tiles` loads the rest |
 | [`climb`](../climbing/climb.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 | Loads the boned figure `CH_Climber` and finds its bones by name |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 | No file: `add_collision` with triangles made in code, so that the debug drawing has a level |

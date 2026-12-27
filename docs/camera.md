@@ -139,7 +139,7 @@ away from straight behind.
 
 `examples/cameras` gives its follow camera a controller and the level:
 
-From `examples/cameras/src/lib.rs`, lines 227-248:
+From `examples/cameras/src/lib.rs`, lines 234-255:
 
 ```rust
     // 1. The follow camera. It is spawned first, so it is the one in use until
@@ -183,7 +183,7 @@ from Blender has one from the moment it is loaded
 ([Scenes from Blender](blender/in-the-game.md#scenes-from-blender)). The level of `examples/cameras`
 is made in code, so it hands its triangles to the engine and gets a `SceneId` back:
 
-From `examples/cameras/src/lib.rs`, lines 195-207:
+From `examples/cameras/src/lib.rs`, lines 202-214:
 
 ```rust
     // The level: every box is a mesh to see and twelve triangles to bump into. Handing
@@ -478,7 +478,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 147 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 229 | On a fixed side, swung by the right stick, kept out of the wall |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 236 | On a fixed side, swung by the right stick, kept out of the wall |
 | [`city`](city.md#the-city-example) | `FollowCamera` at `examples/city/src/lib.rs` line 276 | 7 m behind the player and 3.2 m above, turned with the right stick |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 235 | Always on the same side of the hopper, a little slower (`speed` 4) |

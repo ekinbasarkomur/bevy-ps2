@@ -112,7 +112,7 @@ sentence):
 | [`aim`](../aim/assist.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `Port` at `examples/bot/src/lib.rs` line 468 | Its recording is played in port 1 |
 | [`bricks`](../examples/bricks.md) | `Port` at `examples/bricks/src/lib.rs` line 218 | `PlayerInput(Port::ONE)` on the bat |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 193 | Tells the cameras whose right stick turns them, and where the recording plays |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 200 | Tells the cameras whose right stick turns them, and where the recording plays |
 | [`city`](../city.md#the-city-example) | `Port` at `examples/city/src/lib.rs` line 276 | The follow camera takes the right stick of port 1 |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`doors`](../levels/flow.md#the-doors-example) | `Port` at `examples/doors/src/lib.rs` line 242 | Its recording is played in port 1 |
@@ -224,7 +224,7 @@ player's choice (in a [save](../saves.md), say) is the game's.
 A whole game read through actions, `examples/gleamway`, uses two more kinds of binding
 for its camera:
 
-From `examples/gleamway/src/lib.rs`, lines 423-429:
+From `examples/gleamway/src/lib.rs`, lines 424-430:
 
 ```rust
     // L1 and R1 swing the camera too, at a steady speed: on a keyboard they are Q and E,
@@ -307,7 +307,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`actors`](../characters/intent.md#the-actors-example) | `Actions` at `examples/actors/src/lib.rs` line 204; `Action` at line 49; `Binding` at line 210 | Move, jump, run and crouch, bound once for both players |
 | [`bricks`](../examples/bricks.md) | `Actions` at `examples/bricks/src/lib.rs` line 174; `Action` at line 77; `Binding` at line 178 | Steer, serve and again: the stick, the d-pad, ✕ and START, bound in `setup` |
-| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 382; `Action` at line 73; `Binding` at line 419 | A whole game read through four actions: move, jump, pause and swing the camera |
+| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 383; `Action` at line 73; `Binding` at line 420 | A whole game read through four actions: move, jump, pause and swing the camera |
 | [`hopper`](../examples/hopper.md) | `Actions` at `examples/hopper/src/lib.rs` line 188; `Action` at line 89; `Binding` at line 190 | Move, hop and again, bound in `setup` |
 | [`players`](#the-players-example) | `Actions` at `examples/players/src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 | Two players read by actions; one swaps a button while playing, for that player only |
 
@@ -991,7 +991,7 @@ words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `Recording` at `examples/bot/src/lib.rs` line 407; `self_play` at line 465 | A recording made in code plays the controller in a test, START included |
 | [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 293 | A script serves and keeps the bat under the ball |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 410 | A script walks a path and jumps where the floor ends |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 322; `self_play` at line 319 | A script walks; a recording holds the right stick to turn the camera |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 331; `self_play` at line 328 | A script walks; a recording holds the right stick to turn the camera |
 | [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 117 | The tour of the city drives the player only when it is true |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |

@@ -465,7 +465,7 @@ words looked for are the ones in this sentence):
 | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |
 | [`blast`](blast/example.md#the-blast-example) | `Mesh3d` at `examples/blast/src/lib.rs` line 276; `Camera3d` at line 352 | Its shapes, made in code, and its camera |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 312; `Camera3d` at line 386 | Boxes for the level, and a ramp made with `Mesh::new` |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 202; `Camera3d` at line 234 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 209; `Camera3d` at line 241 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
 | [`city`](city.md#the-city-example) | `Mesh3d` at `examples/city/src/lib.rs` line 384; `Camera3d` at line 209 | Its counts of what is drawn, and its camera |
 | [`climb`](climbing/climb.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 | Boxes for the wall and the shelf |
 | [`cubes`](#the-cubes-example) | `Mesh3d` at `examples/cubes/src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 | The whole example: seven boxes, a default camera, a light along the view |

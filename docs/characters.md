@@ -62,7 +62,7 @@ the floor, fall, land) and gets the edges wrong in its own way. With it the game
 A [`Character`](reference.md#character) is a component. The entity's `Transform` is
 where its **feet** are, not its middle.
 
-From `examples/cameras/src/lib.rs`, lines 215-219:
+From `examples/cameras/src/lib.rs`, lines 222-226:
 
 ```rust
 .spawn((
@@ -267,7 +267,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Character` at `examples/bot/tests/guide.rs` line 554 | Only in the old code its guide test keeps |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 351 | The default ball: walks a yard, climbs a kerb and a ramp, jumps a gap |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 217 | The default ball, never jumping: something for three kinds of camera to follow |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 224 | The default ball, never jumping: something for three kinds of camera to follow |
 | [`city`](city.md#the-city-example) | `Character` at `examples/city/src/kinds/player.rs` line 44; `CharacterShape` at line 45 | The player's kind: a capsule |
 | [`doors`](levels/flow.md#the-doors-example) | `Character` at `examples/doors/src/lib.rs` line 201 | The one who walks through the doors |
 | [`fields`](tiles/examples.md#the-fields-example) | `Character` at `examples/fields/src/lib.rs` line 71 | A runner, walked by hand across the seams of the tiles |
