@@ -603,7 +603,8 @@ inside), and triggers only if asked (`with_triggers`): a shot passes through a t
 const ENEMY: u16 = 2;
 const CRATE: u16 = 4;
 
-/// L2 held and R2: shoot whatever is under the crosshair.
+/// L2 held and R2: shoot whatever is under the crosshair. (`Health` is the game's own
+/// component: `struct Health(i32)`.)
 fn shoot(view: Res<View>, overlaps: Res<Overlaps>, level: Res<Level>,
          player: Single<Entity, With<Player>>, mut enemies: Query<&mut Health>) {
     let filter = HitFilter::mask(ENEMY | CRATE).skipping(*player);
@@ -1355,11 +1356,15 @@ is added to the frame's move along the ground, whatever the character wishes, an
 changes neither the state nor the facing. The engine never changes the number, so the
 game decides how it dies away.
 
-The reaction [`KnockOnHit`](hits.md#a-push) already knows how a blow's push dies away.
-On its own it moves the `Transform` itself, through walls. With `.carried()` it only
-keeps the push in `knock.velocity`, and three lines hand that to the engine:
+How a blow's push dies away is a rule of the game's, not the engine's. The library of
+rules beside the engine has one, [`KnockOnHit`](hits.md#a-push), added with its
+`KnockPlugin` ([Rules are yours](rules.md)). On its own it moves the `Transform` itself,
+through walls. With `.carried()` it only keeps the push in `knock.velocity`, and three
+lines hand that to the engine:
 
 ```rust
+use rules::{KnockOnHit, KnockPlugin};
+
 commands.spawn((
     Cast::Struck,
     MoveIntent::default(),
@@ -1468,6 +1473,8 @@ everyone is and which checks no longer hold).
 - **Writing a `MovePush` once and never clearing it.** The engine does not slow it: a
   push written once pushes for ever. Either copy it every frame from something that
   dies away (`KnockOnHit`, above), or count it down yourself.
+- **A `KnockOnHit` that does nothing.** It is the library's: the game needs its
+  `KnockPlugin` as well.
 - **A `KnockOnHit` without `.carried()` beside a `MovePush` fed from it.** The
   reaction moves the `Transform` and the engine walks the character by the same
   velocity: the push counts twice. And with `.carried()` and no `MovePush`, nothing

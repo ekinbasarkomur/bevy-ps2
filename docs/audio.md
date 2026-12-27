@@ -276,7 +276,9 @@ A game with no emitters pays for none of this: the system returns at its first l
 
 Many sounds belong to something that happens to a thing: it is hit, it dies, its foot
 lands, something walks into it. For these you do not need a system that reads a message
-and calls `audio.play`. Put a component on the thing:
+and calls `audio.play`. Put a component on the thing. (`SoundOnDeath` is not the engine's, which knows no death:
+it is a rule from the library beside it, added with `HealthPlugin` and
+`SoundOnDeathPlugin`: [Rules are yours](rules.md).)
 
 ```rust
 commands.entity(enemy).insert((
@@ -290,7 +292,7 @@ commands.spawn((Collider::sphere(1.5).with_layers(0, PLAYER).as_trigger(), Sound
 | Component | Plays when |
 |---|---|
 | [`SoundOnHit`](reference.md#soundonhit) | the entity is hit (or lands a hit) |
-| [`SoundOnDeath`](reference.md#soundondeath) | its health reaches zero |
+| [`SoundOnDeath`](rules-reference.md#soundondeath) | its health reaches zero (the rules library's: `use rules::SoundOnDeath`) |
 | [`SoundOnEvent`](reference.md#soundonevent) | its animation plays through an event of that name |
 | [`SoundOnEnter`](reference.md#soundonenter) | something begins to overlap its collider |
 

@@ -485,18 +485,13 @@ const SLACK: f32 = 0.0005;
 /// The engine never changes it. The game writes it, once or every frame:
 ///
 /// ```ignore
-/// // A hit's push, carried by the character so that walls stop it
-/// // (`KnockOnHit::carried`: the reaction keeps the push and does not move the entity).
-/// commands.spawn((MoveIntent::default(), MovePush::default(), KnockOnHit::new(1.0).carried()));
-///
-/// fn carry(mut hit: Query<(&KnockOnHit, &mut MovePush)>) {
-///     for (knock, mut push) in &mut hit {
-///         if push.0 != knock.velocity {
-///             push.0 = knock.velocity;
-///         }
-///     }
-/// }
+/// // On a conveyor belt: carried east at two metres a second, walking or not.
+/// commands.spawn((MoveIntent::default(), MovePush(Vec3::X * 2.0)));
 /// ```
+///
+/// A hit's push is a rule of the game's (`KnockOnHit` in the example library `rules`):
+/// a system of the game's copies its velocity here each frame, and walls then stop it.
+/// `examples/moves` does this in three lines.
 ///
 /// Adding it brings a [`MoveIntent`] with it, unless the entity has one.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]

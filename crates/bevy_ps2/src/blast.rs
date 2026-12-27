@@ -14,21 +14,22 @@
 //! - [`Blast`]: the area itself, on an entity with a `Transform`. Its middle is the
 //!   entity's place; [`radius`](Blast::radius), the [`Damage`] at the middle, how it
 //!   falls off ([`Falloff`], [`inner`](Blast::inner), [`edge`](Blast::edge)), whom it
-//!   may hurt (a [`HitFilter`], the [`Team`](crate::Team) rules of every other hit,
-//!   [`hurts_owner`](Blast::hurts_owner)), whether walls shelter ([`BlastWalls`]), and
+//!   may hurt (a [`HitFilter`], the [`HitGate`](crate::HitGate) every other hit is
+//!   asked by, [`hurts_owner`](Blast::hurts_owner)), whether walls shelter ([`BlastWalls`]), and
 //!   how long it lives: one application and gone, or one every so many seconds
 //!   ([`Blast::burning`]).
 //! - [`BlastOnHit`]: on something with a [`Hitbox`](crate::Hitbox), a
 //!   [`Projectile`](crate::Projectile) or a [`Shoot`](crate::Shoot): each hit sets a
 //!   blast off at the point of contact (a burning sword, a rocket).
-//! - [`BlastOnDeath`]: on something with a [`Health`](crate::Health): it bursts when
-//!   it dies (a barrel).
+//! - [`Blasts`]: a system parameter with which a system of the game's sets a blast
+//!   off itself, at a place and in the frame it chooses: when something dies, when a
+//!   timer runs out, when a switch is thrown. (What dying is, is a rule of the game's:
+//!   the example library's `BlastOnDeath` is a few lines on this.)
 //!
-//! Every target in the area gets the same [`HitLanded`] every other hit sends, so
-//! [`Health`](crate::Health), the reactions ([`KnockOnHit`](crate::KnockOnHit) and the
-//! rest) and a game's own readers work unchanged; a [`BlastHit`] beside it says how far
-//! from the middle the target was and what share it took, and a [`Blasted`] says where
-//! the blast was, once for each application.
+//! Every target in the area gets the same [`HitLanded`] every other hit sends, so the
+//! reactions and a game's own readers (its health, its score) work unchanged; a
+//! [`BlastHit`] beside it says how far from the middle the target was and what share
+//! it took, and a [`Blasted`] says where the blast was, once for each application.
 //!
 //! A target is a [`Collider`](crate::Collider) the filter sees, as for a hit area. How
 //! far it is, is measured to the nearest point of its shape, not to its middle: a large
@@ -42,7 +43,7 @@
 //!
 //! `docs/blast.md` is the guide; `examples/blast` shows every part.
 use crate::collide::{Overlaps, Solid};
-use crate::damage::{self, Damage, Died, HitLanded, InLevel, Sides};
+use crate::damage::{self, Damage, HitLanded, HitSides, InLevel};
 use crate::hits::HitFilter;
 use crate::jobs::{self, State};
 use crate::levels::Levels;
@@ -88,7 +89,7 @@ impl BlastWalls {
     pub const OFF: BlastWalls = BlastWalls(None);
     /// A target is spared when the level's collision is in the straight line from the
     /// blast's middle to the middle of the target's collider. The level is the
-    /// [`InLevel`] of the blast's entity (for a [`BlastOnHit`] or a [`BlastOnDeath`],
+    /// [`InLevel`] of the blast's entity (for a [`BlastOnHit`] or a [`Blasts::set_off`],
     /// of the entity that has it), or the one [`Levels`] has in play, or the one
     /// loaded scene that has collision; with none of them nothing shelters.
     pub const LEVEL: BlastWalls = BlastWalls(Some(wall_between));
@@ -133,8 +134,8 @@ fn wall_between(level: &Collision, from: Vec3, to: Vec3) -> bool {
 /// ));
 /// ```
 ///
-/// Each target gets a [`HitLanded`] (so its [`Health`](crate::Health) goes down and its
-/// reactions answer) and a [`BlastHit`]; each application sends one [`Blasted`].
+/// Each target gets a [`HitLanded`] (so the game's rules and the reactions answer as
+/// to any hit) and a [`BlastHit`]; each application sends one [`Blasted`].
 ///
 /// The damage at a distance is `damage × share`, and so is the push
 /// ([`Damage::knock`], away from the middle): see [`Blast::share_at`].
@@ -155,9 +156,9 @@ pub struct Blast {
     /// Which colliders it hits: every one that is not a trigger.
     pub filter: HitFilter,
     /// Who attacks, when that is not this entity: named in [`HitLanded::attacker`], and
-    /// its [`Team`](crate::Team) is the one that is looked at.
+    /// its [`HitGate`](crate::HitGate) is the one that is asked.
     pub owner: Option<Entity>,
-    /// Whether the owner is hurt too: off. (Others of its team never are.)
+    /// Whether the owner is hurt too: off. (Whom its gate refuses never is.)
     pub hurts_owner: bool,
     /// One target that is not hurt: the one a blade has already hit, say.
     pub spare: Option<Entity>,
@@ -231,7 +232,7 @@ impl Blast {
         self
     }
 
-    /// The same, attacking for `owner`: it and its team are not hurt.
+    /// The same, attacking for `owner`: it is not hurt, nor whom its gate refuses.
     #[inline]
     pub const fn owned_by(mut self, owner: Entity) -> Blast {
         self.owner = Some(owner);
@@ -310,15 +311,15 @@ impl Blast {
     /// hits' source; `level` the collision that shelters, if [`walls`](Blast::walls)
     /// is on.
     ///
-    /// Of several colliders that are parts of one target ([`Hurtbox`](crate::Hurtbox)), the one that
-    /// takes the most counts.
+    /// Of several colliders that are parts of one target ([`Hurtbox`](crate::Hurtbox)),
+    /// the nearest counts: the one that takes the most.
     #[inline]
     pub fn targets(
         &self,
         centre: Vec3,
         source: Entity,
         overlaps: &Overlaps,
-        (hurtboxes, teams): &Sides,
+        sides: &HitSides,
         level: Option<&Collision>,
         out: &mut Vec<BlastHit>,
     ) {
@@ -346,10 +347,7 @@ impl Blast {
             let Some(share) = self.share_at(distance) else {
                 continue;
             };
-            let (target, scale) = match hurtboxes.get(solid.entity) {
-                Ok(part) => (part.owner, part.scale),
-                Err(_) => (solid.entity, 1.0),
-            };
+            let target = sides.owner_of(solid.entity);
             if Some(target) == self.spare {
                 continue;
             }
@@ -357,9 +355,7 @@ impl Blast {
                 if !self.hurts_owner {
                     continue;
                 }
-            } else if let (Ok(ours), Ok(theirs)) = (teams.get(attacker), teams.get(target))
-                && ours == theirs
-            {
+            } else if !sides.sends(attacker, target) {
                 continue;
             }
             if let (Some(asks), Some(level)) = (self.walls.0, level)
@@ -368,7 +364,7 @@ impl Blast {
                 continue;
             }
             let mut harm = self.damage;
-            harm.amount *= share * scale;
+            harm.amount *= share;
             harm.knock *= share;
             // The push is away from the middle: measured to the middle of the shape,
             // so that a blast on a thing's own surface pushes it away from there.
@@ -419,8 +415,8 @@ fn nearest(solid: &Solid, from: Vec3) -> Vec3 {
 /// distance (a screen that shakes more the nearer the player was).
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct BlastHit {
-    /// The entity with the [`Blast`], or the one whose [`BlastOnHit`] or
-    /// [`BlastOnDeath`] set it off.
+    /// The entity with the [`Blast`], or the one whose [`BlastOnHit`] set it off, or
+    /// the one named to [`Blasts::set_off`].
     pub source: Entity,
     /// Who attacks: the blast's `owner`, or `source` when it has none.
     pub attacker: Entity,
@@ -429,7 +425,7 @@ pub struct BlastHit {
     pub target: Entity,
     /// The entity whose collider was in the area.
     pub collider: Entity,
-    /// What it does: the blast's damage times `share` (and the hurtbox's scale).
+    /// What it does: the blast's damage times `share`.
     pub damage: Damage,
     /// The point of the target's collider nearest to the middle.
     pub point: Vec3,
@@ -481,9 +477,8 @@ pub struct Blasted {
 }
 
 /// The late rank of the jobs that set blasts off: after the hit areas and the shots of
-/// the frame (so that a blast born of a hit lands in the same frame), before the job
-/// that scales hits by [`Resistance`](crate::Resistance) and the one that takes them
-/// into [`Health`](crate::Health).
+/// the frame (so that a blast born of a hit lands in the same frame), before whatever
+/// of the game's reads the frame's hits after [`Ps2Systems::LateJobs`](crate::Ps2Systems).
 const AFTER_CONTACT: u8 = u8::MAX - 2;
 
 #[inline]
@@ -502,7 +497,7 @@ fn enlist_blast(mut world: DeferredWorld, _: HookContext) {
 /// What every job here needs to apply a blast.
 type Applying<'w, 's> = (
     Res<'w, Overlaps>,
-    Sides<'w, 's>,
+    HitSides<'w, 's>,
     Res<'w, Scenes>,
     Res<'w, Levels>,
     MessageWriter<'w, BlastHit>,
@@ -607,7 +602,7 @@ fn blast(world: &mut World, state: &mut State, delta: Duration) {
 /// [`Shoot`](crate::Shoot) (the entity named as [`HitLanded::source`]):
 ///
 /// - each [`HitLanded`] of the entity sets one off at the hit's point, in the same
-///   frame, and its hits are taken into [`Health`](crate::Health) with the contact's;
+///   frame, and its hits are there to read with the contact's;
 /// - a projectile also sets one off where it ends ([`ProjectileStopped`]): at the
 ///   target that stopped it (once, not twice, at the point of the hit), at a wall (at
 ///   the ball's middle, its radius off the wall) and where its time ran out, unless
@@ -807,134 +802,98 @@ fn blast_on_hit(world: &mut World, state: &mut State, _: Duration) {
     );
 }
 
-/// Sets a [`Blast`] off when the entity's [`Health`](crate::Health) reaches zero
-/// ([`Died`]): a barrel, a mine, an enemy that goes up.
+/// Makes the messages of a blast known ([`HitLanded`], [`BlastHit`], [`Blasted`]) to a
+/// world in which no [`Blast`] or [`BlastOnHit`] exists yet: for a game whose own system
+/// sets blasts off with [`Blasts`], or reads them from its first frame.
+#[inline]
+pub fn expect_blasts(world: &mut World) {
+    messages(&mut DeferredWorld::from(&mut *world));
+    world.flush();
+}
+
+/// Sets blasts off from a system of the game's: the same search, the same messages
+/// ([`HitLanded`] and [`BlastHit`] for each target, one [`Blasted`]) as a [`Blast`] on
+/// an entity, at once, without spawning anything. For a blast whose moment is a rule of
+/// the game's: a barrel that dies, a fuse that runs out.
 ///
 /// ```ignore
-/// commands.spawn((
-///     Health::new(10.0),
-///     Collider::sphere(0.5),
-///     BlastOnDeath::new(Blast::new(4.0, Damage::new(30.0).of_kind(Damage::FIRE))),
-///     DespawnOnDeath::after(0.0),
-///     Transform::from_translation(place),
-/// ));
+/// fn fuses(mut fuses: Query<(Entity, &Fuse, &GlobalTransform)>, mut blasts: Blasts) {
+///     for (entity, fuse, at) in &mut fuses {
+///         if fuse.is_out() {
+///             blasts.set_off(&fuse.blast, at.translation(), entity, None);
+///         }
+///     }
+/// }
 /// ```
 ///
-/// It bursts in the frame after the one it died in, where it then is, before a
-/// [`DespawnOnDeath`](crate::DespawnOnDeath) of no seconds removes it. So a row of
-/// barrels goes up one frame after the other, not all in one.
+/// The three messages must be known before the system first runs: an entity with a
+/// [`Blast`] or a [`BlastOnHit`] makes them so, and a game without one says it itself,
+/// once, with [`expect_blasts`].
 ///
-/// The blast attacks for its own [`owner`](Blast::owner) if it has one, otherwise for
-/// the entity itself: it hurts every side, the one that killed it too.
-/// The blast is applied once: its `every`, `life` and `despawn` are not looked at.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_on_death)]
-pub struct BlastOnDeath {
-    /// The blast, as it would be on an entity at this one's place.
-    pub blast: Blast,
-    /// Its middle, from the entity's place, in the entity's own space.
-    pub offset: Vec3,
+/// A system that runs before [`Ps2Systems::LateJobs`](crate::Ps2Systems) has its hits
+/// read in the same frame by whatever reads the frame's hits after the late jobs.
+#[derive(bevy_ecs::system::SystemParam)]
+pub struct Blasts<'w, 's> {
+    applying: Applying<'w, 's>,
+    hits: MessageWriter<'w, HitLanded>,
 }
 
-impl BlastOnDeath {
-    /// Bursts with `blast` when it dies.
+impl Blasts<'_, '_> {
+    /// Applies `blast` once with its middle at `centre`, for `source` (named as the
+    /// hits' source, and as the attacker unless the blast has an
+    /// [`owner`](Blast::owner)). `level` says which level's walls shelter, when the
+    /// blast asks ([`Blast::blocked_by_walls`]); `None`: the one in play. The blast's
+    /// `every`, `life` and `despawn` are not looked at. Returns whom it hit.
     #[inline]
-    pub const fn new(blast: Blast) -> BlastOnDeath {
-        BlastOnDeath {
-            blast,
-            offset: Vec3::ZERO,
+    pub fn set_off(
+        &mut self,
+        blast: &Blast,
+        centre: Vec3,
+        source: Entity,
+        level: Option<&InLevel>,
+    ) -> &[BlastHit] {
+        apply(blast, centre, source, level, &mut self.applying);
+        for hit in self.applying.6.iter() {
+            self.hits.write(hit.landed());
         }
+        &self.applying.6
     }
+}
 
-    /// The same, with the blast's middle moved from the entity's place.
+impl Blast {
+    /// The blast a set of properties describes: `radius` from the property that names
+    /// the component, the rest from those beside it. `BlastDamage` (at the middle, 1
+    /// unless set), `BlastKind`, `BlastKnock`, `BlastInner` (metres of whole damage),
+    /// `BlastEdge` (the share left at the edge), `BlastFalloff` (`none`, `linear` or
+    /// `smooth`), `BlastMask` (which collider layers; all unless set) and `BlastWalls`
+    /// (on: the level shelters). What the engine's own blast properties read, and for
+    /// a property of the game's that holds a blast.
     #[inline]
-    pub const fn with_offset(mut self, offset: Vec3) -> BlastOnDeath {
-        self.offset = offset;
-        self
-    }
-}
-
-#[inline]
-fn enlist_on_death(mut world: DeferredWorld, _: HookContext) {
-    messages(&mut world);
-    jobs::enlist::<BlastOnDeath>(&mut world, blast_on_death);
-}
-
-type OnDeaths<'w, 's> = (
-    // Looked for, not asked for: the first `Health` makes the message known, and
-    // nothing dies in a game without one.
-    Option<Res<'w, Messages<Died>>>,
-    Local<'s, MessageCursor<Died>>,
-    Query<
-        'w,
-        's,
-        (
-            &'static BlastOnDeath,
-            &'static GlobalTransform,
-            Option<&'static InLevel>,
-        ),
-    >,
-    Applying<'w, 's>,
-    MessageWriter<'w, HitLanded>,
-);
-
-/// The job of a game with a [`BlastOnDeath`]: answers the deaths sent up to now. With
-/// the reactions, after the game's `Update`: before the entity can be despawned for
-/// having died.
-#[inline]
-fn blast_on_death(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<OnDeaths>(
-        world,
-        state,
-        |(deaths, mut read, on_deaths, mut applying, mut hits)| {
-            let Some(deaths) = deaths else {
-                return;
+    pub fn from_properties(radius: f32, all: &Properties) -> Blast {
+        let number = |name| all.number(name);
+        let mut harm = Damage::new(number("BlastDamage").unwrap_or(1.0))
+            .with_knock(number("BlastKnock").unwrap_or(0.0));
+        harm.kind = number("BlastKind").unwrap_or(0.0) as u8;
+        let mut blast = Blast::new(radius, harm)
+            .with_inner(number("BlastInner").unwrap_or(0.0))
+            .with_edge(number("BlastEdge").unwrap_or(0.0));
+        if let Some(falloff) = all.text("BlastFalloff") {
+            blast.falloff = if falloff.eq_ignore_ascii_case("none") {
+                Falloff::None
+            } else if falloff.eq_ignore_ascii_case("smooth") {
+                Falloff::Smooth
+            } else {
+                Falloff::Linear
             };
-            for died in read.read(&deaths) {
-                let Ok((on_death, at, own)) = on_deaths.get(died.entity) else {
-                    continue;
-                };
-                let centre = at.transform_point(on_death.offset);
-                apply(&on_death.blast, centre, died.entity, own, &mut applying);
-                for hit in applying.6.iter() {
-                    hits.write(hit.landed());
-                }
-            }
-        },
-    );
-}
-
-/// The blast a set of properties describes: `radius` from the property that names the
-/// component, the rest from those beside it. `BlastDamage` (at the middle, 1 unless
-/// set), `BlastKind`, `BlastKnock`, `BlastInner` (metres of whole damage), `BlastEdge`
-/// (the share left at the edge), `BlastFalloff` (`none`, `linear` or `smooth`),
-/// `BlastMask` (which collider layers; all unless set), `BlastWalls` (on: the level
-/// shelters), and for a [`Blast`] itself `BlastEvery` and `BlastLife` (seconds).
-#[inline]
-fn from_properties(radius: f32, all: &Properties) -> Blast {
-    let number = |name| all.number(name);
-    let mut harm = Damage::new(number("BlastDamage").unwrap_or(1.0))
-        .with_knock(number("BlastKnock").unwrap_or(0.0));
-    harm.kind = number("BlastKind").unwrap_or(0.0) as u8;
-    let mut blast = Blast::new(radius, harm)
-        .with_inner(number("BlastInner").unwrap_or(0.0))
-        .with_edge(number("BlastEdge").unwrap_or(0.0));
-    if let Some(falloff) = all.text("BlastFalloff") {
-        blast.falloff = if falloff.eq_ignore_ascii_case("none") {
-            Falloff::None
-        } else if falloff.eq_ignore_ascii_case("smooth") {
-            Falloff::Smooth
-        } else {
-            Falloff::Linear
-        };
+        }
+        if let Some(mask) = number("BlastMask") {
+            blast.filter = HitFilter::mask(mask as u16);
+        }
+        if all.on("BlastWalls") {
+            blast.walls = BlastWalls::LEVEL;
+        }
+        blast
     }
-    if let Some(mask) = number("BlastMask") {
-        blast.filter = HitFilter::mask(mask as u16);
-    }
-    if all.on("BlastWalls") {
-        blast.walls = BlastWalls::LEVEL;
-    }
-    blast
 }
 
 /// `app.property::<Blast>("Blast")`: an area that hurts from the moment the object is
@@ -942,11 +901,11 @@ fn from_properties(radius: f32, all: &Properties) -> Blast {
 /// seconds between two applications and `BlastLife` for how long (without them it is
 /// applied once and the object is gone: a mine that goes off as the level starts is
 /// seldom wanted, so give a burning patch its `BlastEvery`). The object stays when the
-/// blast is over. The other properties are those of [`BlastOnDeath`].
+/// blast is over. The other properties are those of [`Blast::from_properties`].
 impl crate::FromProperty for Blast {
     #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        let mut blast = from_properties(value.number()?, all).kept();
+        let mut blast = Blast::from_properties(value.number()?, all).kept();
         if let Some(every) = all.number("BlastEvery") {
             blast = blast.burning(every, all.number("BlastLife").unwrap_or(f32::INFINITY));
         }
@@ -954,26 +913,14 @@ impl crate::FromProperty for Blast {
     }
 }
 
-/// `app.property::<BlastOnDeath>("BlastOnDeath")`: the object bursts when it dies. The
-/// property's number is the radius in metres; beside it `BlastDamage` (at the middle,
-/// 1 unless set), `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`, `BlastFalloff`
-/// (`none`, `linear` or `smooth`), `BlastMask` (which collider layers it hits; all
-/// unless set) and `BlastWalls` (on: the level's walls shelter).
-impl crate::FromProperty for BlastOnDeath {
-    #[inline]
-    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        Some(BlastOnDeath::new(from_properties(value.number()?, all)))
-    }
-}
-
 /// `app.property::<BlastOnHit>("BlastOnHit")`: on an object with a `Hitbox`, each hit
 /// sets a blast off. The property's number is the radius; the properties beside it are
-/// those of [`BlastOnDeath`], and `BlastSpareHit` (on: the one the blade hit is left
+/// those of [`Blast::from_properties`], and `BlastSpareHit` (on: the one the blade hit is left
 /// out of the blast).
 impl crate::FromProperty for BlastOnHit {
     #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        let mut on_hit = BlastOnHit::new(from_properties(value.number()?, all));
+        let mut on_hit = BlastOnHit::new(Blast::from_properties(value.number()?, all));
         on_hit.spare_hit = all.on("BlastSpareHit");
         Some(on_hit)
     }
@@ -983,24 +930,22 @@ impl crate::FromProperty for BlastOnHit {
 mod tests {
     use super::*;
     use crate::collide::Collider;
-    use crate::damage::testing::{frame, sent, world};
-    use crate::damage::{Health, Hurt, Hurtbox, Team};
+    use crate::damage::testing::{Target, frame, sent, world};
+    use crate::damage::{HitGate, Hurtbox};
     use crate::hitbox::Hitbox;
     use crate::projectile::Projectile;
-    use crate::reactions::{DespawnOnDeath, KnockOnHit};
-    use crate::resist::Resistance;
     use crate::{FromProperty, OnHit};
     use alloc::string::String;
     use bevy_transform::components::Transform;
 
     const FRAME: f32 = 0.02;
-    const FIRE: Damage = Damage::new(40.0).of_kind(Damage::FIRE);
+    const FIRE: Damage = Damage::new(40.0).of_kind(1);
 
-    /// A ball of `radius` with 100 health.
+    /// A ball of `radius` that 100 can be taken from.
     fn dummy(world: &mut World, at: Vec3, radius: f32) -> Entity {
         world
             .spawn((
-                Health::new(100.0),
+                Target::new(100.0),
                 Collider::sphere(radius),
                 Transform::from_translation(at),
                 GlobalTransform::IDENTITY,
@@ -1022,8 +967,8 @@ mod tests {
 
     fn health(world: &World, entity: Entity) -> f32 {
         world
-            .get::<Health>(entity)
-            .map_or(-1.0, |health| health.now)
+            .get::<Target>(entity)
+            .map_or(-1.0, |target| target.left)
     }
 
     fn near(a: f32, b: f32) -> bool {
@@ -1160,7 +1105,7 @@ mod tests {
         // A box 4 m wide whose middle is 5 m away: its near side is at 3 m.
         let crate_ = world
             .spawn((
-                Health::new(100.0),
+                Target::new(100.0),
                 Collider::cuboid(Vec3::new(2.0, 1.0, 1.0)),
                 Transform::from_xyz(5.0, 0.0, 0.0),
                 GlobalTransform::IDENTITY,
@@ -1186,15 +1131,20 @@ mod tests {
         let spared = dummy(&mut world, Vec3::new(0.0, 0.0, -1.0), 0.5);
         let hidden = world
             .spawn((
-                Health::new(100.0),
+                Target::new(100.0),
                 Collider::sphere(0.5).with_layers(4, 0),
                 Transform::from_xyz(0.0, 1.0, 0.0),
                 GlobalTransform::IDENTITY,
             ))
             .id();
-        world.entity_mut(owner).insert(Team(1));
-        world.entity_mut(friend).insert(Team(1));
-        world.entity_mut(enemy).insert(Team(2));
+        // The game's rule: the same key does not hit itself.
+        fn others(mine: u32, theirs: u32) -> bool {
+            mine != theirs
+        }
+        let side = |key| HitGate { key, sends: others };
+        world.entity_mut(owner).insert(side(1));
+        world.entity_mut(friend).insert(side(1));
+        world.entity_mut(enemy).insert(side(2));
         frame(&mut world, FRAME);
         let blast = Blast::new(3.0, FIRE)
             .with_falloff(Falloff::None)
@@ -1210,11 +1160,11 @@ mod tests {
         at(&mut world, Vec3::ZERO, blast.hurting_owner());
         frame(&mut world, FRAME);
         assert_eq!(left(&world), [60.0, 100.0, 20.0, 100.0, 100.0]);
-        // With no owner, the blast's own team is the one looked at.
+        // With no owner, the blast's own gate is the one asked.
         at(
             &mut world,
             Vec3::ZERO,
-            (Blast::new(3.0, Damage::new(1.0)), Team(2)),
+            (Blast::new(3.0, Damage::new(1.0)), side(2)),
         );
         frame(&mut world, FRAME);
         assert_eq!(health(&world, enemy), 20.0);
@@ -1222,26 +1172,30 @@ mod tests {
     }
 
     #[test]
-    fn the_parts_of_one_target_count_once_the_one_that_takes_most() {
+    fn the_parts_of_one_target_count_once_the_nearest_one() {
         let mut world = world();
         let body = dummy(&mut world, Vec3::new(2.0, 0.0, 0.0), 0.5);
-        // A head further away that takes twice, and a shield nearer that takes none.
-        for (x, scale) in [(3.0, 2.0), (1.0, 0.0)] {
-            world.spawn((
-                Hurtbox::of(body).scaled(scale),
-                Collider::sphere(0.5),
-                Transform::from_xyz(x, 0.0, 0.0),
-                GlobalTransform::IDENTITY,
-            ));
-        }
+        // A head further away and a shield nearer: parts of the body.
+        let parts = [3.0, 1.0].map(|x| {
+            world
+                .spawn((
+                    Hurtbox::of(body),
+                    Collider::sphere(0.5),
+                    Transform::from_xyz(x, 0.0, 0.0),
+                    GlobalTransform::IDENTITY,
+                ))
+                .id()
+        });
         frame(&mut world, FRAME);
         at(&mut world, Vec3::ZERO, Blast::new(5.0, Damage::new(50.0)));
         frame(&mut world, FRAME);
-        // The body 1.5 m away: 35. The head 2.5 m away: 25 × 2 = 50. The shield: 0.
+        // The body 1.5 m away: 35. The head 2.5 m away: 25. The shield half a metre
+        // away: 45, and it is the one named, for a rule of the game's about parts.
         let hits = sent::<HitLanded>(&world);
         assert_eq!(hits.len(), 1);
-        assert!(near(hits[0].damage.amount, 50.0) && hits[0].target == body);
-        assert!(near(health(&world, body), 50.0));
+        assert!(near(hits[0].damage.amount, 45.0) && hits[0].target == body);
+        assert_eq!(hits[0].collider, parts[1]);
+        assert!(near(health(&world, body), 55.0));
     }
 
     #[test]
@@ -1289,8 +1243,6 @@ mod tests {
         let mut world = world();
         let near_one = dummy(&mut world, Vec3::new(1.5, 0.0, 0.0), 0.5);
         let far_one = dummy(&mut world, Vec3::new(0.0, 0.0, -3.5), 0.5);
-        world.entity_mut(near_one).insert(KnockOnHit::new(1.0));
-        world.entity_mut(far_one).insert(KnockOnHit::new(0.5));
         frame(&mut world, FRAME);
         at(
             &mut world,
@@ -1304,13 +1256,6 @@ mod tests {
         assert!(near(hit(near_one).damage.knock, 6.0) && near(hit(far_one).damage.knock, 2.0));
         assert!(hit(near_one).normal.distance(Vec3::NEG_X) < 1e-4);
         assert!(hit(far_one).normal.distance(Vec3::Z) < 1e-4);
-        // The reaction answers in the next frame: each is pushed away from the middle.
-        frame(&mut world, FRAME);
-        let push = |world: &World, entity| world.get::<KnockOnHit>(entity).unwrap().velocity;
-        assert!(push(&world, near_one).x > 4.0 && push(&world, near_one).z == 0.0);
-        assert!(push(&world, far_one).z < -0.5 && push(&world, far_one).x == 0.0);
-        let moved = |world: &World, entity| world.get::<Transform>(entity).unwrap().translation;
-        assert!(moved(&world, near_one).x > 1.5 && moved(&world, far_one).z < -3.5);
         // A blast in the very middle of a thing pushes it up, not nowhere.
         let on = dummy(&mut world, Vec3::new(20.0, 0.0, 0.0), 0.5);
         frame(&mut world, FRAME);
@@ -1358,83 +1303,15 @@ mod tests {
     }
 
     #[test]
-    fn a_resistance_scales_the_kinds_it_names() {
-        let mut world = world();
-        let plain = dummy(&mut world, Vec3::new(1.0, 0.0, 0.0), 0.5);
-        let proof = dummy(&mut world, Vec3::new(-1.0, 0.0, 0.0), 0.5);
-        let weak = dummy(&mut world, Vec3::new(0.0, 0.0, 1.0), 0.5);
-        world
-            .entity_mut(proof)
-            .insert(Resistance::NONE.taking(Damage::FIRE, 0.25));
-        world
-            .entity_mut(weak)
-            .insert(Resistance::NONE.taking(Damage::FIRE, 2.0).taking(200, 0.0));
-        frame(&mut world, FRAME);
-        let blast = Blast::new(3.0, FIRE).with_falloff(Falloff::None);
-        at(&mut world, Vec3::ZERO, blast);
-        frame(&mut world, FRAME);
-        let left = |world: &World| [plain, proof, weak].map(|e| health(world, e));
-        assert_eq!(left(&world), [60.0, 90.0, 20.0]);
-        // `Hurt` says what was taken after resistance.
-        let hurts = sent::<Hurt>(&world);
-        let taken = |target| {
-            hurts
-                .iter()
-                .find(|hurt| hurt.target == target)
-                .unwrap()
-                .damage
-        };
-        assert_eq!(taken(proof).amount, 10.0);
-        assert_eq!(taken(proof).kind, Damage::FIRE);
-        // Another kind is taken as it comes, and so is a kind past those it has room for.
-        let mut physical = blast;
-        physical.damage = Damage::new(10.0);
-        at(&mut world, Vec3::ZERO, physical);
-        frame(&mut world, FRAME);
-        assert_eq!(left(&world), [50.0, 80.0, 10.0]);
-        physical.damage = Damage::new(5.0).of_kind(200);
-        at(&mut world, Vec3::ZERO, physical);
-        frame(&mut world, FRAME);
-        assert_eq!(left(&world), [45.0, 75.0, 5.0]);
-        assert_eq!(Resistance::default().share_of(Damage::FIRE), 1.0);
-        assert_eq!((Damage::PHYSICAL, Damage::new(1.0).kind), (0, 0));
-    }
-
-    #[test]
-    fn a_dead_target_is_not_hurt_again() {
-        let mut world = world();
-        let target = dummy(&mut world, Vec3::new(1.0, 0.0, 0.0), 0.5);
-        frame(&mut world, FRAME);
-        let blast = Blast::new(3.0, Damage::new(70.0)).with_falloff(Falloff::None);
-        for _ in 0..3 {
-            at(&mut world, Vec3::ZERO, blast);
-            frame(&mut world, FRAME);
-        }
-        // Three hits met it; two counted; it died once.
-        assert_eq!(sent::<HitLanded>(&world).len(), 3);
-        assert_eq!(sent::<Hurt>(&world).len(), 2);
-        assert_eq!(sent::<Died>(&world).len(), 1);
-        assert_eq!(health(&world, target), 0.0);
-    }
-
-    #[test]
     fn a_blade_with_a_blast_lands_both_in_the_frame_of_the_contact() {
         let mut world = world();
-        // The reaction first, then the health, then the blade: the order they are put
-        // on the lists in does not decide the order in the frame.
-        let touched = world
-            .spawn((
-                Resistance::NONE.taking(Damage::FIRE, 0.5),
-                Health::new(100.0),
-                Collider::sphere(0.5),
-                Transform::from_xyz(0.0, 0.0, -1.5),
-                GlobalTransform::IDENTITY,
-            ))
-            .id();
+        // The one that takes hits first, then the blade: the order they are put on the
+        // lists in does not decide the order in the frame.
+        let touched = dummy(&mut world, Vec3::new(0.0, 0.0, -1.5), 0.5);
         let beside = dummy(&mut world, Vec3::new(1.5, 0.0, -1.0), 0.5);
         let far = dummy(&mut world, Vec3::new(6.0, 0.0, -1.0), 0.5);
         let player = dummy(&mut world, Vec3::new(0.0, 0.0, 0.5), 0.5);
-        let fire = Blast::new(2.0, Damage::new(20.0).of_kind(Damage::FIRE));
+        let fire = Blast::new(2.0, Damage::new(20.0).of_kind(1));
         let blade = world
             .spawn((
                 BlastOnHit::new(fire),
@@ -1449,13 +1326,13 @@ mod tests {
         assert_eq!(sent::<HitLanded>(&world).len(), 0);
         world.get_mut::<Hitbox>(blade).unwrap().active = true;
         frame(&mut world, FRAME);
-        // One frame: the blade's 10 and the whole of the fire (halved) on the one it
+        // One frame: the blade's 10 and the whole of the fire on the one it
         // touched; the fire by distance on the one beside; nothing on the one far off
         // or on the player, who is within reach of the fire.
         // The contact is the blade's tip, which is inside the ball it touched.
         let contact = Vec3::new(0.0, 0.0, -1.2);
         let gap = Vec3::new(1.5, 0.0, -1.0).distance(contact) - 0.5;
-        assert!(near(health(&world, touched), 100.0 - 10.0 - 20.0 * 0.5));
+        assert!(near(health(&world, touched), 100.0 - 10.0 - 20.0));
         assert!(near(
             health(&world, beside),
             100.0 - 20.0 * (1.0 - gap / 2.0)
@@ -1488,7 +1365,7 @@ mod tests {
         frame(&mut world, FRAME);
         world.get_mut::<Hitbox>(blade).unwrap().active = true;
         frame(&mut world, FRAME);
-        assert!(near(health(&world, touched), 70.0));
+        assert!(near(health(&world, touched), 60.0));
         assert_eq!(sent::<HitLanded>(&world).len(), 5);
     }
 
@@ -1594,69 +1471,29 @@ mod tests {
     }
 
     #[test]
-    fn barrels_go_up_one_frame_after_the_other() {
+    fn a_system_of_the_games_sets_a_blast_off_itself() {
+        use bevy_ecs::system::SystemState;
         let mut world = world();
-        let burst = Blast::new(2.0, Damage::new(50.0)).with_falloff(Falloff::None);
-        // Three barrels a metre and a half apart, each with 10 health, and a bystander
-        // near the last.
-        let barrels: Vec<_> = (0..3)
-            .map(|n| {
-                world
-                    .spawn((
-                        Health::new(10.0),
-                        Collider::sphere(0.4),
-                        BlastOnDeath::new(burst),
-                        DespawnOnDeath::after(0.0),
-                        Transform::from_xyz(1.5 * n as f32, 0.0, 0.0),
-                        GlobalTransform::IDENTITY,
-                    ))
-                    .id()
-            })
-            .collect();
-        let bystander = dummy(&mut world, Vec3::new(4.5, 0.0, 0.0), 0.5);
+        let near_one = dummy(&mut world, Vec3::new(1.0, 0.0, 0.0), 0.5);
+        let source = dummy(&mut world, Vec3::new(0.0, 0.0, 0.0), 0.5);
+        // What an entity with a `Blast` would do: make the messages known.
+        messages(&mut DeferredWorld::from(&mut world));
+        world.flush();
         frame(&mut world, FRAME);
-        // Something kills the first.
-        world.write_message(HitLanded {
-            attacker: Entity::PLACEHOLDER,
-            source: Entity::PLACEHOLDER,
-            target: barrels[0],
-            collider: barrels[0],
-            damage: Damage::new(10.0),
-            point: Vec3::ZERO,
-            normal: Vec3::Y,
-        });
-        let mut story = Vec::new();
-        for _ in 0..6 {
-            frame(&mut world, FRAME);
-            story.push((
-                sent::<Died>(&world).len(),
-                sent::<Blasted>(&world).len(),
-                health(&world, bystander),
-            ));
-        }
-        // Frame 1: the first dies. Frame 2: it bursts, and the second dies. Frame 3:
-        // the second bursts, the third dies. Frame 4: the third bursts and hurts the
-        // bystander. Then nothing more.
-        assert_eq!(
-            story,
-            [
-                (1, 0, 100.0),
-                (2, 1, 100.0),
-                (3, 2, 100.0),
-                (3, 3, 50.0),
-                (3, 3, 50.0),
-                (3, 3, 50.0)
-            ]
-        );
-        // Each was despawned in the frame it burst, after bursting.
-        assert!(
-            barrels
-                .iter()
-                .all(|&barrel| world.get_entity(barrel).is_err())
-        );
-        // A barrel does not hurt itself, and the dead one beside it is met and not hurt.
-        let died = sent::<Died>(&world);
-        assert_eq!((died[1].by, died[2].by), (barrels[0], barrels[1]));
+        let mut state = SystemState::<Blasts>::new(&mut world);
+        let mut blasts = state.get_mut(&mut world).unwrap();
+        let blast = Blast::new(2.0, FIRE).with_falloff(Falloff::None);
+        let found = blasts.set_off(&blast, Vec3::ZERO, source, None);
+        // Not the source itself: it is the attacker.
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].target, found[0].attacker), (near_one, source));
+        state.apply(&mut world);
+        assert_eq!(sent::<HitLanded>(&world).len(), 1);
+        assert_eq!(sent::<BlastHit>(&world).len(), 1);
+        assert_eq!(sent::<Blasted>(&world)[0].hit, 1);
+        // The frame's late jobs find the hit: taken in the frame it was sent.
+        frame(&mut world, FRAME);
+        assert_eq!(health(&world, near_one), 60.0);
     }
 
     /// Not a check: prints what finding a blast's targets costs on this machine.
@@ -1679,7 +1516,7 @@ mod tests {
                 );
             }
             frame(&mut world, FRAME);
-            let mut state = SystemState::<(Res<Overlaps>, Sides, Res<Scenes>)>::new(&mut world);
+            let mut state = SystemState::<(Res<Overlaps>, HitSides, Res<Scenes>)>::new(&mut world);
             let (overlaps, sides, scenes) = state.get(&world).unwrap();
             let mut out = Vec::new();
             for (blast, name) in [
@@ -1709,7 +1546,7 @@ mod tests {
     }
 
     #[test]
-    fn blender_properties_make_blasts_and_a_resistance() {
+    fn blender_properties_make_blasts() {
         let text = |name: &str, value: &str| (String::from(name), Value::Text(String::from(value)));
         let number = |name: &str, value: f32| (String::from(name), Value::Number(value));
         let all = Properties(alloc::vec![
@@ -1724,7 +1561,6 @@ mod tests {
             number("BlastSpareHit", 1.0),
             number("BlastEvery", 0.5),
             number("BlastLife", 3.0),
-            number("ResistanceKind", 2.0),
         ]);
         let wanted = Blast::new(4.0, Damage::new(30.0).of_kind(1).with_knock(6.0))
             .with_inner(1.0)
@@ -1733,10 +1569,7 @@ mod tests {
             .with_filter(HitFilter::mask(6))
             .blocked_by_walls();
         let radius = Value::Number(4.0);
-        assert_eq!(
-            BlastOnDeath::from_property(&radius, &all),
-            Some(BlastOnDeath::new(wanted))
-        );
+        assert_eq!(Blast::from_properties(4.0, &all), wanted);
         assert_eq!(
             BlastOnHit::from_property(&radius, &all),
             Some(BlastOnHit::new(wanted).sparing_the_one_hit())
@@ -1748,29 +1581,11 @@ mod tests {
         // Alone: one of damage, in a straight line, through walls, once.
         let none = Properties::default();
         assert_eq!(
-            BlastOnDeath::from_property(&radius, &none),
-            Some(BlastOnDeath::new(Blast::new(4.0, Damage::new(1.0))))
-        );
-        assert_eq!(
             Blast::from_property(&radius, &none),
             Some(Blast::new(4.0, Damage::new(1.0)).kept())
         );
         let word = Value::Text(String::from("big"));
         assert!(Blast::from_property(&word, &all).is_none());
-        assert!(BlastOnDeath::from_property(&word, &all).is_none());
         assert!(BlastOnHit::from_property(&word, &all).is_none());
-        // Half of kind 2; of fire when no kind is named; a kind there is no room for.
-        let half = Value::Number(0.5);
-        assert_eq!(
-            Resistance::from_property(&half, &all),
-            Some(Resistance::NONE.taking(2, 0.5))
-        );
-        assert_eq!(
-            Resistance::from_property(&half, &none),
-            Some(Resistance::NONE.taking(Damage::FIRE, 0.5))
-        );
-        let past = Properties(alloc::vec![number("ResistanceKind", 9.0)]);
-        assert!(Resistance::from_property(&half, &past).is_none());
-        assert!(Resistance::from_property(&word, &none).is_none());
     }
 }

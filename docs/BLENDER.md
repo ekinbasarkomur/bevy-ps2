@@ -308,22 +308,47 @@ component from another crate, or one made two ways from two properties.
 | In Blender, on the object | Registered with | The entity gets |
 |---|---|---|
 | `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
-| `Health` = 30, `Invulnerable` = 0.5 | `.property::<Health>("Health")` | `Health::new(30.0).invulnerable_for(0.5)` ([Hits](hits.md#11-from-blender)) |
-| `Team` = 1 | `.property::<Team>("Team")` | `Team(1)` (the engine's `Team`, a number) |
 | `Hitbox` = 0.08, `HitLength` = 1.2, `Damage` = 10, `DamageKind` = 1, `Knock` = 3, `Mask` = 2 | `.property::<Hitbox>("Hitbox")` | a capsule `Hitbox` of that radius, 1.2 m along the object's −z, with that `Damage`, hitting colliders of layer 2; switched off |
 | `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
-| `KnockOnHit` = 1.0, `KnockDrag` = 4 | `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
-| `DespawnOnDeath` = 0.5 | `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath::after(0.5)` |
-| `BlastOnDeath` = 2.5 (metres), with `BlastDamage` = 30, `BlastKind` = 1, `BlastKnock` = 4 beside it | `.property::<BlastOnDeath>("BlastOnDeath")` | `BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0).of_kind(Damage::FIRE).with_knock(4.0)))`: it bursts when its `Health` runs out ([Blasts](blast.md#from-blender)) |
-| `BlastOnHit` = 2.5 on an object with `Hitbox`, with the same `Blast…` properties | `.property::<BlastOnHit>("BlastOnHit")` | `BlastOnHit::new(Blast::new(2.5, ..))`: each hit of the blade sets a blast off at the point of contact |
+| `BlastOnHit` = 2.5 on an object with `Hitbox`, with `BlastDamage` = 30, `BlastKind` = 1, `BlastKnock` = 4 beside it | `.property::<BlastOnHit>("BlastOnHit")` | `BlastOnHit::new(Blast::new(2.5, ..))`: each hit of the blade sets a blast off at the point of contact |
 | `Blast` = 1.6, `BlastEvery` = 0.5, `BlastFalloff` = `none` | `.property::<Blast>("Blast")` | a `Blast` that is applied every half second: a patch that burns |
-| `Resistance` = 0.5, `ResistanceKind` = 1 | `.property::<Resistance>("Resistance")` | `Resistance::NONE.taking(Damage::FIRE, 0.5)`: it takes half of fire |
 | `Character` = on, `Height` = 1.2 | `.property::<Character>("Character")` | a `Character` 1.2 m tall ([Collision](collision.md#moving-by-intent-components)) |
 | `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
 | `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
-| `Hurtbox` = `Guard`, `HurtScale` = 2 | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(guard).scaled(2.0)`: the name becomes the entity of the object called `Guard` ([Properties that name other things](workflow/scene-rules.md)) |
+| `Hurtbox` = `Guard` | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(guard)`: the name becomes the entity of the object called `Guard` ([Properties that name other things](workflow/scene-rules.md)) |
 | `SoundOnHit` = `sounds/clang` | `.property_in_scene::<SoundOnHit>("SoundOnHit")` | `SoundOnHit::new(clang)`, the file `sounds/clang.wav` loaded once for all the objects that name it |
 | `BurstOnHit` = `Sparks`, `HitBurstCount` = 12 | `.property_in_scene::<BurstOnHit>("BurstOnHit")` | `BurstOnHit::new(sparks, 12)` |
+
+**Rules of the game, from the example library.** Health, teams, the push of a hit,
+resistance and what a death does are not the engine's: they are rules, and the
+examples take theirs from the library `rules` beside the engine
+([Rules are yours](rules.md)). Their properties are registered by a function of the
+library's for each rule, called on the app beside the rule's plugin. The function also
+describes the properties, so the build writes them into the game's
+`assets/properties.json` and the add-on lists them with the engine's. This is
+`examples/thicket`:
+
+```rust
+rules::health::properties(&mut app);
+rules::team::properties(&mut app);
+rules::knock::properties(&mut app);
+rules::resist::properties(&mut app);
+rules::death::despawn_properties(&mut app);
+```
+
+| In Blender, on the object | Registered with | The entity gets (all the library's) |
+|---|---|---|
+| `Health` = 30, `Invulnerable` = 0.5 | `rules::health::properties(&mut app)` | `Health::new(30.0).invulnerable_for(0.5)` ([Hits](hits.md#11-from-blender)) |
+| `Team` = 1 | `rules::team::properties(&mut app)` | `Team(1)`, which puts the engine's `HitGate` on the entity |
+| `HurtScale` = 2, beside a `Hurtbox` | `rules::part::properties(&mut app)` | `HurtScale(2.0)`: a hit on this part counts twice |
+| `KnockOnHit` = 1.0, `KnockDrag` = 4 | `rules::knock::properties(&mut app)` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
+| `Resistance` = 0.5, `ResistanceKind` = 1 | `rules::resist::properties(&mut app)` | `Resistance::NONE.taking(kind::FIRE, 0.5)`: it takes half of fire |
+| `DespawnOnDeath` = 0.5 | `rules::death::despawn_properties(&mut app)` | `DespawnOnDeath::after(0.5)` |
+| `SoundOnDeath` = `sounds/crash`, `DeathSoundVolume` = 200 | `rules::death::sound_properties(&mut app)` | `SoundOnDeath::new(crash)` |
+| `BurstOnDeath` = `Smoke`, `DeathBurstCount` = 12 | `rules::death::burst_properties(&mut app)` | `BurstOnDeath::new(smoke, 12)` |
+| `BlastOnDeath` = 2.5 (metres), with the engine's `BlastDamage` = 30, `BlastKind` = 1, `BlastKnock` = 4 beside it | `rules::blast::properties(&mut app)` | `BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0).of_kind(kind::FIRE).with_knock(4.0)))`: it bursts when its `Health` runs out ([Blasts](blast.md#from-blender)) |
+| `ComeBack` = 1.5, `ComeBackAt` = `Gate` | `rules::revive::properties(&mut app)` | `ComeBack::after(1.5).at(gate)`: alive again that long after it died, at that object |
+| `HealOnTouch` = 2 | `rules::pickup::properties(&mut app)` | `HealOnTouch::new(2.0)`: what touches it is healed |
 | `LookFor` = `Door`, `Range` = 12 | `.property_in_scene::<LineOfSight>("LookFor")` | `LineOfSight::of(door).range(12.0)` |
 | `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
 | `LineOfSight` = 2, `Range` = 12, `Cone` = 90 | `.property::<LineOfSight>("LineOfSight")` | `LineOfSight::of_layers(2).range(12.0)` seeing a quarter turn to each side ([Seeing and sensing](sight.md)) |
@@ -506,28 +531,28 @@ on a collection, a mesh or a material is not carried over.
 | `Occluder` | a mesh object that is a box, or nearly (a building's body, a wall), once the game has registered it: `.property::<Occluder>("Occluder")` | on | (hides nothing) | Nothing can be seen through the box of the object's mesh: what stands wholly behind it is not drawn. Not for anything with a hole or see-through parts | [`Occluder`](reference.md#occluder), `Occluder::from_mesh()`. See [Occluders](occluders.md#4-from-blender) | `Occluder` = `1` |
 | `OccluderMargin` | an object with `Occluder` | a number: metres | 0 | That much is taken off every side of the box: for a roof, a sign or a balcony that sticks out of the body | `Occluder::margin` | `OccluderMargin` = `2` |
 | `OccluderOnly` | an object with `Occluder` | on | off | The object is only there to give the box and is never drawn: a plain box modelled inside a hill, a round tower or a block of houses | `Occluder::only()`: the mesh is taken off the entity | `OccluderOnly` = `1` |
-| `Health` | an object with a collider, when the game registers it | a number: the health when whole | (no health) | Hits wear it down; messages say when it is hurt and when it dies | [`Health`](reference.md#health), with `.property::<Health>("Health")` | `Health` = `30` |
-| `Invulnerable` | an object with `Health` | a number: seconds | 0 | No hit counts for that long after one that did | `Health::invulnerable` | `Invulnerable` = `0.5` |
-| `Team` | an attacker or a target, when the game registers it | a whole number, 0 to 255 | (no team) | The same team does not hit itself | [`Team`](reference.md#team), with `.property::<Team>("Team")` | `Team` = `1` |
+| `Health` | an object with a collider, when the game registers it with `rules::health::properties` (not the engine's: the example library `rules`) | a number: the health when whole | (no health) | Hits wear it down; messages say when it is hurt and when it dies | the library's [`Health`](rules-reference.md#health), with `rules::health::properties(&mut app)` and `HealthPlugin` | `Health` = `30` |
+| `Invulnerable` | an object with `Health` (the library's) | a number: seconds | 0 | No hit counts for that long after one that did | `Health::invulnerable` | `Invulnerable` = `0.5` |
+| `Team` | an attacker or a target, when the game registers it with `rules::team::properties` (the example library `rules`) | a whole number, 0 to 255 | (no team) | The same team does not hit itself | the library's [`Team`](rules-reference.md#team), with `rules::team::properties(&mut app)` | `Team` = `1` |
 | `Hitbox` | an empty under a blade or a bone, when the game registers it | a number: the radius in metres | (no hit area) | A hit area from the empty along its −z (Blender's +Y), switched off until a window or the game switches it on | [`Hitbox`](reference.md#hitbox), with `.property::<Hitbox>("Hitbox")` | `Hitbox` = `0.08` |
 | `HitLength` | an object with `Hitbox` | a number: metres | 0 (a ball) | How long the hit area is | The capsule's far end | `HitLength` = `1.2` |
 | `Damage` | an object with `Hitbox` | a number | 1 | How much health each hit takes | `Damage::amount` | `Damage` = `10` |
 | `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: 0 physical, 1 fire, 4 and up the game's own | `Damage::kind` | `DamageKind` = `1` |
 | `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
 | `HitHalf` | an object with `Hitbox` | three numbers: metres each way | (a capsule) | The hit area is a box round the empty instead; the radius and `HitLength` are then not used | `HitShape::Box` | `HitHalf` = `0.5, 1, 0.25` |
-| `HitOwner` | an object with `Hitbox`, when the game registers `Hitbox` with `.property_in_scene::<Hitbox>("Hitbox")` | another object (its name) | (its own entity attacks) | The character the hit area attacks for; it is never hit by it, and its `Team` is the one looked at | `Hitbox::owner` | `HitOwner` = `Guard` |
+| `HitOwner` | an object with `Hitbox`, when the game registers `Hitbox` with `.property_in_scene::<Hitbox>("Hitbox")` | another object (its name) | (its own entity attacks) | The character the hit area attacks for; it is never hit by it, and its `HitGate` (the library's `Team`) is the one asked | `Hitbox::owner` | `HitOwner` = `Guard` |
 | `HitboxWindow` | an object with `Hitbox`, when the game registers it | on, or text: the animation event that switches the hit area on | `hit_on` | The hit area is on only between two animation events | [`HitboxWindow`](reference.md#hitboxwindow), with `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow` = on |
 | `HitboxWindowOff` | an object with `HitboxWindow` | text: the animation event that switches the hit area off | `hit_off` | Names the other event | `HitboxWindow::off` | `HitboxWindowOff` = `cut_end` |
 | `HitboxFrom`, `HitboxTo` | an object with `HitboxWindow` | numbers: seconds after the attack starts | 0, 0 (the events are used) | With `HitboxTo` after `HitboxFrom` the window is timed: on for that stretch after each `HitboxWindow::start`, whatever the animation says | `HitboxWindow::time` | `HitboxTo` = `0.3` |
-| `KnockOnHit` | an object with a collider, when the game registers it | a number: how much of each hit's knock pushes it | (not pushed) | Hits push the object, and it slows to rest | [`KnockOnHit`](reference.md#knockonhit), with `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit` = `1.0` |
-| `KnockDrag` | an object with `KnockOnHit` | a number: the share of its speed lost a second | 8 | How soon the push dies away | `KnockOnHit::drag` | `KnockDrag` = `4` |
-| `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
-| `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
-| `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
-| `BlastOnDeath` | an object with `Health`, when the game registers it | a number: the radius in metres | (does not burst) | It bursts when it dies: everything in reach is hurt by its distance | [`BlastOnDeath`](reference.md#blastondeath), with `.property::<BlastOnDeath>("BlastOnDeath")` | `BlastOnDeath` = `2.5` |
+| `KnockOnHit` | an object with a collider, when the game registers it with `rules::knock::properties` (the example library `rules`) | a number: how much of each hit's knock pushes it | (not pushed) | Hits push the object, and it slows to rest | the library's [`KnockOnHit`](rules-reference.md#knockonhit), with `rules::knock::properties(&mut app)` and `KnockPlugin` | `KnockOnHit` = `1.0` |
+| `KnockDrag` | an object with `KnockOnHit` (the library's) | a number: the share of its speed lost a second | 8 | How soon the push dies away | `KnockOnHit::drag` | `KnockDrag` = `4` |
+| `HitKind` | an object with `KnockOnHit` (the library's) | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
+| `MinDamage` | an object with `KnockOnHit` (the library's) | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
+| `DespawnOnDeath` | an object with `Health`, when the game registers it with `rules::death::despawn_properties` (the example library `rules`) | a number: seconds | (stays) | The object is removed that long after it died | the library's [`DespawnOnDeath`](rules-reference.md#despawnondeath), with `rules::death::despawn_properties(&mut app)` and `DespawnOnDeathPlugin` | `DespawnOnDeath` = `0.5` |
+| `BlastOnDeath` | an object with `Health`, when the game registers it with `rules::blast::properties` (the example library `rules`) | a number: the radius in metres | (does not burst) | It bursts when it dies: everything in reach is hurt by its distance | the library's [`BlastOnDeath`](rules-reference.md#blastondeath), with `rules::blast::properties(&mut app)` and `BlastOnDeathPlugin` | `BlastOnDeath` = `2.5` |
 | `BlastOnHit` | an object with `Hitbox`, when the game registers it | a number: the radius in metres | (no blast) | Each hit of the hit area sets a blast off at the point of contact | [`BlastOnHit`](reference.md#blastonhit), with `.property::<BlastOnHit>("BlastOnHit")` | `BlastOnHit` = `2.5` |
 | `Blast` | an empty, when the game registers it | a number: the radius in metres | (no blast) | A blast at the object from the moment it is spawned: with `BlastEvery`, an area that goes on hurting | [`Blast`](reference.md#blast), with `.property::<Blast>("Blast")` | `Blast` = `1.6` |
-| `BlastDamage` | an object with `Blast`, `BlastOnHit` or `BlastOnDeath` | a number | 1 | The damage at the middle | `Blast::damage.amount` | `BlastDamage` = `30` |
+| `BlastDamage` | an object with `Blast` or `BlastOnHit`, or the library's `BlastOnDeath` | a number | 1 | The damage at the middle | `Blast::damage.amount` | `BlastDamage` = `30` |
 | `BlastKind` | the same | a whole number, 0 to 255 | 0 | Which kind of damage: 0 physical, 1 fire, 4 and up the game's own | `Blast::damage.kind` | `BlastKind` = `1` |
 | `BlastKnock` | the same | a number: metres a second | 0 | The push at the middle, away from it | `Blast::damage.knock` | `BlastKnock` = `4` |
 | `BlastInner` | the same | a number: metres | 0 | Within this the damage is whole | `Blast::inner` | `BlastInner` = `1` |
@@ -538,14 +563,17 @@ on a collection, a mesh or a material is not carried over.
 | `BlastSpareHit` | an object with `BlastOnHit` | on or off | off | The one the blade hit is left out of the blast | `BlastOnHit::spare_hit` | `BlastSpareHit` = on |
 | `BlastEvery` | an object with `Blast` | a number: seconds | 0 (once) | It is applied again every so often | `Blast::every` | `BlastEvery` = `0.5` |
 | `BlastLife` | an object with `Blast` and `BlastEvery` | a number: seconds | (without end) | For how long it goes on | `Blast::life` | `BlastLife` = `2` |
-| `Resistance` | an object with `Health`, when the game registers it | a number: the share taken, 1 as it comes, 0 none | (takes everything) | It takes that share of one kind of damage | [`Resistance`](reference.md#resistance), with `.property::<Resistance>("Resistance")` | `Resistance` = `0.5` |
-| `ResistanceKind` | an object with `Resistance` | a whole number, 0 to 7 | 1 (fire) | Which kind of damage | the kind in `Resistance::taking` | `ResistanceKind` = `1` |
+| `Resistance` | an object with `Health`, when the game registers it with `rules::resist::properties` (the example library `rules`) | a number: the share taken, 1 as it comes, 0 none | (takes everything) | It takes that share of one kind of damage | the library's [`Resistance`](rules-reference.md#resistance), with `rules::resist::properties(&mut app)` and `ResistancePlugin` | `Resistance` = `0.5` |
+| `ResistanceKind` | an object with `Resistance` (the library's) | a whole number, 0 to 7 | 1 (fire) | Which kind of damage | the kind in `Resistance::taking` | `ResistanceKind` = `1` |
+| `ComeBack` | an object with `Health`, when the game registers it with `rules::revive::properties` (the example library `rules`) | a number: seconds | (stays dead) | That long after it died it is whole again | the library's [`ComeBack`](rules-reference.md#comeback), with `rules::revive::properties(&mut app)` and `ComeBackPlugin` | `ComeBack` = `1.5` |
+| `ComeBackAt` | an object with `ComeBack` (the library's) | another object (its name) | (where it fell) | The object at whose place it stands up | `ComeBack::at` | `ComeBackAt` = `Gate` |
+| `HealOnTouch` | an object with a trigger collider, when the game registers it with `rules::pickup::properties` (the example library `rules`) | a number: the health given | (heals nobody) | The first hurt thing with a `Health` that touches it is healed, and it is gone | the library's [`HealOnTouch`](rules-reference.md#healontouch), with `rules::pickup::properties(&mut app)` and `HealOnTouchPlugin` | `HealOnTouch` = `2` |
 | `Hurtbox` | an object with a collider that is a part of something else, when the game registers it | another object (its name): the owner | (the object itself is hit) | A hit on this collider is a hit on the owner: a head, a shield | [`Hurtbox`](reference.md#hurtbox), with `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox` = `Guard` |
-| `HurtScale` | an object with `Hurtbox` | a number | 1 | What the damage is multiplied by | `Hurtbox::scale` | `HurtScale` = `2` |
-| `SoundOnHit`, `SoundOnDeath`, `SoundOnEnter` | an object with a collider (with `Health` for the death), when the game registers each | a sound file of the game's assets, without `.wav` | (no sound) | The sound is played at every hit on the object, when it dies, each time something begins to overlap its collider | [`SoundOnHit`](reference.md#soundonhit) and the others, with `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | `SoundOnHit` = `sounds/clang` |
+| `HurtScale` | an object with `Hurtbox`, when the game registers it with `rules::part::properties` (the example library `rules`) | a number | 1 | What the damage of a hit on this part is multiplied by | the library's [`HurtScale`](rules-reference.md#hurtscale), with `rules::part::properties(&mut app)` and `HurtScalePlugin` | `HurtScale` = `2` |
+| `SoundOnHit`, `SoundOnDeath`, `SoundOnEnter` | an object with a collider (with `Health` for the death), when the game registers each (`SoundOnDeath` is the example library `rules`'s: `rules::death::sound_properties`) | a sound file of the game's assets, without `.wav` | (no sound) | The sound is played at every hit on the object, when it dies, each time something begins to overlap its collider | [`SoundOnHit`](reference.md#soundonhit) and [`SoundOnEnter`](reference.md#soundonenter), with `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on; the library's [`SoundOnDeath`](rules-reference.md#soundondeath), with `rules::death::sound_properties(&mut app)` and `SoundOnDeathPlugin` | `SoundOnHit` = `sounds/clang` |
 | `SoundOnEvent`, `SoundEvent` | an animated object, when the game registers `SoundOnEvent` | a sound file; text: the animation event | (no sound); without `SoundEvent`, none | The sound is played at that animation event: a footstep | [`SoundOnEvent`](reference.md#soundonevent), with `.property_in_scene::<SoundOnEvent>("SoundOnEvent")` | `SoundOnEvent` = `sounds/step`, `SoundEvent` = `step` |
 | `HitSoundVolume`, `DeathSoundVolume`, `EventSoundVolume`, `EnterSoundVolume` | an object with the sound of that name | a whole number, 0 to 255 | 255 | How loud that sound is | `Cue::volume` | `HitSoundVolume` = `128` |
-| `BurstOnHit`, `BurstOnDeath` | an object with a collider (with `Health` for the death), when the game registers each | another object (its name): the one with the particle emitter | (no burst) | The emitter throws a burst where the object was hit, or where it stood when it died | [`BurstOnHit`](reference.md#burstonhit), [`BurstOnDeath`](reference.md#burstondeath), with `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | `BurstOnHit` = `Sparks` |
+| `BurstOnHit`, `BurstOnDeath` | an object with a collider (with `Health` for the death), when the game registers each (`BurstOnDeath` is the example library `rules`'s: `rules::death::burst_properties`) | another object (its name): the one with the particle emitter | (no burst) | The emitter throws a burst where the object was hit, or where it stood when it died | [`BurstOnHit`](reference.md#burstonhit), with `.property_in_scene::<BurstOnHit>("BurstOnHit")`; the library's [`BurstOnDeath`](rules-reference.md#burstondeath), with `rules::death::burst_properties(&mut app)` and `BurstOnDeathPlugin` | `BurstOnHit` = `Sparks` |
 | `BurstOnEvent`, `BurstEvent` | an animated object, when the game registers `BurstOnEvent` | the emitter's object; text: the animation event | (no burst); without `BurstEvent`, none | The emitter throws a burst at that animation event: dust at a landing | [`BurstOnEvent`](reference.md#burstonevent), with `.property_in_scene::<BurstOnEvent>("BurstOnEvent")` | `BurstOnEvent` = `Dust`, `BurstEvent` = `land` |
 | `HitBurstCount`, `DeathBurstCount`, `EventBurstCount` | an object with the burst of that name | a whole number | 8 | How many particles each burst has | `BurstOnHit::count` and the others | `HitBurstCount` = `12` |
 | `FlashOnHit` | an object with a collider, when the game registers it | a colour (three numbers, 0 to 1) | (no flash) | Every mesh of the object and of what is under it turns that colour for a moment at each hit on the object | [`FlashOnHit`](reference.md#flashonhit), with `.property_in_scene::<FlashOnHit>("FlashOnHit")` | `FlashOnHit` = `1, 0, 0` |

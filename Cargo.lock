@@ -510,6 +510,7 @@ dependencies = [
  "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
@@ -1361,6 +1362,7 @@ dependencies = [
  "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
@@ -1754,6 +1756,7 @@ dependencies = [
  "bevy_time",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
@@ -2102,6 +2105,7 @@ dependencies = [
  "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
@@ -2262,6 +2266,7 @@ dependencies = [
  "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
@@ -2285,6 +2290,18 @@ dependencies = [
  "bevy_time",
  "bevy_transform",
  "ps2-rt",
+]
+
+[[package]]
+name = "rules"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
 ]
 
 [[package]]
@@ -2673,6 +2690,21 @@ version = "0.12.0"
 dependencies = [
  "ps2-gs",
  "ps2-rt",
+]
+
+[[package]]
+name = "thicket"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+ "rules",
 ]
 
 [[package]]

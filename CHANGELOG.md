@@ -10,56 +10,107 @@ Large worlds: tiles streamed around the player, objects and props by distance, v
 by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
 on a console yet**.
 
+### Breaking
+- **The rules of a game are no longer in the engine.** Health, death, teams,
+  resistance, the names of kinds of damage, the scale of a part, the push of a hit and
+  what a death sets off came to `develop` after 0.12.0 as parts of `bevy_ps2`. They are
+  rules, and not every game's, so they left before they were ever released. A game
+  built on 0.12.0 has nothing to change. One built on `develop` since then gets them
+  from the library beside the engine, `crates/rules`, under the same names, with the
+  same fields, in the same frames:
+
+  1. In `Cargo.toml`: `rules = { path = "<the engine>/crates/rules" }`.
+  2. `use rules::{Health, Died, ..}` in place of `use bevy_ps2::{Health, Died, ..}`.
+  3. Add the plugin of each rule you use. A component whose plugin is missing does
+     nothing.
+  4. If a Blender file sets the properties: one call for each rule in place of
+     `app.property::<..>(..)`.
+
+  | Was in `bevy_ps2` | Now | Plugin | From Blender |
+  |---|---|---|---|
+  | `Health`, `Hurt`, `Died` | `rules::` the same | `HealthPlugin` | `rules::health::properties(&mut app)` |
+  | `Hurtbox::of(owner).scaled(2.0)` | `Hurtbox::of(owner)` (the engine's) with `rules::HurtScale(2.0)` beside it | `HurtScalePlugin` | `rules::part::properties` |
+  | `Team` | `rules::Team` | none | `rules::team::properties` |
+  | `Resistance` | `rules::Resistance` | `ResistancePlugin` | `rules::resist::properties` |
+  | `Damage::PHYSICAL`, `FIRE`, `OWN` | `rules::kind::PHYSICAL`, `FIRE`, `OWN` | | |
+  | `KnockOnHit` | `rules::KnockOnHit` | `KnockPlugin` | `rules::knock::properties` |
+  | `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath` | `rules::` the same | `SoundOnDeathPlugin`, `BurstOnDeathPlugin`, `DespawnOnDeathPlugin` | `rules::death::properties`, or `sound_`, `burst_` and `despawn_properties` |
+  | `BlastOnDeath` | `rules::BlastOnDeath` | `BlastOnDeathPlugin` | `rules::blast::properties` |
+
+  One thing behaves differently: a blast that reaches several parts of one body counts
+  by the nearest part, and `HurtScale` then scales that hit. Before, it counted by the
+  part that took most after scaling. The checks of `hitboxes`, `projectiles`,
+  `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
+
 ### Added
-- **Blasts: damage over an area that falls off with distance.** `Blast { radius,
-  damage, falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life,
-  despawn }` on an entity with a `Transform` hits every collider its filter sees
-  within `radius`, once, by `damage × share` for the distance to the nearest point of
-  the collider's shape: whole within `inner`, then down to `edge` at the radius in a
-  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
-  (`Damage::knock`) falls off the same way and points away from the middle, so a
-  `KnockOnHit` on a target throws it outwards. It is applied once and its entity
-  despawned, or again and again (`Blast::burning(every, life)`: a patch of fire). The
-  owner and its `Team` are spared unless told otherwise; a body of `Hurtbox` parts
-  counts once, by the part that takes most; with `.blocked_by_walls()`
-  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
-  middle to it. Each target gets the usual `HitLanded`, so `Health` and every reaction
-  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
-  share; each application sends a `Blasted` (the place for the flash and the sound).
-  Two components set a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a
-  `Projectile` or a `Shoot`, at the point of each hit and where a projectile ends, in
-  the frame of the contact (a burning blade is the plain blade plus this one
-  component; a rocket is a projectile plus it), and **`BlastOnDeath`** on something
-  with `Health`, in the frame after it died, so a row of barrels goes up one frame a
-  link. From Blender: the properties `Blast`, `BlastOnHit` and `BlastOnDeath` (the
-  radius) with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
-  `BlastFalloff`, `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and
-  `BlastLife` beside them. With the `debug` feature, `draw_blasts` and
-  `DebugDraw::blast` show them. The jobs are enlisted by the first component of each
-  kind: a game without one has none of the code (`hello`, `quads` and `rally` are byte
-  for byte as they were, on the console and the web). The first blast adds 68 KiB to
-  a console program that already has hit areas and health, 87 KiB to one with neither
-  (measured in `hitboxes` and `quads`); about half of it is Bevy's code for making
-  three messages known. `BlastOnDeath` alone adds 61 KiB, `BlastOnHit` alone 70, all
-  three together 103; walls add 0.5 to 5.
-  ([Blasts](docs/blast.md).) **Not run on a console yet.**
-- **Kinds of damage, and resistance.** `Damage::PHYSICAL` (0, what a `Damage` is
-  unless told otherwise), `Damage::FIRE` (1) and `Damage::OWN` (4, the first number
-  that is a game's to name) for `Damage::kind`, and `Resistance` on a target: the
-  share it takes of each of eight kinds (`Resistance::NONE.taking(Damage::FIRE,
-  0.5)`), applied to every hit's amount before `Health` takes it, whatever sent the
-  hit. From Blender: `Resistance` (the share) with `ResistanceKind`. A game without a
-  `Resistance` has none of the code and its hits are untouched; the first one adds
-  6 KiB to a console program. ([Kinds of damage](docs/blast.md#kinds-of-damage).)
-  **Not run on a console yet.**
-- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7
-  metres away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is
-  sheltered; one is pushed 15 cm straight away; the owner is not hurt), a patch that
-  burns five times where it went off, a burning blade beside a plain one (10 and 12
-  of fire on the one it touches, 7.4 on the one beside, half on one with a
-  `Resistance`), a rocket that bursts on a dummy and one at a wall, and three barrels
-  made by Blender properties that go up a frame apart. Twenty-six checks, on a PC and
+- **A library of game rules beside the engine: `crates/rules`.** What a hit means,
+  written with nothing but what a game's own code can use: `Health` with a time without
+  harm, `Hurt` and `Died`; `HurtScale`; `Resistance` and names for two kinds of damage;
+  `Team`; `KnockOnHit`; `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath`,
+  `BlastOnDeath`; and, new, `HealOnTouch` (a pick-up that heals) and `ComeBack` with
+  `TellRevived` and the message `Revived` (the dead stand up again, at a place the game
+  names; `Health::revive`, `Health::reset`). One short file and one plugin a rule, to
+  depend on or to copy: a game has the code of the rules it adds. The sets `RuleSet`
+  say when they run, so that a rule of your own goes between them. Their Blender
+  properties are registered by the game and written into its `assets/properties.json`,
+  where the add-on finds them under "Rules". Guides:
+  [Rules are yours](docs/rules.md), step by step with every snippet compiled, and
+  [the library's reference](docs/rules-reference.md). What belongs in the engine and
+  what does not is now written in `CONTRIBUTING.md` and `docs/ARCHITECTURE.md`. **Not
+  run on a console yet.**
+- **What the engine gained so that rules can live outside it.** `HitGate { key, sends }`:
+  a number on each side and a function of the game's, asked before a hit is sent, so
+  that a projectile flies through a friend without using up a pierce. `HitSides`: the
+  engine's own questions about the two sides of a hit, for a system that sends hits
+  itself. `Blasts::set_off`: a blast from any system. `Cue::named`: a sound by its
+  file's name. `expect_hits` and `expect_blasts`: the engine's messages made known
+  before anything sends one. `Blast::from_properties`. A game that uses none has none
+  of their code.
+- **`examples/thicket`: a small game whose every rule is the game's own.** A gardener
+  with five health clears a walled garden with a hoe and thrown ember jars: a beetle
+  whose shell takes a quarter of a blow, mosslings that take fire twice (a hedge
+  shelters one), pods that burst when they die and go up a frame apart, a dewdrop that
+  heals, a scarecrow on the gardener's side set up in Blender alone, dying, and coming
+  back at the gate. One kind a file; plays itself by a script; 29 checks on a PC and
   the web. **Not run on a console yet.**
+- **Blasts: damage over an area that falls off with distance.** `Blast { radius, damage,
+  falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life, despawn
+  }` on an entity with a `Transform` hits every collider its filter sees within
+  `radius`, once, by `damage × share` for the distance to the nearest point of the
+  collider's shape: whole within `inner`, then down to `edge` at the radius in a
+  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
+  (`Damage::knock`) falls off the same way and points away from the middle, so the rules
+  library's `KnockOnHit` on a target throws it outwards. It is applied once and its
+  entity despawned, or again and again (`Blast::burning(every, life)`: a patch of fire).
+  The owner is spared unless told otherwise, and always whom its `HitGate` refuses; a
+  body of `Hurtbox` parts counts once, by the nearest part; with `.blocked_by_walls()`
+  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
+  middle to it. Each target gets the usual `HitLanded`, so health and every reaction
+  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
+  share; each application sends a `Blasted` (the place for the flash and the sound). A
+  component sets a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a `Projectile`
+  or a `Shoot`, at the point of each hit and where a projectile ends, in the frame of
+  the contact (a burning blade is the plain blade plus this one component; a rocket is a
+  projectile plus it). A system of the game's does it with the parameter **`Blasts`**
+  (`set_off(&blast, centre, source, level)`): the rules library's `BlastOnDeath` is five
+  lines on it. From Blender: the properties `Blast` and `BlastOnHit` (the radius) with
+  `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`, `BlastFalloff`,
+  `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and `BlastLife` beside them.
+  With the `debug` feature, `draw_blasts` and `DebugDraw::blast` show them. The jobs are
+  enlisted by the first component of each kind: a game without one has none of the code
+  (`hello`, `quads` and `rally` are byte for byte as they were, on the console and the
+  web). The first blast adds 68 KiB to a console program that already has hit areas and
+  health, 87 KiB to one with neither (measured in `hitboxes` and `quads`); about half of
+  it is Bevy's code for making three messages known. `BlastOnHit` alone adds 70 KiB;
+  walls add 0.5 to 5. ([Blasts](docs/blast.md).) **Not run on a console yet.**
+- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7 metres
+  away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is sheltered; one is
+  pushed 15 cm straight away; the owner is not hurt), a patch that burns five times
+  where it went off, a burning blade beside a plain one (10 and 12 of fire on the one it
+  touches, 7.4 on the one beside, half on one with a `Resistance` from the rules
+  library), a rocket that bursts on a dummy and one at a wall, and three barrels made by
+  Blender properties that go up a frame apart. Twenty-six checks, on a PC and the web.
+  **Not run on a console yet.**
 - **Occluders: what stands behind a large solid thing is not drawn.** `Occluder` on an
   entity is a box, in the entity's own space, that nothing can be seen through from any
   side: the box of the entity's mesh (`Occluder::from_mesh()`, with `.margin(metres)`
@@ -140,7 +191,8 @@ on a console yet**.
   `until_landed` and `keep_facing`; the engine removes it when it is over, so
   `Without<MoveOverride>` is "the move is over". `MovePush(velocity)` is added to
   whatever moves the character and changes neither state nor facing: with
-  `KnockOnHit::carried()` and three lines it is a hit's knock-back that walls stop.
+  `KnockOnHit::carried()` (the rules library's) and three lines it is a hit's
+  knock-back that walls stop.
   `Momentum { acceleration, deceleration, air }` makes the wish gain and lose speed at a
   rate (also from the Blender property `Momentum`). During an override the intent's
   crouch is obeyed and its jump is taken and not made. New state
@@ -422,13 +474,13 @@ on a console yet**.
   until every object of the scene exists (`FromScene`, with `InScene` to find objects
   by the names they have in Blender), for a component that names another object or
   needs the world to be made. The engine's components that were "not yet from a
-  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  property" are made this way now: `Hurtbox` (its owner), a `Hitbox` with
   an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
   `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
   `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
-  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
-  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
-  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `WalkOn`, the sounds on a hit, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`,
   `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
   mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
   `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
@@ -632,10 +684,11 @@ on a console yet**.
   left alone. **Not run on a console yet.**
 - **Hit areas, damage and projectiles, by components.** A game sets components and
   reads messages; it asks no hit query and counts no targets itself.
-  - `Health { now, max, invulnerable, safe }` on a target with a `Collider`; `Damage
-    { amount, kind, knock }` carried by whatever hits; `Hurtbox` (a part of a body:
-    whose health, and a scale for the damage); `Team` (the same team does not hit
-    itself). Messages `HitLanded` (always), `Hurt` (a health went down), `Died` (once).
+  - `Damage { amount, kind, knock }`: three numbers carried by whatever hits, given no
+    meaning by the engine; `Hurtbox` (a part of a body: whose); the message `HitLanded`
+    for every hit. `HitGate { key, sends }`: a number and a function of the game's,
+    asked before a hit is sent when both sides have one. (Health, dying, teams and the
+    scale of a part are the rules library's.)
   - `Hitbox`: a capsule, ball or box in its entity's own space that follows the entity
     (a blade, a child of a bone). While `active` it is swept from last frame's place to
     this frame's (the paths of its ends and up to `sweep` shapes between), so a fast
@@ -650,14 +703,14 @@ on a console yet**.
   - `AimProbe` on a camera writes what is under the middle of the screen to `Aimed`.
   - `InLevel(SceneId)` names the level whose walls they meet, for a level made in code.
   - With the `debug` feature: `draw_hit_areas`, `DebugDraw::hitbox` and `::projectile`.
-  - From Blender: `Health`, `Team`, `Hitbox` and `HitboxWindow` implement
-    `FromProperty`, so `app.property::<Health>("Health")` and the like make them from
-    custom properties (`Invulnerable`; `HitLength`, `Damage`, `DamageKind`, `Knock`,
+  - From Blender: `Hitbox` and `HitboxWindow` implement `FromProperty`, so
+    `app.property::<Hitbox>("Hitbox")` and the like make them from custom properties
+    (`HitLength`, `Damage`, `DamageKind`, `Knock`,
     `Mask`; `HitboxWindowOff`). `Hurtbox` and the projectile components are not made
     from properties yet.
   Each job is enlisted by its component's `on_add` hook and the messages are registered
   there too, so a game without these components has none of the code (`hello`, `quads`
-  and `rally` are within the size guard; registering the five messages in the plugin
+  and `rally` are within the size guard; registering their messages in the plugin
   instead made `quads` 49 KB larger). A system that reads one of the messages before
   the first such component exists adds `app.add_message::<...>()`. New guide:
   [Hits](docs/hits.md). **Not run on a console yet.**
@@ -753,24 +806,21 @@ on a console yet**.
   spawn point each door names. **Not run on a console yet.**
 - **Reactions, by components**: what a thing does when something happens to it, with no
   system of the game.
-  - Sounds: `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent { event, .. }` (an animation
+  - Sounds: `SoundOnHit`, `SoundOnEvent { event, .. }` (an animation
     event by name: footsteps, swings) and `SoundOnEnter` (something begins to overlap
     its collider). Each plays a `Cue { sound, volume, pitch_spread, group, priority }`
     and counts in `played`.
   - Particles: `BurstOnHit` (from the point of the hit, thrown along its normal),
-    `BurstOnEvent` (where the figure is, or `at` a foot) and `BurstOnDeath`. They burst
+    and `BurstOnEvent` (where the figure is, or `at` a foot). They burst
     an `Emitter` entity that is made once and shared; nothing is spawned or allocated
     for a burst. `burst_at(&mut emitter, count, point, along)` is the same for a game's
     own bursts.
   - `FlashOnHit { color, seconds }`: the entity's `Mesh3d`, `Quad` or `Sprite` in
     another colour for a moment, then the old one back.
-  - `KnockOnHit { scale, drag, moves, velocity }`: pushed by the hit's `Damage::knock`;
-    moves the `Transform` itself, or with `.carried()` only keeps `velocity` for the
-    game's `Character::walk`.
-  - `DespawnOnDeath::after(seconds)`, and `DespawnWhenFinished` for a one-shot
+  - `DespawnWhenFinished` for a one-shot
     `SoundEmitter`, `Emitter`, `SpriteAnimation` or `Delay` (or any component with the
     new trait `Finishes`).
-  - `HitWhen { side, min_damage, kind }` on the four hit reactions: only some kinds of
+  - `HitWhen { side, min_damage, kind }` on the hit reactions: only some kinds of
     damage, only so much or more, or the hits the entity lands (`HitSide::Attacker`).
     Every reaction can answer for another entity with `.of(entity)`.
   Each kind has its own job, enlisted by its component's `on_add` hook; none asks for
@@ -778,10 +828,8 @@ on a console yet**.
   (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
   answer a hit in the frame after it landed. Guide:
   [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
-  with short sections in the audio and effects guides. From Blender: `KnockOnHit` and
-  `DespawnOnDeath` implement `FromProperty` (`KnockDrag`, `HitKind`, `MinDamage`
-  beside the first); the sounds, bursts and the flash are not made from properties
-  yet. **Not run on a console yet.**
+  with short sections in the audio and effects guides. (The push of a hit
+  and what a death does are the rules library's.) **Not run on a console yet.**
 - **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
   spark at the point of the hit, blink and are pushed, and are gone half a second after
   dying; one that answers only fire of 50 or more; a walker made by the Blender

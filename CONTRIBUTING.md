@@ -22,6 +22,18 @@ that has none, a clearer sentence in the docs, a bug report with the exact outpu
 - **Say what you ran.** Do not write "works" or "tested" about something you did not
   run. Anything not verified on a console is marked as such, in the code comments, the
   changelog and the docs.
+- **Mechanisms in the engine, rules in the game.** `crates/bevy_ps2` holds only what
+  every game uses: who was touched, how far, in which frame; movement against the
+  level; input; sight; levels; drawing; and the messages that report them. What those
+  *mean* (health, dying, teams, resistance, a push, a score, a pick-up) is a rule, and
+  does not go in. Two questions decide: **does every game use it, and could a game do
+  it by reading a message?** If not every game uses it, or a message is enough, it is
+  a rule. A rule that games share goes to the library beside the engine,
+  `crates/rules`: one file, one component, one plugin, nothing that a game's own code
+  could not use, an entry in [docs/rules-reference.md](docs/rules-reference.md) and a
+  place in [docs/rules.md](docs/rules.md). When a rule cannot be written because the
+  engine does not tell enough, add the smallest general thing that tells it (a field
+  in a message, a question asked of the game, like `HitGate`), never the rule.
 - **Keep it readable.** Small crates, plain names, a doc comment on every public item
   that says what it is for. Explain hardware terms where they first appear.
 
@@ -49,7 +61,7 @@ tests before the change is released. **A release is only tagged after the consol
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -p rules -- --test-threads=1
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node
 tools/matrix ps2                   # every PS2 program builds (needs Docker)
@@ -123,6 +135,7 @@ Everything is documented, old and new. The check enforces the parts it can:
 | What | Where it must be |
 |---|---|
 | A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
+| A component, message or set of the rules library (`crates/rules`) | A heading in `docs/rules-reference.md`; its Blender properties in the table of `docs/BLENDER.md` |
 | An example | A row in the README's tables and a section in `docs/examples.md` |
 | A custom property or a name the converter or the loader reads from Blender | The table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
