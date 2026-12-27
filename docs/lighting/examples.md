@@ -289,7 +289,7 @@ file back.
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Yard.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Yard.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/collision/COL_Yard.glb` |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 413 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 413 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 96 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 152 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
@@ -609,7 +609,7 @@ the file back.
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 318 |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 218; `SceneId` at line 113 |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 698 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 698 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 127 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 439; `View` at line 413 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 270; `.ground` at line 573 |

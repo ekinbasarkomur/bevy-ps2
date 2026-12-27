@@ -159,9 +159,9 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 |---|---|---|
 | [Save slots](saves.md#save-slots) | Numbered saves to pick from on a load screen | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
 | [Settings that are kept](saves.md#settings-that-are-kept) | Volumes, an inverted camera and vibration belong to the player, not to one save slot | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
-| [An autosave with its notice](saves.md#an-autosave-with-its-notice) | A console game that saves by itself says so first, and asks that the memory card stay in | [`slots`](saves.md#the-slots-example), [`launches`](assets.md#the-launches-example), [`gleamway`](examples/gleamway.md) |
+| [An autosave with its notice](saves.md#an-autosave-with-its-notice) | A console game that saves by itself says so first, and asks that the memory card stay in | [`slots`](saves.md#the-slots-example), [`launches`](assets/files.md#the-launches-example), [`gleamway`](examples/gleamway.md) |
 | [Assets by name](assets.md#assets-by-name) | A game's files live in its `assets/` folder | [`assets`](assets.md#the-assets-example), [`oops`](troubleshooting.md#the-oops-example) |
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `ps2_rt::fs` reads and writes whole files by full path, with the device in front | [`files`](assets.md#the-files-example) |
+| [Files on the development machine](assets/files.md#files-on-the-development-machine) | `ps2_rt::fs` reads and writes whole files by full path, with the device in front | [`files`](assets/files.md#the-files-example) |
 | [A save by name](saves.md#a-save-by-name) | The smallest save is a name and some bytes | |
 | [Typed saves and versions](saves.md#typed-saves-and-versions) | Bytes are what a card holds, but a game thinks in levels and coins | |
 
@@ -179,4 +179,3 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Disc images](disc-images.md#disc-images) | A disc image is one file that holds the program, the sound driver and every asset, laid out like a PlayStation 2 game disc | none yet |
 | [A window on the PC build](PLATFORMS.md#a-window-on-the-pc-build) | `./x pc <game> --run` opens a window that stands in for the TV and the controller: the picture at a TV's shape, the game's sound from the speakers, and the keyboard and mouse as the controller in port 1 | [`rally`](examples/rally.md), [`gamepad`](input.md#the-gamepad-example) |
 | [More memory than a PS2 has](PLATFORMS.md#more-memory-than-a-ps2-has) | A PC or web build keeps a PlayStation 2's limits: 32 MB of memory and 4 MB of video memory | [`bigvram`](measuring.md#the-bigvram-example) |
-| [Vector maths on VU0](vu0.md#vector-maths-on-vu0-1) | The PlayStation 2 has a small helper beside its main processor that does maths on four numbers at once: vector unit 0, or VU0 | [`selftest`](testing.md#the-selftest-example), [`puppet`](animation/bones.md#the-puppet-example), [`rally`](examples/rally.md) |

@@ -496,7 +496,7 @@ outline.*
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 112 |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 191 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 191 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 31 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 117 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 |

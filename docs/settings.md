@@ -92,9 +92,9 @@ a web page has [its own](#4-options-in-a-web-pages-address).
 
 | Variable | Value | Default | What it does | Guide |
 |---|---|---|---|---|
-| `PS2_REGION` | `ntsc` | PAL | A 640x448 picture at 60 Hz instead of PAL's 640x512 at 50 Hz. It only decides when the game leaves the choice open | [Display options](display.md#2-pal-or-ntsc) |
-| `PS2_CLOCK` | `frame` or `real` | what the game asked for | `frame`: the game's time steps exactly one TV frame per update, so a run repeats to the bit. `real`: the time that really passed | [Display options](display.md#3-the-clock) |
-| `PS2_ASPECT` | `wide` or `standard` | what the game asked for | Draws the picture for a 16:9 TV (the window takes that shape), or for 4:3 | [Display options](display.md#4-a-wide-screen) |
+| `PS2_REGION` | `ntsc` | PAL | A 640x448 picture at 60 Hz instead of PAL's 640x512 at 50 Hz. It only decides when the game leaves the choice open | [Display options](display.md#pal-or-ntsc) |
+| `PS2_CLOCK` | `frame` or `real` | what the game asked for | `frame`: the game's time steps exactly one TV frame per update, so a run repeats to the bit. `real`: the time that really passed | [Display options](display.md#a-clock-that-steps-one-tv-frame) |
+| `PS2_ASPECT` | `wide` or `standard` | what the game asked for | Draws the picture for a 16:9 TV (the window takes that shape), or for 4:3 | [Display options](display.md#a-wide-screen) |
 | `PS2_RAM_MB` | whole number, 32 to 1024 | 32, or the game's `ram_mb` | Pretends the machine has more memory than a PS2 | [Three platforms](PLATFORMS.md#a-games-own-sizes) |
 | `PS2_VRAM_MB` | whole number, 4 to 64 | 4, or the game's `vram_mb` | Pretends it has more video memory than a PS2 | [Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
 | `PS2_FAST` | anything, usually `1` | not set | Does not wait for real time between frames. The game's own clock still ticks once a frame. `--test` sets it | [Testing](testing.md#running-tests) |

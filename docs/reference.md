@@ -251,7 +251,7 @@ App::new()
 `ps2_gs::Region`, also exported from `bevy_ps2`. `Region::Pal`: 640x512 at 50 Hz.
 `Region::Ntsc`: 640x448 at 60 Hz. `hz()` gives the 50 or 60.
 
-Guide: [Display options: PAL or NTSC](display.md#2-pal-or-ntsc).
+Guide: [Display options: PAL or NTSC](display.md#pal-or-ntsc).
 
 ### `Clock`
 
@@ -260,7 +260,7 @@ Guide: [Display options: PAL or NTSC](display.md#2-pal-or-ntsc).
 | `Clock::Real` | Real time (the default): a late frame counts for as long as it took |
 | `Clock::Frame` | Every update moves `Time` by exactly one TV frame (1/50 s or 1/60 s) and `FixedUpdate` runs once per update. The same run gives the same numbers every time; a late frame slows the game down instead of making it jump. It is Bevy's `TimeUpdateStrategy::ManualDuration` with a fixed step of the same length |
 
-Guide: [Display options: The clock](display.md#3-the-clock).
+Guide: [Display options: The clock](display.md#a-clock-that-steps-one-tv-frame).
 
 ### `Aspect`
 
@@ -271,7 +271,7 @@ Guide: [Display options: The clock](display.md#3-the-clock).
 | `ratio() -> f32` | Width over height of the TV's picture: 4/3 or 16/9 |
 | `squeeze() -> f32` | What to multiply a 2D width by to keep its shape on the TV: 1, or 0.75 at `Wide` |
 
-Guide: [Display options: A wide screen](display.md#4-a-wide-screen).
+Guide: [Display options: A wide screen](display.md#a-wide-screen).
 
 ```rust
 fn round_on_any_tv(display: Res<Display>, mut dials: Query<&mut Quad, With<Dial>>) {
@@ -304,7 +304,7 @@ Guide: [Time, tweens and random numbers: Tweens](time.md#6-tweens).
 
 Resource. Counts and timings of the previous frame, for on-screen meters and checks.
 
-Guide: [Display options: The clock](display.md#3-the-clock).
+Guide: [Display options: The clock](display.md#a-clock-that-steps-one-tv-frame).
 
 | Field | |
 |---|---|

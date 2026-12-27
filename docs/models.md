@@ -687,7 +687,7 @@ face gets its full colour. Smooth shading is for round things.*
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 85 |
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 159 |
+| [Files on the development machine](assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 159 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 36 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 90 |
 | [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 |

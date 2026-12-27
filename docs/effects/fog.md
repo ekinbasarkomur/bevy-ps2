@@ -734,7 +734,7 @@ stretched over the whole pond.*
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 206 |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 497 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 497 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 110 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 277 |
 | [Fog by distance](fog.md) | `Fog` at `src/lib.rs` line 233; `NoFog` at line 166 |
@@ -944,7 +944,7 @@ Edits to `examples/fog/src/lib.rs`; `git checkout examples/fog` puts it back.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 131 |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 329 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 329 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 78 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 259 |
 | [Fog by distance](fog.md) | `Fog` at `src/lib.rs` line 136 |

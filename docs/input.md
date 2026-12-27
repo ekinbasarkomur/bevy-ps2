@@ -306,7 +306,7 @@ words looked for are the ones in this sentence):
 | [`grabs`](climbing.md#the-grabs-example) | `Gamepad` at `examples/grabs/src/lib.rs` line 281; `GamepadButton` at line 294 | Stick or d-pad steps the figure to the next object |
 | [`hopper`](examples/hopper.md) | `Gamepad` at `examples/hopper/src/lib.rs` line 209; `GamepadButton` at line 250 | Stick or d-pad walks, ✕ jumps, START starts again (quoted above) |
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 | Face buttons start sounds; R1 held is a siren bent by the stick; d-pad is the volume |
-| [`launches`](assets.md#the-launches-example) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 | ✕ counts a press and saves; △ starts the count again |
+| [`launches`](assets/files.md#the-launches-example) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 | ✕ counts a press and saves; △ starts the count again |
 | [`layers`](animation/layers.md#the-layers-example) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 | ✕ and □ ease animation layers out and in |
 | [`ledges`](climbing.md#the-ledges-example) | `Gamepad` at `examples/ledges/src/lib.rs` line 286; `GamepadButton` at line 308 | Stick or d-pad walks; ✕ vaults, grabs, pulls up; □ or ○ lets go |
 | [`levels`](levels/example.md#the-levels-example) | `Gamepad` at `examples/levels/src/lib.rs` line 424; `GamepadButton` at line 453 | ✕ goes to the other level |

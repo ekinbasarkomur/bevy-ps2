@@ -251,7 +251,7 @@ The first three were run; the fourth follows from `setup` and `checks`.
 | [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 82 |
 | [Text](text.md) | `Text` at `src/lib.rs` line 107 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/hills.qoi` |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 169 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 169 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 40 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 117 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 121 |
@@ -691,7 +691,7 @@ check reports.
 | [`<picture>.full.png` file names](#picturefullpng-file-names) | the file `assets/gradient.full.png` |
 | [Text](text.md) | `Text` at `src/lib.rs` line 163 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/gradient-reduced.png` |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 126 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 126 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 109 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 170 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 174 |
@@ -1005,7 +1005,7 @@ prints another checksum than `0x8ed348e4`.
 | [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 98 |
 | [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 108 |
 | [Text](text.md) | `Text` at `src/lib.rs` line 136 |
-| [Files on the development machine](../assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 202 |
+| [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 202 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 35 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 162 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 163 |

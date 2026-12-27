@@ -158,9 +158,9 @@ Where to begin reading.
 |---|---|---|
 | [`assets`](../assets.md#the-assets-example) | A game's files: a model, a picture and a sound loaded by name while the program runs | <img src="../images/examples/assets.png" width="128" alt="assets"> |
 | [`saves`](../saves.md#the-saves-example) | Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report | <img src="../images/examples/saves.png" width="128" alt="saves"> |
-| [`launches`](../assets.md#the-launches-example) | A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together | <img src="../images/examples/launches.png" width="128" alt="launches"> |
+| [`launches`](../assets/files.md#the-launches-example) | A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together | <img src="../images/examples/launches.png" width="128" alt="launches"> |
 | [`slots`](../saves.md#the-slots-example) | Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice | <img src="../images/examples/slots.png" width="128" alt="slots"> |
-| [`files`](../assets.md#the-files-example) | File access: it writes a file on the development machine, reads it back and compares |  |
+| [`files`](../assets/files.md#the-files-example) | File access: it writes a file on the development machine, reads it back and compares |  |
 
 ## Measuring and diagnosing
 

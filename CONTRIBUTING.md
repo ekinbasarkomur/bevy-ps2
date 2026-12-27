@@ -126,7 +126,7 @@ Everything is documented, old and new. The check enforces the parts it can:
 | A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
 | An example | A row in the README's tables and its page `docs/examples/<name>.md` |
 | A feature | A row in the README's Features table that links to its page `docs/features/<name>.md`, which names its example program |
-| A custom property or a name the converter or the loader reads from Blender | Its page `docs/properties/<Name>.md`, which says which example shows it, and a row of the table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
+| A custom property or a name the converter or the loader reads from Blender | Its page `docs/properties/<Name>.md`, which says which example shows it, and a row of the table in [docs/BLENDER.md](docs/blender/in-the-game.md#every-property-and-name-in-one-table) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
 | A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
 | A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |

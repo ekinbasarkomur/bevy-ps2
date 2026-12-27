@@ -18,13 +18,13 @@ docs/examples/ecs-bench.md	docs/measuring.md#the-ecs-bench-example
 docs/examples/embers.md	docs/particles/examples.md#the-embers-example
 docs/examples/extras.md	docs/models/billboards-and-copies.md#the-extras-example
 docs/examples/feet.md	docs/ik.md#the-feet-example
-docs/examples/files.md	docs/assets.md#the-files-example
+docs/examples/files.md	docs/assets/files.md#the-files-example
 docs/examples/fog.md	docs/effects/fog.md#the-fog-example
 docs/examples/gamepad.md	docs/input.md#the-gamepad-example
 docs/examples/hello.md	docs/first-programs.md#the-hello-example
 docs/examples/jukebox.md	docs/audio/music.md#the-jukebox-example
 docs/examples/lantern.md	docs/lighting/examples.md#the-lantern-example
-docs/examples/launches.md	docs/assets.md#the-launches-example
+docs/examples/launches.md	docs/assets/files.md#the-launches-example
 docs/examples/layers.md	docs/animation/layers.md#the-layers-example
 docs/examples/ledges.md	docs/climbing.md#the-ledges-example
 docs/examples/levels.md	docs/levels/example.md#the-levels-example
@@ -104,7 +104,7 @@ docs/features/grab-points.md	docs/climbing.md#grab-points-and-vaulting
 docs/features/hand-ik.md	docs/ik.md#hands-on-points
 docs/features/hidden.md	docs/models/billboards-and-copies.md#hiding-an-entity-and-all-under-it
 docs/features/hit-queries.md	docs/aim.md#hit-queries-shots-and-swings
-docs/features/host-files.md	docs/assets.md#files-on-the-development-machine
+docs/features/host-files.md	docs/assets/files.md#files-on-the-development-machine
 docs/features/instances.md	docs/models/billboards-and-copies.md#many-copies-of-one-mesh
 docs/features/keyboard-and-mouse.md	docs/input.md#keyboard-and-mouse-as-the-controller
 docs/features/level-collision.md	docs/collision.md#level-collision-from-blender

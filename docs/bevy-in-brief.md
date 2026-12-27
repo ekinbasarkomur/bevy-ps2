@@ -749,7 +749,7 @@ words looked for are the ones in this sentence):
 | [`hopper`](examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 128 | Runs a whole small 3D platform game |
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 | Runs a sound playground with a level meter |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 | Runs a night scene with a sky picture, a shadow and a light |
-| [`launches`](assets.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
+| [`launches`](assets/files.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
 | [`layers`](animation/layers.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
 | [`ledges`](climbing.md#the-ledges-example) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a character that vaults and grabs ledges |
 | [`levels`](levels/example.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
