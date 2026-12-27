@@ -427,7 +427,15 @@ def main():
     check("with one, around that point; what hangs on an object stays with it", places(far) == {"Mast": [0.0, 2.0, 0.0], "Sail": [0.0, 3.0, 0.0]})
     check("a level's collision lies where the level does", places(walls) == {"Reef": [1.0, 0.0, 0.0]})
     check("and nothing in the .blend has moved", tuple(mast.location) == (50.0, 10.0, 2.0) and tuple(wall.location) == (51.0, 10.0, 0.0))
-    for made in (far, walls):
+    reef = collection("PROP_Reef")
+    stone = box("Stone", reef, (70.0, 0.0, 0.0))
+    reef.instance_offset = (70.0, 0.0, 0.0)
+    marker = empty("Reef.A", far, (52.0, 10.0, 0.0))
+    marker.instance_type, marker.instance_collection = "COLLECTION", reef
+    check("a prop modelled elsewhere comes out at zero", places(reef) == {"Stone": [0.0, 0.0, 0.0]})
+    check("and its copy's marker where the copy stands", places(far)["Reef.A"] == [2.0, 0.0, 0.0])
+    check("with its offset still in the .blend", tuple(reef.instance_offset) == (70.0, 0.0, 0.0))
+    for made in (far, walls, reef):
         for thing in list(made.objects):
             bpy.data.objects.remove(thing)
         bpy.data.collections.remove(made)

@@ -1128,10 +1128,12 @@ files coming through the network**, not from a disc or a USB stick.
   copy's armature stayed, and the build stopped with "a bone is outside the exported
   scene". The armature and its animation events go with the copy now.
 - **The Blender add-on exports a collection around its Instance Offset**
-  (`tools/blender`). It wrote every file around the middle of the .blend, so a prop
-  modelled anywhere else came out beside its copies, though Blender drew them right. A
-  `COL_` collection without an offset takes that of its `LVL_`. A file whose collections
-  have no offset is exported as before.
+  (`tools/blender`). Every file was written around the middle of the .blend, and the
+  marker of a copy was moved back by the offset to make up for it: the picture was
+  right, but the object of the game (what has the kind, the collider, the place) stood
+  far from what was drawn. Now the prop's file is around the offset and the marker where
+  the copy stands. A `COL_` collection without an offset takes that of its `LVL_`. A
+  file whose collections have no offset is exported as before.
 - **A tile coming in no longer makes a frame late over the network.** On its first
   console run `fields` spent 26.3 ms of one frame loading (`streaming` 11.9 ms, the city
   43.4 ms), against a budget of 4 ms and one part over. Measured: about nine tenths was

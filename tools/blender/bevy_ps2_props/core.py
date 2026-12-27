@@ -729,19 +729,34 @@ def origin_of(collection):
     return offset
 
 
+def brings_file(thing):
+    """Whether the object is a copy of a collection that has a file of its own."""
+    return thing.instance_type == "COLLECTION" and thing.instance_collection is not None and role_of(thing.instance_collection.name)[1] is not None
+
+
 def export_one(collection, path, options):
     """Writes the collection's file, around its own origin: things modelled side by side
     in one .blend each come out at zero, as the copies in Blender show them."""
     origin = origin_of(collection)
+    # Blender writes a collection instance moved back by the offset of what it shows, for
+    # the copy under it to lie right. Here that copy is dropped, its own file is around
+    # the offset already, and the marker is an object of the game: it must stand where it
+    # stands. So the offsets are 0 while the file is written.
+    shown = {thing.instance_collection for thing in collection.all_objects if brings_file(thing)}
+    offsets = [(other, other.instance_offset.copy()) for other in shown]
     moved = [thing for thing in collection.all_objects if thing.parent is None] if origin.length_squared else []
     kept = [thing.location.copy() for thing in moved]
     try:
         for thing in moved:
             thing.location -= origin
+        for other, _ in offsets:
+            other.instance_offset = (0.0, 0.0, 0.0)
         bpy.ops.export_scene.gltf(filepath=path, collection=collection.name, use_active_collection=False, **options)
     finally:
         for thing, place in zip(moved, kept):
             thing.location = place
+        for other, offset in offsets:
+            other.instance_offset = offset
 
 
 def export_all(scene=None, folder=None):
