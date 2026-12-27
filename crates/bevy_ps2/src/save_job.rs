@@ -13,6 +13,9 @@
 //! touched; a copy counts once its checksum is right, which it only is when the last byte
 //! has arrived. A game's older save, a plain file `x`, counts as older than any copy, and
 //! `x` is not written before `x.2` is whole.
+//!
+//! A game that does not ask for copies does not have their code: a job reaches it only
+//! through the function pointers of [`CopySteps`].
 use crate::SaveError;
 use crate::savedata::{SaveReader, SaveWriter};
 use crate::saves::{CLUSTER, Card, FOLDER_ROOM, icon, icon_sys, room};
@@ -78,8 +81,6 @@ pub(crate) enum Step<'a> {
     Card,
     /// A file's size; negative if there is none.
     Size(&'a str),
-    /// Reads a file; negative if there is none. [`Disk::take_read`] has the bytes.
-    Read(&'a str),
     /// Creates a folder; negative if that did not work (on a card also if it is there).
     MakeDir(&'a str),
     /// Creates or replaces a file; negative if that did not work.
@@ -87,7 +88,7 @@ pub(crate) enum Step<'a> {
 }
 
 /// Does the steps, one at a time.
-pub(crate) trait Disk {
+pub(crate) trait Disk: 'static {
     /// Whether this is a memory card, whose folders have icon files for the console's
     /// browser.
     const CARD: bool;
@@ -97,9 +98,12 @@ pub(crate) trait Disk {
     /// What a [`Step::Write`] writes must stay where it is until [`Disk::poll`] has
     /// given the answer.
     unsafe fn begin(&mut self, step: Step);
+    /// Starts reading a file, as a step of its own; the answer is negative if there is
+    /// none. (Not a [`Step`]: only copies need it, and only they should have its code.)
+    fn begin_read(&mut self, path: &str);
     /// The answer of the step under way, or `None` while it is still being done.
     fn poll(&mut self) -> Option<i32>;
-    /// What the last [`Step::Read`] read.
+    /// What the last [`Disk::begin_read`] read.
     fn take_read(&mut self) -> Vec<u8>;
     /// What the answer of a [`Step::Card`] says.
     fn card(&self, answer: i32) -> Card;
@@ -124,8 +128,48 @@ enum At {
     Why,
 }
 
+/// What a job does more for a save in two copies.
+pub(crate) struct CopySteps<D: Disk> {
+    /// Begins to read the save's two files.
+    look: fn(&mut Job<D>, &mut D),
+    /// One of them has been read. True once both have, and [`Job::second`] is set.
+    read: fn(&mut Job<D>, &mut D, i32) -> bool,
+    /// The file to write.
+    file: fn(&Job<D>) -> Vec<u8>,
+}
+
+impl<D: Disk> CopySteps<D> {
+    pub const ALL: &'static CopySteps<D> = &CopySteps {
+        look: |job, disk| {
+            job.at = At::First;
+            disk.begin_read(&job.path(&job.name));
+        },
+        read: |job, disk, answer| {
+            let file = disk.take_read();
+            let number = if answer < 0 { None } else { open_copy(&file) };
+            let number = number.map(|(number, _)| number);
+            if let At::First = job.at {
+                job.numbers[0] = number;
+                job.at = At::Second;
+                job.second = true;
+                disk.begin_read(&job.target());
+                return false;
+            }
+            job.numbers[1] = number;
+            // Never the file of the newest whole copy; and with none, not the first: it
+            // may be a save from before there were copies.
+            job.second = !matches!(newest(job.numbers), Some((1, _)));
+            true
+        },
+        file: |job| {
+            let number = newest(job.numbers).map_or(0, |(_, number)| number);
+            copy_file(number.wrapping_add(1), &job.data)
+        },
+    };
+}
+
 /// A save on its way.
-pub(crate) struct Job {
+pub(crate) struct Job<D: Disk> {
     pub id: u32,
     pub name: String,
     /// Whether the end of it is told as a `SaveWritten` message.
@@ -135,9 +179,9 @@ pub(crate) struct Job {
     data: Vec<u8>,
     /// A file made for the card, while it is written: an icon file, or a copy.
     made: Vec<u8>,
-    /// Whether the save is kept in two copies, the numbers of those that are there and
-    /// whole, and where this one goes.
-    copies: bool,
+    /// The steps for two copies, if the save is kept so, the numbers of those that are
+    /// there and whole, and where this one goes.
+    copies: Option<&'static CopySteps<D>>,
     numbers: [Option<u32>; 2],
     second: bool,
     /// The folder and its icon files are known to be there.
@@ -150,13 +194,13 @@ pub(crate) struct Job {
     icons_due: bool,
 }
 
-impl Job {
+impl<D: Disk> Job<D> {
     pub fn new(
         (id, name, told): (u32, &str, bool),
-        (folder, title, prepared, copies): (&str, &str, bool, bool),
+        (folder, title, prepared, copies): (&str, &str, bool, Option<&'static CopySteps<D>>),
         pretend: Option<Card>,
         data: Vec<u8>,
-    ) -> Job {
+    ) -> Job<D> {
         Job {
             id,
             name: name.into(),
@@ -205,7 +249,7 @@ impl Job {
 
     /// Goes on as far as the disk has come. The result once the save is written, or
     /// could not be.
-    pub fn poll(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
+    pub fn poll(&mut self, disk: &mut D) -> Option<Result<(), SaveError>> {
         if self.waiting()
             && let Some(result) = self.ask(disk, At::Card)
         {
@@ -220,7 +264,7 @@ impl Job {
     }
 
     /// Asks how the card is, on the way in or after a failure.
-    fn ask(&mut self, disk: &mut impl Disk, at: At) -> Option<Result<(), SaveError>> {
+    fn ask(&mut self, disk: &mut D, at: At) -> Option<Result<(), SaveError>> {
         self.at = at;
         if let Some(card) = self.pretend {
             return self.looked(disk, card);
@@ -230,7 +274,7 @@ impl Job {
     }
 
     /// The card's state is known.
-    fn looked<D: Disk>(&mut self, disk: &mut D, card: Card) -> Option<Result<(), SaveError>> {
+    fn looked(&mut self, disk: &mut D, card: Card) -> Option<Result<(), SaveError>> {
         if let At::Why = self.at {
             // The card looked fine beforehand, and the write did not work.
             return Some(Err(match card {
@@ -247,7 +291,7 @@ impl Job {
             Card::Unknown => u32::MAX,
         };
         // The data, and a little for its entry in the folder.
-        let more = if self.copies { COPY_ROOM } else { 0 };
+        let more = if self.copies.is_some() { COPY_ROOM } else { 0 };
         self.needed = room(self.data.len() + more) + CLUSTER;
         // The icon files are for the console's browser, which only a memory card has.
         // They are written only if they are missing: they never change.
@@ -259,16 +303,15 @@ impl Job {
         self.look_at_copies(disk)
     }
 
-    fn look_at_copies(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
-        if !self.copies {
+    fn look_at_copies(&mut self, disk: &mut D) -> Option<Result<(), SaveError>> {
+        let Some(copies) = self.copies else {
             return self.look_at_room(disk);
-        }
-        self.at = At::First;
-        unsafe { disk.begin(Step::Read(&self.path(&self.name))) };
+        };
+        (copies.look)(self, disk);
         None
     }
 
-    fn look_at_room(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
+    fn look_at_room(&mut self, disk: &mut D) -> Option<Result<(), SaveError>> {
         if self.needed > self.free {
             // A save that is replaced gives its room back first.
             self.at = At::OldSize;
@@ -279,7 +322,7 @@ impl Job {
         None
     }
 
-    fn make_folder(&mut self, disk: &mut impl Disk) {
+    fn make_folder(&mut self, disk: &mut D) {
         if self.prepared {
             self.write_data(disk);
         } else {
@@ -288,26 +331,28 @@ impl Job {
         }
     }
 
-    fn write_icon(&mut self, disk: &mut impl Disk, at: At, name: &str, bytes: Vec<u8>) {
+    fn write_icon(&mut self, disk: &mut D, at: At, name: &str, bytes: Vec<u8>) {
         self.at = at;
         self.made = bytes;
         // (Kept in the job until the next step.)
         unsafe { disk.begin(Step::Write(&self.path(name), &self.made)) };
     }
 
-    fn write_data(&mut self, disk: &mut impl Disk) {
+    fn write_data(&mut self, disk: &mut D) {
         self.at = At::Data;
-        if self.copies {
-            let number = newest(self.numbers).map_or(0, |(_, number)| number);
-            self.made = copy_file(number.wrapping_add(1), &self.data);
-        }
-        let file = if self.copies { &self.made } else { &self.data };
+        let file = match self.copies {
+            Some(copies) => {
+                self.made = (copies.file)(self);
+                &self.made
+            }
+            None => &self.data,
+        };
         // (Kept in the job, which is there until this is done: see `Writer`.)
         unsafe { disk.begin(Step::Write(&self.target(), file)) };
     }
 
     /// The step under way has its answer: on to the next one.
-    fn answered<D: Disk>(&mut self, disk: &mut D, answer: i32) -> Option<Result<(), SaveError>> {
+    fn answered(&mut self, disk: &mut D, answer: i32) -> Option<Result<(), SaveError>> {
         let failed = answer < 0;
         match self.at {
             At::Start => {}
@@ -323,21 +368,11 @@ impl Job {
                 return self.look_at_copies(disk);
             }
             At::First | At::Second => {
-                let file = disk.take_read();
-                let number = if failed { None } else { open_copy(&file) };
-                let number = number.map(|(number, _)| number);
-                if let At::First = self.at {
-                    self.numbers[0] = number;
-                    self.at = At::Second;
-                    self.second = true;
-                    unsafe { disk.begin(Step::Read(&self.target())) };
-                    return None;
+                if let Some(copies) = self.copies
+                    && (copies.read)(self, disk, answer)
+                {
+                    return self.look_at_room(disk);
                 }
-                self.numbers[1] = number;
-                // Never the file of the newest whole copy; and with none, not the first:
-                // it may be a save from before there were copies.
-                self.second = !matches!(newest(self.numbers), Some((1, _)));
-                return self.look_at_room(disk);
             }
             At::OldSize => {
                 let back = if failed {
@@ -382,7 +417,7 @@ impl Job {
 #[derive(Default)]
 pub(crate) struct Writer<D: Disk> {
     pub disk: D,
-    pub jobs: Vec<Job>,
+    pub jobs: Vec<Job<D>>,
     pub ended: Vec<Ended>,
     pub last_id: u32,
 }
@@ -399,9 +434,10 @@ impl<D: Disk> Writer<D> {
     /// Lines a save up. One of the same name that has not begun is replaced: its place
     /// in the line, and its id, stay. (Not one whose result somebody waits for by its
     /// id: two would wait for the same one.)
-    pub fn add(&mut self, mut job: Job) -> u32 {
-        let same =
-            |other: &&mut Job| other.waiting() && other.told && job.told && other.name == job.name;
+    pub fn add(&mut self, mut job: Job<D>) -> u32 {
+        let same = |other: &&mut Job<D>| {
+            other.waiting() && other.told && job.told && other.name == job.name
+        };
         if let Some(other) = self.jobs.iter_mut().rev().find(same) {
             other.replace(core::mem::take(&mut job.data));
             return other.id;
@@ -490,12 +526,6 @@ mod tests {
                     format!("size {path}"),
                     size(path).map_or(-4, |(_, data)| data.len() as i32),
                 ),
-                Step::Read(path) => {
-                    let file = size(path).map(|(_, data)| data.clone());
-                    let answer = file.as_ref().map_or(-4, |data| data.len() as i32);
-                    self.read = file.unwrap_or_default();
-                    (format!("read {path}"), answer)
-                }
                 Step::MakeDir(path) => (format!("folder {path}"), -4),
                 Step::Write(path, data) => (format!("write {path} {}", data.len()), 0),
             };
@@ -512,6 +542,16 @@ mod tests {
             }
             self.off |= self.cut.is_some_and(|(step, _)| step == self.log.len());
             self.log.push(line);
+        }
+
+        fn begin_read(&mut self, path: &str) {
+            // Like the question for its size, with the bytes.
+            unsafe { self.begin(Step::Size(path)) };
+            if let Some(line) = self.log.last_mut() {
+                *line = format!("read {path}");
+            }
+            let file = self.files.iter().find(|(name, _)| name == path);
+            self.read = file.map(|(_, data)| data.clone()).unwrap_or_default();
         }
 
         fn poll(&mut self) -> Option<i32> {
@@ -531,10 +571,10 @@ mod tests {
         }
     }
 
-    fn job(name: &str, data: &[u8]) -> Job {
+    fn job(name: &str, data: &[u8]) -> Job<SlowCard> {
         Job::new(
             (0, name, true),
-            ("F", "Title", false, false),
+            ("F", "Title", false, None),
             None,
             data.into(),
         )
@@ -633,10 +673,10 @@ mod tests {
         assert_eq!(writer.take(b), Some(Ok(())));
     }
 
-    fn copy(data: &[u8]) -> Job {
+    fn copy(data: &[u8]) -> Job<SlowCard> {
         Job::new(
             (0, "a", false),
-            ("F", "Title", false, true),
+            ("F", "Title", false, Some(CopySteps::ALL)),
             None,
             data.into(),
         )

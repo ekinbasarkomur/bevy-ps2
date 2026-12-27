@@ -328,9 +328,7 @@ pub struct SettingsPlugin<T> {
     name: &'static str,
     /// Frames the settings must stay unchanged before they are written. 25 by default.
     pub settle_frames: u32,
-    /// Whether the game goes on while they are written; see
-    /// [`SettingsPlugin::in_background`].
-    pub background: bool,
+    background: Option<InBackground>,
     marker: PhantomData<fn() -> T>,
 }
 
@@ -340,7 +338,7 @@ impl<T> SettingsPlugin<T> {
         SettingsPlugin {
             name,
             settle_frames: 25,
-            background: false,
+            background: None,
             marker: PhantomData,
         }
     }
@@ -353,9 +351,35 @@ impl<T> SettingsPlugin<T> {
     /// app.add_plugins(SettingsPlugin::<Settings>::new("settings").in_background())
     /// ```
     pub fn in_background(mut self) -> Self {
-        self.background = true;
+        self.background = Some(write_settings_on);
         self
     }
+}
+
+/// Writes settings while the game goes on. With bytes it begins a write, without it goes
+/// on with the one that has the id. The result, once there is one; the id is set while
+/// there is not. A pointer to it is kept, so that only a game with
+/// [`SettingsPlugin::in_background`] has the code.
+type InBackground =
+    fn(&mut Saves, &str, Option<Vec<u8>>, &mut Option<u32>) -> Option<Result<(), SaveError>>;
+
+fn write_settings_on(
+    saves: &mut Saves,
+    name: &str,
+    bytes: Option<Vec<u8>>,
+    writing: &mut Option<u32>,
+) -> Option<Result<(), SaveError>> {
+    if let Some(bytes) = bytes {
+        match saves.begin(name, bytes, false) {
+            Ok(id) => *writing = Some(id),
+            Err(error) => return Some(Err(error)),
+        }
+    }
+    saves.go_on();
+    // (Where a write takes no time it is done already.)
+    let result = saves.ended((*writing)?)?;
+    *writing = None;
+    Some(result)
 }
 
 impl<T: Resource<Mutability = Mutable> + SaveData + Default> Plugin for SettingsPlugin<T> {
@@ -391,7 +415,7 @@ pub struct SettingsFile<T> {
     on_card: Vec<u8>,
     /// Frames since the settings last changed, while a write is due.
     quiet: Option<u32>,
-    background: bool,
+    background: Option<InBackground>,
     /// The write under way in the background.
     writing: Option<u32>,
     marker: PhantomData<fn() -> T>,
@@ -426,10 +450,10 @@ fn keep_settings<T: Resource<Mutability = Mutable> + SaveData + Default>(
     mut file: ResMut<SettingsFile<T>>,
     mut saves: Option<ResMut<Saves>>,
 ) {
-    if let (Some(id), Some(saves)) = (file.writing, &mut saves) {
+    let mut writing = file.writing;
+    if let (Some(write_on), Some(_), Some(saves)) = (file.background, writing, &mut saves) {
         let saves = saves.bypass_change_detection();
-        saves.go_on();
-        if let Some(result) = saves.ended(id) {
+        if let Some(result) = write_on(saves, file.name, None, &mut writing) {
             file.writing = None;
             file.stored = Some(result);
         }
@@ -450,22 +474,14 @@ fn keep_settings<T: Resource<Mutability = Mutable> + SaveData + Default>(
         return;
     }
     let bytes = settings.to_bytes();
-    let stored = match saves {
-        Some(mut saves) if file.background => {
-            let begun = saves.begin(file.name, bytes.clone(), false);
-            saves.go_on();
-            match begun {
-                // (Where a write takes no time it is done already.)
-                Ok(id) => {
-                    let result = saves.ended(id);
-                    file.writing = result.is_none().then_some(id);
-                    result
-                }
-                Err(error) => Some(Err(error)),
-            }
+    let stored = match (saves, file.background) {
+        (Some(mut saves), Some(write_on)) => {
+            let result = write_on(&mut saves, file.name, Some(bytes.clone()), &mut writing);
+            file.writing = writing;
+            result
         }
-        Some(mut saves) => Some(saves.store(file.name, &bytes)),
-        None => Some(Err(SaveError::NoCard)),
+        (Some(mut saves), None) => Some(saves.store(file.name, &bytes)),
+        (None, _) => Some(Err(SaveError::NoCard)),
     };
     file.quiet = None;
     if stored.is_some() {

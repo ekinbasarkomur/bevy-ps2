@@ -28,7 +28,7 @@
 //! write.
 //!
 //! [`Saves::store_in_background`] writes while the game goes on; see there.
-use crate::save_job::{Disk, Job, SECOND, Step, Writer, from_copies, newest_file};
+use crate::save_job::{CopySteps, Disk, Job, SECOND, Step, Writer, from_copies, newest_file};
 use crate::savedata::{SaveData, SaveReader, SaveWriter, cut};
 use alloc::format;
 use alloc::string::String;
@@ -140,6 +140,32 @@ pub(crate) fn slot_file(summary: &str, stamp: u32, data: &[u8]) -> Vec<u8> {
 /// The tag of a slot's file, which wraps the game's data with the summary and the stamp.
 const SLOT_TAG: [u8; 4] = *b"SLOT";
 
+/// What [`Saves`] does for saves in two copies. Only [`Saves::in_two_copies`] names these
+/// functions, so a game without it does not have them in its program.
+struct Copies {
+    steps: &'static CopySteps<ThisDisk>,
+    /// Reads the save of a path from its two files.
+    load: fn(&str) -> Result<Vec<u8>, SaveError>,
+    /// Deletes both files. False if there was none.
+    remove: fn(&str) -> bool,
+}
+
+/// The two files of a save.
+fn both(path: &str) -> [Option<Vec<u8>>; 2] {
+    let second = read_file(&format!("{path}{SECOND}")).ok();
+    [read_file(path).ok(), second]
+}
+
+fn remove_both(path: &str) -> bool {
+    // The older one first: if the power goes in between, the newest is still there, and
+    // not the one before it.
+    let mut paths = [String::from(path), format!("{path}{SECOND}")];
+    if newest_file(&both(path)) == Some(0) {
+        paths.reverse();
+    }
+    paths.map(|path| fs::remove(&path).is_ok()).contains(&true)
+}
+
 /// The game's saves. Insert one as a resource; see the module documentation.
 #[derive(Resource)]
 pub struct Saves {
@@ -150,8 +176,8 @@ pub struct Saves {
     prepared: bool,
     /// A card state to report instead of the real one; see [`Saves::pretend_card`].
     pretend: Option<Result<u32, SaveError>>,
-    /// Whether each save is kept in two copies.
-    copies: bool,
+    /// What is done for saves in two copies, if they are kept so.
+    copies: Option<&'static Copies>,
     /// The saves on their way.
     writer: Writer<ThisDisk>,
 }
@@ -179,7 +205,7 @@ impl Saves {
             title: String::from(title),
             prepared: false,
             pretend: None,
-            copies: false,
+            copies: None,
             writer: Writer::default(),
         }
     }
@@ -199,13 +225,22 @@ impl Saves {
     /// `x.2`), and its name may have 29 letters instead of 31. **A game that has shipped
     /// with this keeps it**: without it, the engine takes the first file for a plain save.
     pub fn in_two_copies(mut self) -> Saves {
-        self.copies = true;
+        self.copies = Some(&Copies {
+            steps: CopySteps::ALL,
+            load: |path| from_copies(both(path)),
+            remove: remove_both,
+        });
         self
     }
 
     fn path(&self, name: &str) -> Result<String, SaveError> {
         let fine = !name.is_empty()
-            && name.len() <= if self.copies { 31 - SECOND.len() } else { 31 }
+            && name.len()
+                <= if self.copies.is_some() {
+                    31 - SECOND.len()
+                } else {
+                    31
+                }
             && name
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
@@ -334,7 +369,8 @@ impl Saves {
         told: bool,
     ) -> Result<u32, SaveError> {
         self.path(name)?;
-        let folder = (&*self.folder, &*self.title, self.prepared, self.copies);
+        let copies = self.copies.map(|copies| copies.steps);
+        let folder = (&*self.folder, &*self.title, self.prepared, copies);
         let job = Job::new((0, name, told), folder, self.pretended(), data);
         Ok(self.writer.add(job))
     }
@@ -359,19 +395,13 @@ impl Saves {
             return Ok(data.into());
         }
         load_card_driver();
-        if self.copies {
-            return from_copies(self.both(&path)).map_err(|error| match error {
+        if let Some(copies) = self.copies {
+            return (copies.load)(&path).map_err(|error| match error {
                 SaveError::NotFound => self.why_missing(),
                 error => error,
             });
         }
         read_file(&path).map_err(|_| self.why_missing())
-    }
-
-    /// The two files of a save.
-    fn both(&self, path: &str) -> [Option<Vec<u8>>; 2] {
-        let second = read_file(&format!("{path}{SECOND}")).ok();
-        [read_file(path).ok(), second]
     }
 
     /// Whether a save by that name exists.
@@ -384,22 +414,15 @@ impl Saves {
         let path = self.path(name)?;
         self.finish();
         load_card_driver();
-        if self.copies {
-            let files = self.both(&path);
-            // The older one first: if the power goes in between, the newest is still
-            // there, and not the one before it.
-            let mut paths = [path.clone(), format!("{path}{SECOND}")];
-            if newest_file(&files) == Some(0) {
-                paths.reverse();
-            }
-            let removed = paths.map(|path| fs::remove(&path).is_ok());
-            return if removed.contains(&true) {
-                Ok(())
-            } else {
-                Err(self.why_missing())
-            };
+        let removed = match self.copies {
+            Some(copies) => (copies.remove)(&path),
+            None => fs::remove(&path).is_ok(),
+        };
+        if removed {
+            Ok(())
+        } else {
+            Err(self.why_missing())
         }
-        fs::remove(&path).map_err(|_| self.why_missing())
     }
 
     /// The names of the game's saves, in alphabetical order. Empty without a card.
@@ -563,11 +586,14 @@ impl Disk for MemoryCard {
             begin(match step {
                 Step::Card => Task::Info,
                 Step::Size(path) => Task::Size(path),
-                Step::Read(path) => Task::Read(path),
                 Step::MakeDir(path) => Task::MakeDir(path),
                 Step::Write(path, data) => Task::Write(path, data),
             })
         }
+    }
+
+    fn begin_read(&mut self, path: &str) {
+        ps2_rt::card::begin_read(path);
     }
 
     fn poll(&mut self) -> Option<i32> {
@@ -611,16 +637,15 @@ impl Disk for Files {
         self.answer = match step {
             Step::Card => 0,
             Step::Size(path) => fs::read(path).map_or(-1, |data| data.len() as i32),
-            Step::Read(path) => match fs::read(path) {
-                Ok(data) => {
-                    self.read = data;
-                    self.read.len() as i32
-                }
-                Err(_) => -1,
-            },
             Step::MakeDir(path) => done(fs::make_dir(path)),
             Step::Write(path, data) => done(fs::write(path, data)),
         };
+    }
+
+    fn begin_read(&mut self, path: &str) {
+        let file = fs::read(path);
+        self.answer = file.as_ref().map_or(-1, |data| data.len() as i32);
+        self.read = file.unwrap_or_default();
     }
 
     fn poll(&mut self) -> Option<i32> {

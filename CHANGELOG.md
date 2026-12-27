@@ -54,6 +54,8 @@ there; **the rest has not**, unless its entry says so.
   console yet.**
 - **Settings written in the background**: `SettingsPlugin::new("settings").in_background()`,
   in `examples/gleamway`. Opt-in. **Not run on a console yet.**
+- Both of these are linked only by a game that asks for them: beside about 0.6 KB for the
+  places they hook into, a console program with saves and neither of them does not grow.
 - **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
   a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
   line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
