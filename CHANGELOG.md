@@ -1123,6 +1123,11 @@ files coming through the network**, not from a disc or a USB stick.
   unit).
 
 ### Fixed
+- **A game that pushes or overrides its characters has the walking job once**
+  (`motor.rs`). `MoveOverride`, `MovePush` and `Momentum` brought a second copy of the
+  whole job beside the plain one; now the two share it, and what differs is behind three
+  function pointers. A message that two components make known is also there once. About
+  26 KiB less in such a game; a game with only `MoveIntent` is the size it was.
 - **A level may show a character with bones where its kind stands** (`tools/gltf2scene.py`).
   An object with `InstanceOf` = `CH_...` keeps its place and its copy is dropped, but the
   copy's armature stayed, and the build stopped with "a bone is outside the exported

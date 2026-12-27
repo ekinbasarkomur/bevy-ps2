@@ -37,12 +37,13 @@
 //! before the cameras, so a camera follows this frame's step. A game that calls
 //! `walk` itself, with no `MoveIntent` anywhere, has none of this code.
 //!
-//! The job is written once for two ways of working a walk out ([`Drive`]): from the
-//! intent alone ([`Plain`]), which is what a `MoveIntent` puts on the list, and from
-//! the intent and the three components of the last line above ([`Given`]). The first of
-//! those three a game adds puts the second job in the place of the first
-//! ([`jobs::enlist_instead`]). So a game that only ever names `MoveIntent` has no code
-//! for them, and its job is the one it always had.
+//! The job is one function ([`walk_by`]) for two ways of working a walk out ([`Drive`]):
+//! from the intent alone ([`PLAIN`]), which is what a `MoveIntent` puts on the list, and
+//! from the intent and the three components of the last line above ([`GIVEN`]). The first
+//! of those three a game adds puts the second job in the place of the first
+//! ([`jobs::enlist_instead`]). What differs is behind three function pointers: a game
+//! that only ever names `MoveIntent` has no code for the three components, and a game
+//! that names them has the walking itself once, not once for each way.
 //!
 //! Every function here is `#[inline]`, as in `hits.rs` and for the same reason.
 //!
@@ -584,13 +585,13 @@ impl Momentum {
 
 #[inline(never)]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
-    jobs::enlist_first::<MoveIntent>(&mut world, jobs::MOVE, walk::<Plain>);
+    jobs::enlist_first::<MoveIntent>(&mut world, jobs::MOVE, walk_plain);
     register_message::<Jumped>(&mut world);
     register_message::<Landed>(&mut world);
     register_message::<HeldAtLedge>(&mut world);
 }
 
-/// In a world whose characters are walked by [`Given`]: the job has been changed.
+/// In a world whose characters are walked by [`GIVEN`]: the job has been changed.
 #[derive(Resource)]
 struct WalkedAsGiven;
 
@@ -604,7 +605,7 @@ fn enlist_given(mut world: DeferredWorld, _: HookContext) {
     world.commands().queue(|world: &mut World| {
         if !world.contains_resource::<WalkedAsGiven>() {
             world.insert_resource(WalkedAsGiven);
-            jobs::enlist_instead::<MoveIntent>(world, jobs::MOVE, walk::<Given>);
+            jobs::enlist_instead::<MoveIntent>(world, jobs::MOVE, walk_given);
         }
     });
 }
@@ -633,75 +634,57 @@ struct Driven {
 }
 
 /// How the velocity of a character's frame is worked out: from its intent alone
-/// ([`Plain`]), or also from what the game has put beside it ([`Given`]). The job is
-/// compiled once for each a game uses.
-trait Drive: 'static {
-    /// What is kept from working the frame out until it is written.
-    type Left: Send + Sync + 'static;
+/// ([`PLAIN`]), or also from what the game has put beside it ([`GIVEN`]).
+struct Drive {
     /// What `entity` is walked by, wishing for `wished`. May change `character`
     /// before the walk.
-    fn drive(
+    drive: fn(
         world: &World,
         entity: Entity,
         wished: Vec3,
         jump: bool,
         character: &mut Character,
         seconds: f32,
-    ) -> (Driven, Self::Left);
+    ) -> (Driven, Left),
     /// After the walk. Whether a [`MoveOverride`] moved it and is still there: the
     /// state is [`CharacterState::Driven`] exactly as long as the component is.
-    fn walked(left: &mut Self::Left, character: &Character) -> bool;
+    walked: fn(left: &mut Left, character: &Character) -> bool,
     /// Writes what was kept.
-    fn write(entity: &mut EntityWorldMut, left: Self::Left);
+    write: fn(entity: &mut EntityWorldMut, left: Left),
 }
 
-/// By the intent alone.
-struct Plain;
-
-impl Drive for Plain {
-    type Left = ();
-
-    #[inline]
-    fn drive(
-        _: &World,
-        _: Entity,
-        wished: Vec3,
-        jump: bool,
-        _: &mut Character,
-        _: f32,
-    ) -> (Driven, ()) {
-        let driven = Driven {
-            velocity: wished,
-            facing: wished,
-            jump,
-        };
-        (driven, ())
-    }
-
-    #[inline]
-    fn walked(_: &mut (), _: &Character) -> bool {
-        false
-    }
-
-    #[inline]
-    fn write(_: &mut EntityWorldMut, _: ()) {}
-}
-
-/// By the intent, and by a [`MoveOverride`], a [`MovePush`] and a [`Momentum`] where
-/// the entity has them.
-struct Given;
-
-/// What [`Given`] keeps of a character's frame.
-struct GivenLeft {
+/// What is kept from working a character's frame out until it is written.
+#[derive(Default)]
+struct Left {
     /// The override as it is after this frame, and whether it is over.
     over: Option<(MoveOverride, bool)>,
     /// The velocity for its [`Momentum`], if it has one.
     velocity: Option<Vec3>,
 }
 
-impl Drive for Given {
-    type Left = GivenLeft;
+/// By the intent alone.
+static PLAIN: Drive = Drive {
+    drive: |_, _, wished, jump, _, _| {
+        let driven = Driven {
+            velocity: wished,
+            facing: wished,
+            jump,
+        };
+        (driven, Left::default())
+    },
+    walked: |_, _| false,
+    write: |_, _| {},
+};
 
+/// By the intent, and by a [`MoveOverride`], a [`MovePush`] and a [`Momentum`] where
+/// the entity has them.
+static GIVEN: Drive = Drive {
+    drive: Left::drive,
+    walked: Left::walked,
+    write: Left::write,
+};
+
+impl Left {
     #[inline]
     fn drive(
         world: &World,
@@ -710,16 +693,13 @@ impl Drive for Given {
         jump: bool,
         character: &mut Character,
         seconds: f32,
-    ) -> (Driven, GivenLeft) {
+    ) -> (Driven, Left) {
         let mut driven = Driven {
             velocity: wished,
             facing: wished,
             jump,
         };
-        let mut left = GivenLeft {
-            over: None,
-            velocity: None,
-        };
+        let mut left = Left::default();
         let Ok(also) = world.get_entity(entity) else {
             return (driven, left);
         };
@@ -756,7 +736,7 @@ impl Drive for Given {
     }
 
     #[inline]
-    fn walked(left: &mut GivenLeft, character: &Character) -> bool {
+    fn walked(left: &mut Left, character: &Character) -> bool {
         let Some((over, ended)) = &mut left.over else {
             return false;
         };
@@ -765,7 +745,7 @@ impl Drive for Given {
     }
 
     #[inline]
-    fn write(entity: &mut EntityWorldMut, left: GivenLeft) {
+    fn write(entity: &mut EntityWorldMut, left: Left) {
         match left.over {
             Some((_, true)) => {
                 entity.remove::<MoveOverride>();
@@ -789,7 +769,7 @@ impl Drive for Given {
 }
 
 /// One character's frame, worked out and not yet written.
-struct Step<L> {
+struct Step {
     entity: Entity,
     character: Character,
     at: Transform,
@@ -797,32 +777,44 @@ struct Step<L> {
     jumped: bool,
     landed: Option<f32>,
     held: bool,
-    left: L,
+    left: Left,
 }
 
 /// What the job keeps between frames.
-struct Motor<L> {
+struct Motor {
     walkers: QueryState<Walker>,
     /// This frame's results, kept so that nothing is allocated per frame.
-    steps: Vec<Step<L>>,
+    steps: Vec<Step>,
+}
+
+#[inline]
+fn walk_plain(world: &mut World, state: &mut State, delta: Duration) {
+    walk_by(&PLAIN, world, state, delta);
+}
+
+#[inline]
+fn walk_given(world: &mut World, state: &mut State, delta: Duration) {
+    walk_by(&GIVEN, world, state, delta);
 }
 
 /// The job: every character with a [`MoveIntent`] is worked out against the world as
 /// the game left it, then written (only what changed, so `Changed<..>` means it).
-#[inline]
-fn walk<D: Drive>(world: &mut World, state: &mut State, delta: Duration) {
+///
+/// (Not `#[inline]`: two jobs name it, and it would be in a program twice.)
+#[inline(never)]
+fn walk_by(way: &Drive, world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     // A stopped clock: nothing moves, and a jump asked for waits.
     if seconds <= 0.0 {
         return;
     }
     let state = state.get_or_insert_with(|| {
-        Box::new(Motor::<D::Left> {
+        Box::new(Motor {
             walkers: world.query(),
             steps: Vec::new(),
         })
     });
-    let Some(motor) = state.downcast_mut::<Motor<D::Left>>() else {
+    let Some(motor) = state.downcast_mut::<Motor>() else {
         return;
     };
     motor.steps.clear();
@@ -852,7 +844,7 @@ fn walk<D: Drive>(world: &mut World, state: &mut State, delta: Duration) {
         let wish = intent.wish.clamp_length_max(1.0);
         let wished = (forwards * wish.y + right * wish.x) * intent.speed(crouched);
         let (driven, mut left) =
-            D::drive(world, entity, wished, intent.jump, &mut character, seconds);
+            (way.drive)(world, entity, wished, intent.jump, &mut character, seconds);
         // (After the override, which may have set it.)
         let rising = character.rising;
         at.translation = character.walk(
@@ -862,7 +854,7 @@ fn walk<D: Drive>(world: &mut World, state: &mut State, delta: Duration) {
             driven.jump,
             seconds,
         );
-        let overridden = D::walked(&mut left, &character);
+        let overridden = (way.walked)(&mut left, &character);
         // What it wishes for says what it is doing; what moved it, where it turns to.
         let moving = wished.length_squared() > 0.01;
         if let (Some(face), true) = (face, driven.facing.length_squared() > 0.01) {
@@ -929,7 +921,7 @@ fn walk<D: Drive>(world: &mut World, state: &mut State, delta: Duration) {
         {
             intent.bypass_change_detection().jump = false;
         }
-        D::write(&mut entity, step.left);
+        (way.write)(&mut entity, step.left);
         let entity = step.entity;
         if step.jumped {
             world.write_message(Jumped { entity });

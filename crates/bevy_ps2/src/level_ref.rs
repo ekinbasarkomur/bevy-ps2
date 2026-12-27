@@ -72,11 +72,15 @@ pub fn register_message<M: Message>(world: &mut DeferredWorld) {
     if world.get_resource::<Messages<M>>().is_some() {
         return;
     }
-    world.commands().queue(|world: &mut World| {
-        if !world.contains_resource::<Messages<M>>() {
-            MessageRegistry::register_message::<M>(world);
-        }
-    });
+    world.commands().queue(known::<M>);
+}
+
+/// (Not `#[inline]`: a message two components share would be made known by two copies.)
+#[inline(never)]
+fn known<M: Message>(world: &mut World) {
+    if !world.contains_resource::<Messages<M>>() {
+        MessageRegistry::register_message::<M>(world);
+    }
 }
 
 /// `app.property_in_scene::<WalkOn>("WalkOn")`: the object walks on, and looks through,
