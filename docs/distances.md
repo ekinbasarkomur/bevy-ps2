@@ -14,10 +14,8 @@ is loaded, and there is nothing to draw before it is spawned.
 
 This page shows all three at work in one example, [`examples/city`](examples.md#city):
 a small city laid out in Blender, with buildings, cars, bins, lamps and pedestrians
-that each have their own distances. Every number below was measured by running it.
-**None of it has run on a console yet**: the triangle counts do not depend on the
-machine, the times do, and those are still to be measured
-([`console-todo/city.md`](../console-todo/city.md)).
+that each have their own distances. Every number below was measured by running it. The
+times are a console's, taken by the example's own timing run ([13](#timed-on-a-console)).
 
 The pages for each part alone: [A world in tiles](tiles.md) (load and spawn),
 [Draw distance](draw-distance.md), [Levels of detail](lod.md).
@@ -231,7 +229,7 @@ story.limits_wrong +=
     ((out && far < within.distance - slack) || (!out && far > within.distance + slack)) as u32;
 ```
 
-13,159 looks, none wrong; and the bin's 30 m, the orange bin's 70 m, the glow's 70 m
+14,615 looks, none wrong; and the bin's 30 m, the orange bin's 70 m, the glow's 70 m
 and the pedestrian's 35 m are each found on the entity as a `DrawWithin`.
 
 ## 4. What happens to a bin
@@ -281,7 +279,7 @@ to draw; it drives on; 15 m later it is within range and is drawn where the cloc
 says:
 
 ```text
-cars: Some(CarBack { unseen: 15.47998, off: 0.0, far: 38.256866 }); looked at 2332 times,
+cars: Some(CarBack { unseen: 15.47998, off: 0.0, far: 38.256866 }); looked at 2612 times,
 at most 0.000 m from where the clock says; the longest drive unseen 78.7 m; 6 unseen at once
 ```
 
@@ -411,25 +409,40 @@ How to read it:
 - **Down the third column**: pieces help even without a draw distance, because the
   pieces behind and beside the camera are skipped (see [9](#9-behind-the-camera)).
 - The price of small pieces is not in this table: each piece is an entity to look at
-  every frame. That is a time, to be measured on a console.
+  every frame, about 5 microseconds of it on a console. There this ground takes 7.6 ms
+  a frame in pieces of 64 m, 8.6 ms in 32 m and 13.6 ms in 16 m, at 60 m
+  ([all of it](draw-distance.md#what-it-costs)): the fewest triangles is not the fastest.
 
-In the city, at a street corner (the tour's third stop), everything in view counted:
+In the city, at a street corner (the tour's third stop, once the camera has come to rest), everything in view counted:
 
 | Draw distance | Pieces | Triangles | Meshes drawn | Meshes too far |
 |---|---|---|---|---|
-| off | 32 m | 2,875 | 76 | 14 |
-| 80 m | 64 m | 1,937 | 35 | 27 |
-| 80 m | 32 m | 1,170 | 42 | 77 |
+| off | 32 m | 2,786 | 74 | 14 |
+| 80 m | 64 m | 1,737 | 34 | 27 |
+| 80 m | 32 m | 1,236 | 43 | 76 |
 | 80 m | 16 m | 932 | 67 | 291 |
 | 120 m | 32 m | 1,586 | 50 | 53 |
 | 60 m | 32 m | 986 | 38 | 87 |
 | 40 m | 32 m | 836 | 35 | 96 |
 
-With 80 m and pieces of 32 m, 41 % of the triangles of "off" are drawn. The city's
+With 80 m and pieces of 32 m, 44 % of the triangles of "off" are drawn. The city's
 ground is light (800 triangles a tile) and its buildings are always drawn, so the
 saving is smaller than on the bare ground of the other example. The 14 too far with
 the distance off are cars, bins, lamps and pedestrians: their own distances hold
 without the game's.
+
+The whole frame's work at the same corner on a console, in microseconds, without fog
+(a frame at 50 Hz has 20,000):
+
+| Pieces | 40 m | 60 m | 80 m | 120 m | Off |
+|---|---|---|---|---|---|
+| 64 m | 14,119 | 15,927 | 15,959 | 17,282 | 18,132 |
+| 32 m | **13,051** | **13,109** | **13,218** | **13,881** | **15,448** |
+| 16 m | 13,547 | 13,898 | 14,390 | 15,543 | 20,038 |
+
+Pieces of 32 m are the fastest at every distance. Those of 64 m lose to the edge of the
+view: a mesh that crosses it is cut triangle by triangle on the main CPU, and a larger
+piece crosses it with more of them (7.4 ms of that against 4.3, at 80 m).
 
 ## 8. Fog
 
@@ -460,9 +473,10 @@ with its fog.
 
 ![From above: no draw distance, 80 m, and 80 m with its fog](images/distances/city-above.png)
 
-The fog draws nothing less by itself: at the corner the same 42 meshes are drawn with
-and without it. It is paint over what the draw distance left out. It also has a
-price in the city, said plainly: buildings are always drawn, and past 72 m they are
+The fog draws nothing less by itself: at the corner the same 43 meshes are drawn with
+and without it. It is paint over what the draw distance left out. On a console it costs
+0.6 to 1.2 ms of the frame in the city (at the corner: 1.2 ms at 80 m, 0.7 at 120 m; down
+the street 0.7 at 80 m). It also has a price in the picture, said plainly: buildings are always drawn, and past 72 m they are
 drawn in the fog's colour, as flat shapes. That is right for a hazy city and wrong
 for a clear day; for a clear day use a longer distance, or let far buildings be drawn
 within a distance too.
@@ -490,7 +504,7 @@ The example counts the meshes outside the view itself, by the renderer's rule, a
 compares its count with the engine's in every frame of the tour:
 
 ```text
-out of view: this example's count was the engine's in 486 frames and not in 0;
+out of view: this example's count was the engine's in 542 frames and not in 0;
 most at once: 218 pieces of the ground, 55 other meshes
 ```
 
@@ -499,26 +513,27 @@ What it found for the things that are not meshes:
 | Thing | Off the sides of the screen |
 |---|---|
 | Mesh, and each piece of a cut mesh | Skipped, and counted in `culled_meshes` |
-| `Billboard` (the lamps' glows) | Not sent to the graphics hardware and not counted in `FrameStats::billboards`: in all 486 frames that count was the number on screen. It is still placed and sorted on the processor first: 129 times in the tour for a glow off the sides |
+| `Billboard` (the lamps' glows) | Not sent to the graphics hardware and not counted in `FrameStats::billboards`: in all 542 frames that count was the number on screen. It is still placed and sorted on the processor first: 129 times in the tour for a glow off the sides |
 | 2D `Sprite` | Counted in `FrameStats::sprites` although nothing of it is on screen (one sprite, put off the right edge for this) |
 
 ## 10. Starting values
 
-Where to begin when setting up a level. **This table is an example, not a rule.** It
-is what worked in the city on a PC; nothing here has been timed on a console, and the
-right numbers change with what a console measures and from level to level. Begin
-here, then measure.
+Where to begin when setting up a level. **This table is an example, not a rule.** The
+numbers in it were timed on a console in the city and on the bare ground of
+`examples/draw-distance`; the right ones change from level to level. Begin here, then
+measure.
 
 | Setting | Starting value | Reason |
 |---|---|---|
-| Draw distance | 60 to 100 m at street level; 120 to 150 m in open country | Walls hide what is far in a street; in the open the eye reaches farther |
-| `DrawCell` (size of a piece) | A third to a half of the draw distance: 32 m for 80 m. Aim at a few hundred triangles a piece | Smaller pieces leave more out and are more entities to look at each frame |
-| Fog | Ending at 90 % of the draw distance, starting at half | A thing comes back at 90 % (the slack): fog closed there shows nothing appearing |
+| Draw distance | 60 to 100 m at street level; 120 to 150 m in open country | Walls hide what is far in a street; in the open the eye reaches farther. In the city 80 m costs 0.2 ms more than 40 m, 120 m another 0.7, no distance 2.2 |
+| `DrawCell` (size of a piece) | A third to a half of the draw distance: 32 m for 80 m. Aim at 50 triangles a piece or more | 32 m was the fastest at every distance in the city, and at 80 and 120 m on the bare ground. 16 m was slower everywhere, by 0.5 to 9 ms: each piece is an entity to look at every frame |
+| `DrawDistance::every` | 1; 4 with a few hundred meshes or more | Looking costs about 5 microseconds a mesh. With 485 meshes `every(4)` saved 0.9 ms a frame, with 1,253 it saved 2.9; 8 saved little more |
+| Fog | Ending at 90 % of the draw distance, starting at half | A thing comes back at 90 % (the slack): fog closed there shows nothing appearing. It costs 0.5 to 1.2 ms |
 | Hysteresis (the slack) | 10 % | Enough that a thing at the edge does not flicker as the camera sways |
 | Spawn radius | A little above the draw distance: 100 m for 80 m | A thing must exist before it can be drawn, and be moving before it is seen |
 | Load radius | The spawn radius plus one tile | A tile must be in memory before anything in it is spawned |
-| Level of detail | Switches at a third and at two thirds of the draw distance: 27 m and 53 m for 80 m | The coarsest version is the one the fog is closing on |
-| Big buildings | Always drawn, with levels of detail | One that vanishes is seen from everywhere |
+| Level of detail | Switches at a third and at two thirds of the draw distance: 27 m and 53 m for 80 m | The coarsest version is the one the fog is closing on. Down the long street, without fog, the frame takes 17.4 ms so; 23.1 ms with switches at 40 and 80 m, over the 20 of a frame; 17.2 ms at 20 and 40 m |
+| Big buildings | Always drawn, with levels of detail | One that vanishes is seen from everywhere. Leaving out those beyond 100 m saved 0.8 to 1.1 ms |
 | Small things (bins, signs) | Drawn and spawned within 30 to 40 m | Nobody misses them farther off, and there are many |
 
 ## 11. When not to use it
@@ -546,10 +561,10 @@ pieces; d-pad down: the fog); the numbers are the tour's at the street corner.
 
 | Change | Where | What happens |
 |---|---|---|
-| Pieces of 64 m → 16 m | D-pad up, twice | 1,937 → 932 triangles at 80 m. The edge of the ground goes from large steps to a nearly round line. Meshes too far: 27 → 291, each looked at every frame |
+| Pieces of 64 m → 16 m | D-pad up, twice | 1,737 → 932 triangles at 80 m. The edge of the ground goes from large steps to a nearly round line. Meshes too far: 27 → 291, each looked at every frame |
 | Draw distance 60 m → 120 m | D-pad right, twice | 986 → 1,586 triangles; meshes drawn 38 → 50. The fog moves out with it, from 54 m to 108 m |
-| Fog off | D-pad down | The same 42 meshes. The ground is seen to end, and things to appear whole |
-| Hysteresis 0 | `SLACK` in `lib.rs`: 0.1 → 0.0 | A bin is drawn from 30.0 m instead of 27.1 m; 1,120 triangles at the corner instead of 1,170. The fog (closed at 72 m) now ends 8 m short of where things appear, and a thing right at the edge may flicker as the camera moves |
+| Fog off | D-pad down | The same 43 meshes. The ground is seen to end, and things to appear whole |
+| Hysteresis 0 | `SLACK` in `lib.rs`: 0.1 → 0.0 | A bin is drawn from 30.0 m instead of 27.1 m; 1,136 triangles at the corner instead of 1,236. The fog (closed at 72 m) now ends 8 m short of where things appear, and a thing right at the edge may flicker as the camera moves |
 | A bin's spawn radius | `BIN_SPAWN` in `make-city.py`: 40 → 60, then `make-city.sh` | The bin 48 m ahead exists at the start, for 53 frames without being drawn (26 before), and is gone at 70 m instead of 49 m. Three checks say so by failing |
 | A tower's distances | `"50,110"` → `"20,40"` in `make-city.py` | The first tower stays in its coarsest version for the whole tour: the street passes 41 m from it. One check fails |
 
@@ -560,18 +575,52 @@ On a PC, and the same on the web page except where said.
 | | |
 |---|---|
 | The level | 8 tiles of 128 m: 97 buildings, 63 bins, 16 cars, 32 lamps, 8 spawners of 3 pedestrians. 21,929 triangles in all the files; 1 texture of 2 KB |
-| The tour | 486 frames: 310 m along the long street at 50 m a second, four stops |
+| The tour | 542 frames: 310 m along the long street at 50 m a second, four stops |
 | Tiles | 6 in memory at the start, 8 loaded in all, 2 unloaded by the end |
 | Objects | 173 spawned and 76 despawned on the way; about 100 exist at once |
 | Entities | About 1,000 alive; 165 meshes shown, of which about 32 drawn, 64 too far, 69 out of view |
-| Triangles | 836 to 1,937 a frame with a draw distance, 2,875 without (at the corner) |
+| Triangles | 836 to 1,737 a frame with a draw distance, 2,786 without (at the corner) |
 | Memory | Tiles 286 KB of heap (may: 512); 8 prop files, 165 KB of heap (may: 256) and 2 KB of textures; never over a budget |
-| Console program | 3,003 KiB of RAM of 4,096 (linked; not run) |
+| Console program | 3,004 KiB of RAM of 4,096; all 25 checks pass there |
 
 On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half
 the size). Every other number is the same there, and two runs on the same machine
 print the same: the example ends with one number made of all its counts,
-`0x8367b610` on a PC and in a browser.
+`0xbe9f7232` on a PC and in a browser, `0x414053cd` on a console (two runs: the same). The
+console's tour takes a few frames fewer and its floats differ in the last bit, so the
+camera stands a hair elsewhere and a few triangles differ: 1,233 at the corner for 1,236.
+
+### Timed on a console
+
+PAL, 50 Hz, a release build, 27 December 2026; each number is the mean of 100 frames,
+in microseconds. The camera stands at the corner (x = 215) or at the west end, looking
+down the long street (x = 0); pieces of 32 m, a draw distance of 80 m and its fog except
+where said. "Before drawing" holds the look at every mesh.
+
+| | Work | Before drawing | Drawing 3D | Triangles |
+|---|---|---|---|---|
+| The corner | 14,392 | 3,143 | 8,990 | 1,293 |
+| `every(4)` | 14,057 | 2,815 | 8,990 | 1,293 |
+| `every(8)` | 13,975 | 2,738 | 9,000 | 1,293 |
+| Buildings only within 100 m | 13,307 | 3,365 | 7,686 | 1,099 |
+| Without `resting_skins()` | 14,535 | 3,397 | 8,886 | 1,273 |
+| Down the street | 18,193 | 3,154 | 12,911 | 1,804 |
+| … without fog | 17,445 | 3,156 | 12,196 | 1,804 |
+| … without fog, buildings change at 20 and 40 m | 17,204 | 3,158 | 11,923 | 1,837 |
+| … without fog, at 40 and 80 m | 23,078 | 3,159 | 17,623 | 2,432 |
+| … without fog, always the finest version | 32,983 | 3,153 | 27,540 | 9,860 |
+
+- At the corner the city keeps 50 frames a second at every setting timed but one: pieces
+  of 16 m with no draw distance.
+- Two runs of the same setting differ by up to 0.2 ms: cars and pedestrians move on. Read
+  nothing into a smaller difference. (`resting_skins()` had one or two figures to rest
+  here: its saving grows with the crowd.)
+- Most of the drawing is not the vector unit's: 4.5 ms at the corner and 8 ms down the
+  street go into meshes at the edge of the view, cut on the main CPU. That is what to
+  look at next in a scene like this one: large or rich meshes beside the camera.
+
+To repeat it: `./x ps2 city --release --features=measure --test` prints the whole table
+(`examples/city/src/measure.rs`). A normal build has none of that.
 
 ### Hidden behind buildings
 
@@ -585,12 +634,12 @@ they reach the ball. It is an estimate on the generous side.
 |---|---|---|---|
 | The start, looking down the long street | 80 m | 6 of 52 | 86 of 1,666 (5 %) |
 | The square, looking at the hall | 80 m | 13 of 49 | 210 of 1,814 (12 %) |
-| The corner | off | 10 of 76 | 420 of 2,808 (15 %) |
+| The corner | off | 14 of 74 | 580 of 2,708 (21 %) |
 | The corner | 80 m | 3 of 38 | 30 of 908 (3 %) |
 | The end | 80 m | 3 of 32 | 30 of 1,510 (2 %) |
 
 At street level in this city, occluders would save 2 to 12 % of the triangles with a
-draw distance of 80 m, and 15 % without one. The draw distance and the levels of
+draw distance of 80 m, and 21 % without one. The draw distance and the levels of
 detail have already taken most of what a building hides: what is far behind it is
 either not drawn or drawn in 10 triangles. A city with a longer view and richer
 buildings would give another answer.

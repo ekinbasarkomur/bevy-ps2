@@ -13,9 +13,8 @@ Everything on this page can be run and changed in **`examples/blast`**:
 ./x pc blast --test      # the same yard played by a script, then 26 checks
 ```
 
-Nothing on this page has been run on a console yet. It is built and checked on a PC
-and in the browser, and it links for the console
-([console-todo/blast.md](../console-todo/blast.md) lists what to measure there).
+The example passes its 26 checks on a PC, the web and a console; the times on this page
+say where they were taken.
 
 If you have not met `Damage`, `HitLanded` and hit areas yet, read [Hits](hits.md)
 first: this page builds on it.
@@ -950,8 +949,28 @@ RAM" of the 4096 there are; `hitboxes`, without any of it, is 2266 KiB.
 **Time**, on a PC (`cargo test -p bevy_ps2 --release -- --ignored --nocapture
 what_a_blast_costs`): finding the targets of one blast of 6 metres takes between half
 a microsecond and three, among 20, 100 and 500 colliders with 19 to 32 of them in
-reach, walls on or off (the level there is one wall). Nothing is known for the console
-yet. What the work is:
+reach, walls on or off (the level there is one wall).
+
+**Time, on a console** (PAL, 50 Hz, a release build, 27 December 2026; the mean of 25
+blasts each, in microseconds): the whole work of the frame a blast goes off in, against
+the quiet frames between two of them. The blast is the example's bomb, among the
+example's 22 colliders.
+
+| What goes off | Targets hit | Its frame | A quiet frame | The blast |
+|---|---|---|---|---|
+| Nothing | 0 | 3,233 | 3,241 | 0 |
+| One blast, walls shelter | 5 | 3,684 | 3,259 | 425 |
+| One blast, walls do not | 6 | 3,462 | 3,261 | 201 |
+| Ten blasts at once, walls shelter | 50 | 5,912 | 3,269 | 2,643 |
+| Ten at once, walls do not | 60 | 4,090 | 3,260 | 830 |
+
+So a blast is a fifth to under a half of a millisecond, half of it the rays when walls
+shelter, and ten at once still fit a frame. The first one of a run takes longer (the
+slowest frame of the second row was 5,995). The frame after a blast, in which the game
+reads its hits, takes 30 to 150 more than a quiet one. To repeat it:
+`./x ps2 blast --release --features=measure --test` (`examples/blast/src/measure.rs`).
+
+What the work is:
 
 - The colliders are kept sorted by where they begin along x (the same list the
   overlap pass uses), and a blast walks only those whose x range its ball crosses.
@@ -985,8 +1004,9 @@ yet. What the work is:
 - **The library's resistance scales the amount only**, not the push, and a hit scaled to nothing is
   still a hit. The same for a target exactly at a blast's edge with `edge` 0: it is
   met, with a share of 0.
-- **Not run on a console yet.** It links for the console and passes on a PC and the
-  web; what remains to be measured there is in `console-todo/blast.md`.
+- **A blast within a tenth of a millimetre of a target is on it.** One born of a hit has
+  its middle on the target's surface, give or take a rounding: such a target takes the
+  whole.
 
 Reference: [`Blast`](reference.md#blast), [`Falloff`](reference.md#falloff),
 [`BlastWalls`](reference.md#blastwalls), [`BlastOnHit`](reference.md#blastonhit),

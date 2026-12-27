@@ -438,8 +438,6 @@ impl HiddenVolume {
 /// buildings, inside a walled yard, in a canyon. It does not pay in open country or
 /// from high above, where nothing stands behind anything: every mesh is then tested
 /// for nothing. Remove the resource there.
-///
-/// Not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist)]
 pub struct Occlusion {

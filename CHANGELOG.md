@@ -7,8 +7,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
-by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
-on a console yet**.
+by distance. Built and checked on a PC and the web, and linked for the console. The draw
+distance, the occluders, the blasts and the city have run on a console and are timed
+there; **the rest has not**, unless its entry says so.
 
 ### Breaking
 - **The rules of a game are no longer in the engine.** Health, death, teams,
@@ -43,6 +44,11 @@ on a console yet**.
   `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
+- **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
+  a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
+  line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
+  none of it. What they gave on a console is in the guides, and the table "Starting
+  values" of [The three distances](docs/distances.md#10-starting-values) rests on it.
 - **Saves written in the background.** A memory card takes 0.7 to 0.9 seconds for the
   smallest save, and `Saves::store` stops the game for it.
   `Autosave::default().in_background()` writes the autosave while the game goes on, and
@@ -117,7 +123,7 @@ on a console yet**.
   web). The first blast adds 68 KiB to a console program that already has hit areas and
   health, 87 KiB to one with neither (measured in `hitboxes` and `quads`); about half of
   it is Bevy's code for making three messages known. `BlastOnHit` alone adds 70 KiB;
-  walls add 0.5 to 5. ([Blasts](docs/blast.md).) **Not run on a console yet.**
+  walls add 0.5 to 5. ([Blasts](docs/blast.md).)
 - **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7 metres
   away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is sheltered; one is
   pushed 15 cm straight away; the owner is not hurt), a patch that burns five times
@@ -247,10 +253,10 @@ on a console yet**.
   view, triangles, versions showing, tiles, objects, and cars driving unseen. A tour
   of 310 m with 25 checks on a PC and in a browser: a bin does not exist beyond its
   spawn radius, exists undrawn, is drawn, is gone again; one copy's own values win;
-  the three ways to set a draw distance agree (13,159 looks, none wrong); every
+  the three ways to set a draw distance agree (14,615 looks, none wrong); every
   building shows the version its distance asks for; a car that was too far to draw
-  drove on and came back in its place; with the distance at 80 m, 1,170 of 2,875
-  triangles are drawn at a street corner (41 %), and 1,937, 1,170 and 932 with
+  drove on and came back in its place; with the distance at 80 m, 1,236 of 2,786
+  triangles are drawn at a street corner (44 %), and 1,737, 1,236 and 932 with
   pieces of 64, 32 and 16 m; the example's own count of meshes outside the camera's
   view is the engine's in every frame; tiles load and unload; memory stays within its
   budgets. It also reports, without checking: a billboard off the sides of the screen
@@ -1103,6 +1109,16 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **A mesh's ball holds its farthest corner on a console too.** The ball by which the
+  view, the draw distance and the occluders judge a mesh was a rounding too small there
+  (2 millionths of a metre at 22 m), so a camera exactly over a corner of the ground was
+  "outside" it. Nothing was left out by it: the ball now rounds outwards.
+- **A blast born of a hit gives its target the whole.** Its middle lies on the target's
+  surface, and rounding could leave a ten-millionth of a metre between the two: with no
+  `inner` radius the target took 29.999998 of 30 on a console.
+- **`examples/city` counts its triangles in a view that stands still.** The camera was
+  still gliding when the counts with and without fog were taken, and on a console a mesh
+  went out of range between the two.
 
 - `tools/ps2-test` gives a silent program 60 s before it calls it hung, as on a PC (it was
   20 s: the test of `streaming` says nothing for 41).

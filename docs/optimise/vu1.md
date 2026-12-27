@@ -378,7 +378,7 @@ the version drawn.
 
 - **Runs on:** main CPU (the choice); Blender (the versions).
 - **For:** far objects that cost as many triangles as near ones.
-- **Our status:** **built, not run on a console.** `Lod` (`crates/bevy_ps2/src/lod.rs:40`),
+- **Our status:** **built, run on a console** (`examples/city`). `Lod` (`crates/bevy_ps2/src/lod.rs:40`),
   from `_LOD1` names in Blender, with a `LodDistance` and hysteresis; only for objects of
   one material, not for boned meshes. The versions can be made by the converter
   (`tools/lod.py`: quadric error simplification, smaller textures, by settings;

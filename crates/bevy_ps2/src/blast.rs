@@ -127,9 +127,10 @@ fn wall_between(level: &Collision, from: Vec3, to: Vec3) -> bool {
 /// once, and then the entity is despawned. The nearer to the middle, the more.
 ///
 /// ```ignore
+/// const FIRE: u8 = 1; // the kinds are numbers of the game's own
 /// // A bomb goes off here: 40 at the middle, 2 metres of it whole, down to nothing at 6.
 /// commands.spawn((
-///     Blast::new(6.0, Damage::new(40.0).of_kind(Damage::FIRE).with_knock(8.0)).with_inner(2.0),
+///     Blast::new(6.0, Damage::new(40.0).of_kind(FIRE).with_knock(8.0)).with_inner(2.0),
 ///     Transform::from_translation(place),
 /// ));
 /// ```
@@ -609,10 +610,11 @@ fn blast(world: &mut World, state: &mut State, delta: Duration) {
 ///   [`when_time_is_up`](BlastOnHit::when_time_is_up) is off.
 ///
 /// ```ignore
+/// const FIRE: u8 = 1; // a kind of the game's own
 /// // A burning blade: 10 where it cuts, and up to 6 of fire to everything within 2 m.
 /// commands.spawn((
 ///     Hitbox::capsule(hilt, tip, 0.08, Damage::new(10.0)).owned_by(player),
-///     BlastOnHit::new(Blast::new(2.0, Damage::new(6.0).of_kind(Damage::FIRE))),
+///     BlastOnHit::new(Blast::new(2.0, Damage::new(6.0).of_kind(FIRE))),
 ///     HitboxWindow::events("hit_on", "hit_off"),
 ///     Transform::IDENTITY,
 ///     ChildOf(blade),
@@ -992,6 +994,22 @@ mod tests {
                 .resource_mut::<Scenes>()
                 .add_collision(Collision::from_triangles(triangles)),
         )
+    }
+
+    /// A blast born of a hit has its middle on its target's surface, give or take a
+    /// rounding: the target takes the whole.
+    #[test]
+    fn a_hair_from_the_surface_is_no_distance() {
+        for (gap, whole) in [(0.0, true), (2e-7, true), (5e-5, true), (0.01, false)] {
+            let mut world = world();
+            let target = dummy(&mut world, Vec3::new(1.0 + gap, 0.0, 0.0), 1.0);
+            world.spawn((Blast::new(3.0, FIRE), Transform::IDENTITY));
+            frame(&mut world, FRAME);
+            let hits = sent::<BlastHit>(&world);
+            assert_eq!(hits.len(), 1, "{gap}");
+            assert_eq!(hits[0].target, target);
+            assert_eq!(hits[0].damage.amount == FIRE.amount, whole, "{gap}");
+        }
     }
 
     #[test]

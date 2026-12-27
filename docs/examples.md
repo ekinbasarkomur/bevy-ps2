@@ -689,7 +689,7 @@ The three distances at work: a small city of eight tiles laid out in Blender, wh
 | Run | `./x pc city --run` (a window), `./x web city --run` (a browser), `./x ps2 city --release --run` (a console) |
 | Controls | Left stick: walk. R1 held: run. Right stick: look round. Cross: jump. D-pad left and right: the draw distance (40, 60, 80, 120 m, off). D-pad up: the ground's pieces (64, 32, 16 m). D-pad down: fog. F1, a test and a console: the tour. |
 | Checks | 25 on a PC and in a browser (`./x pc city --release --test`, `./x web city --release --test`) |
-| Console | Not run on a console yet (linked: 3,003 KiB of RAM of 4,096) |
+| Console | Passes its 25 checks (27 December 2026); 3,004 KiB of RAM of 4,096; 14.4 ms of work a frame at the street corner |
 | Guide | [The three distances](distances.md); [the tour of the example](city.md) |
 | Files | `examples/city/src/lib.rs`, `examples/city/src/kinds/` (one file a kind), `examples/city/src/tour.rs` (the tour and the checks), `examples/city/make-city.py` and `make-city.sh` (the city as a Blender file, `art/City.blend`, and its export) |
 
@@ -704,7 +704,7 @@ Draw distance: a camera flies 400 m across a ground of 512 m, and only what is w
 | Run | `./x pc draw-distance --run` (a window), `./x web draw-distance --run` (a browser), `./x ps2 draw-distance --release --run` (a console) |
 | Controls | None: it runs by itself |
 | Checks | 23 on a PC (`./x pc draw-distance --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 23 checks (27 December 2026); the times by distance and piece size are in the guide |
 | Guide | [Draw distance](draw-distance.md) |
 | Files | `examples/draw-distance/src/lib.rs`; `assets/` holds `lod.toml` (the converter's `DrawCell`) and the level and the reed, made by `make-assets.py` |
 
@@ -1063,7 +1063,7 @@ Damage over an area, by component. A bomb on a fuse goes off among dummies stand
 | Run | `./x pc blast --run` (a window), `./x web blast --run` (a browser), `./x ps2 blast --release --run` (a console) |
 | Controls | Cross: a bomb. Square: both blades swing. Circle: the rockets. Triangle: a shot at the first barrel. R1: everything whole again. In a test and on a console a script does each once in the first five seconds. |
 | Checks | 26 on a PC (`./x pc blast --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 26 checks (27 December 2026) |
 | Guide | [Blasts: damage over an area, and kinds of damage](blast.md) |
 | Files | `examples/blast/src/lib.rs`, `examples/blast/make-assets.py` |
 
@@ -1201,7 +1201,7 @@ Occluders: a street between two rows of tall blocks, with two yards of crates be
 | Run | `./x pc occluders --run` (a window), `./x web occluders --run` (a browser), `./x ps2 occluders --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Right stick: look. Cross: occlusion off and on. Triangle: up above the street and down. Square: the occluders as lines, and a line from everything left out to what hides it. R1 held: run. In a test and on a console the camera walks by itself. |
 | Checks | 22 on a PC (`./x pc occluders --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 22 checks (27 December 2026), the picture the same to the pixel at all eleven places |
 | Guide | [Occluders](occluders.md) |
 | Files | `examples/occluders/src/lib.rs`; `assets/` holds the street and the reed, made by `make-assets.py` |
 

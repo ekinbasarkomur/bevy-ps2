@@ -1430,8 +1430,7 @@ Resource: nothing 3D farther than `distance` metres from the camera is drawn. Wh
 out of range stays spawned and goes on moving, animating and colliding; only its
 drawing stops, before any of its corners are worked on. Insert it to switch the limit
 on, insert it again to change it, remove it to switch it off. A game that uses neither
-this nor [`DrawWithin`](#drawwithin) has none of its code. **Not run on a console
-yet.** Guide: [Draw distance](draw-distance.md).
+this nor [`DrawWithin`](#drawwithin) has none of its code. Guide: [Draw distance](draw-distance.md).
 
 | Field | Default | |
 |---|---|---|
@@ -1523,7 +1522,7 @@ is not drawn. It stays spawned and goes on moving, animating and colliding; only
 drawing stops, before any of its corners are worked on. Insert it to switch occlusion
 on, insert it again to change it, remove it to switch it off (everything is drawn
 again in the same frame). Nothing happens without an `Occluder`. A game that uses
-neither has none of its code. **Not run on a console yet.** Guide:
+neither has none of its code. Guide:
 [Occluders](occluders.md).
 
 | Field | Default | |
@@ -4385,7 +4384,7 @@ for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenf
 
 Damage over an area that falls off with distance, and what sets one off. The guide is
 [Blasts](blast.md); `examples/blast` uses all of them. A game that uses none has none
-of their code. Not run on a console yet. A blast at a death
+of their code. A blast at a death
 ([`BlastOnDeath`](rules-reference.md#blastondeath)) and a target's resistance to kinds of damage
 ([`Resistance`](rules-reference.md#resistance)) are rules, in the example library `rules`
 ([its page](rules-reference.md)).

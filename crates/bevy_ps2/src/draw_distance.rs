@@ -77,8 +77,6 @@ pub enum DrawFrom {
 /// [`Billboard`](crate::Billboard), [`BlobShadow`](crate::BlobShadow)s and 3D
 /// [`Emitter`](crate::Emitter)s. Not lights: a [`PointLight`](crate::PointLight) out of
 /// range goes on lighting what is in range. Not 2D things, which are not in the world.
-///
-/// Not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug)]
 #[component(on_add = enlist)]
 pub struct DrawDistance {

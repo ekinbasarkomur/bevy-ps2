@@ -8,8 +8,9 @@ to read its code. The guide to the distances themselves, with the measurements, 
 
 ![The same street in Blender and in the game](images/distances/city-blender-game.png)
 
-Built and checked on a PC and the web, and linked for the console (3,003 KiB of RAM
-of 4,096). **Not run on a console yet.**
+Checked on a PC, the web and a console (3,004 KiB of RAM of 4,096), where it keeps 50
+frames a second: 14.4 ms of work a frame at the street corner, of 20
+([the times](distances.md#timed-on-a-console)).
 
 ## Run it
 
@@ -187,7 +188,7 @@ In reading order:
 ### `src/tour.rs`: the tour and the checks
 
 A script takes the player 310 m east along the long street at 50 m a second (fast, so
-that the test is short) and stops four times. On the way a system in `First` notes
+that the test is short) and stops four times (at the corner until the camera has come to rest, and then with the clock standing still, so that every count is of the same view). On the way a system in `First` notes
 what happened; at the end 25 checks look at the notes.
 
 | Check | What it proves |
@@ -196,22 +197,22 @@ what happened; at the end 25 checks look at the notes.
 | At the start the last tiles are not in memory, at the end the first are not; all eight were loaded and two unloaded | The load radius: tiles come and go as the player crosses |
 | A bin 48 m away does not exist; it is spawned within 40 m; it exists for a while without being drawn, and is drawn within 30 m; it is gone again beyond 40 m | Spawn radius and draw distance of a prop, each at work by itself |
 | The orange bin, 80 m away, exists at the start and the plain one beside it does not; it is drawn from over 60 m, the plain one from under 30 m | A copy's own values win over the prop's |
-| The prop's 30 m, the copy's 70 m and the code's 70 m and 35 m are all there; nothing with a draw distance of its own was drawn beyond it or left out within it | The three ways to set a draw distance give the same component, and it holds (13,159 looks) |
+| The prop's 30 m, the copy's 70 m and the code's 70 m and 35 m are all there; nothing with a draw distance of its own was drawn beyond it or left out within it | The three ways to set a draw distance give the same component, and it holds (14,615 looks) |
 | The tower is coarse from far, in between at about 100 m and fine at about 45 m; the other tower is still in between at 50 m | Versions in files of their own, with each copy's own distances |
 | The hall's versions: coarse, in between, fine, and back | Versions made by the converter |
-| Every block and the hall showed the version its distance asks for, always | Versions made by hand, for every copy (32,238 looks) |
+| Every block and the hall showed the version its distance asks for, always | Versions made by hand, for every copy (36,438 looks) |
 | Every car was where the clock says in every frame; a car that was too far to draw drove on and came back into sight in its place; cars drove unseen | Not drawn is not stopped |
-| With the draw distance at 80 m, under half the triangles are drawn | What it saves: 1,170 of 2,875 at the corner |
-| Smaller pieces of ground: fewer triangles; a shorter distance: fewer triangles | 1,937, 1,170, 932 for 64, 32, 16 m; 1,586, 1,170, 986, 836 for 120, 80, 60, 40 m |
-| The fog draws nothing less | The same 42 meshes with and without it |
-| Meshes out of the camera's view are counted as that | The example's own count by the renderer's rule was the engine's in all 486 frames |
+| With the draw distance at 80 m, under half the triangles are drawn | What it saves: 1,236 of 2,786 at the corner |
+| Smaller pieces of ground: fewer triangles; a shorter distance: fewer triangles | 1,737, 1,236, 932 for 64, 32, 16 m; 1,586, 1,236, 986, 836 for 120, 80, 60, 40 m |
+| The fog draws nothing less | The same 43 meshes with and without it |
+| Meshes out of the camera's view are counted as that | The example's own count by the renderer's rule was the engine's in all 542 frames |
 | Pedestrians came from their spawners, and rested while not drawn | A boned figure from a `Spawner` inside a tile |
 | The world stayed within its memory | The tiles' and props' budgets, never exceeded |
 
 The tour also prints what is not a check: what it found for billboards and 2D sprites
 off the sides of the screen, the estimate of what is hidden behind buildings, and one
 number made of all the counts, which is the same in every run on the same machine
-(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#13-what-the-city-measured)
+(`0xbe9f7232` on a PC and in a browser). [The three distances](distances.md#13-what-the-city-measured)
 has them.
 
 ## Experiments
