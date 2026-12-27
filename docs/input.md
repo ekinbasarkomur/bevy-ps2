@@ -297,7 +297,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 307; `GamepadButton` at line 324 | The left stick walks; △ is the next camera, ✕ a shake |
 | [`climb`](climbing/climb.md#the-climb-example) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 | Stick or d-pad walks and moves along a ledge; ✕ grabs and pulls up, □ lets go |
 | [`debugs`](debugging.md#the-debugs-example) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 | Names the buttons its recording holds to open the debugging tools |
-| [`echoes`](audio.md#the-echoes-example) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 | The d-pad picks and changes a volume; ✕ the other tune, □ the hum |
+| [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 | The d-pad picks and changes a volume; ✕ the other tune, □ the hum |
 | [`embers`](particles/examples.md#the-embers-example) | `Gamepad` at `examples/embers/src/lib.rs` line 377; `GamepadButton` at line 404 | Stick or d-pad and ✕ work the emitters |
 | [`feet`](ik.md#the-feet-example) | `Gamepad` at `examples/feet/src/lib.rs` line 247; `GamepadButton` at line 272 | The left stick walks; ✕ marches on the spot, △ switches the foot placing |
 | [`forage`](examples/forage.md) | `Gamepad` at `examples/forage/src/lib.rs` line 303; `GamepadButton` at line 328 | Stick or d-pad walks; START starts again |
@@ -305,14 +305,14 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 | Asks whether a controller is plugged in at all; buttons are read through actions |
 | [`grabs`](climbing.md#the-grabs-example) | `Gamepad` at `examples/grabs/src/lib.rs` line 281; `GamepadButton` at line 294 | Stick or d-pad steps the figure to the next object |
 | [`hopper`](examples/hopper.md) | `Gamepad` at `examples/hopper/src/lib.rs` line 209; `GamepadButton` at line 250 | Stick or d-pad walks, ✕ jumps, START starts again (quoted above) |
-| [`jukebox`](audio.md#the-jukebox-example) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 | Face buttons start sounds; R1 held is a siren bent by the stick; d-pad is the volume |
+| [`jukebox`](audio/music.md#the-jukebox-example) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 | Face buttons start sounds; R1 held is a siren bent by the stick; d-pad is the volume |
 | [`launches`](assets.md#the-launches-example) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 | ✕ counts a press and saves; △ starts the count again |
 | [`layers`](animation/layers.md#the-layers-example) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 | ✕ and □ ease animation layers out and in |
 | [`ledges`](climbing.md#the-ledges-example) | `Gamepad` at `examples/ledges/src/lib.rs` line 286; `GamepadButton` at line 308 | Stick or d-pad walks; ✕ vaults, grabs, pulls up; □ or ○ lets go |
 | [`levels`](levels/example.md#the-levels-example) | `Gamepad` at `examples/levels/src/lib.rs` line 424; `GamepadButton` at line 453 | ✕ goes to the other level |
 | [`menu`](ui.md#the-menu-example) | `Gamepad` at `examples/menu/src/lib.rs` line 349; `GamepadButton` at line 358 | START pauses the game; the menus read the controller themselves |
 | [`motor`](characters/intent.md#the-motor-example) | `Gamepad` at `examples/motor/src/lib.rs` line 436; `GamepadButton` at line 449 | Stick or d-pad walks, R1 runs, ✕ jumps, ○ crouches |
-| [`music`](audio.md#the-music-example) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 | ✕ plays a sound effect over the music |
+| [`music`](audio/music.md#the-music-example) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 | ✕ plays a sound effect over the music |
 | [`players`](input/more.md#the-players-example) | `Gamepad` at `examples/players/src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 | Two gamepads found by their port; a dead zone on player 2's sticks; pressure asked for |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 | The d-pad picks an animation and its speed; ✕ pauses; the stick turns the fish |
 | [`quads`](first-programs.md#the-quads-example) | `Gamepad` at `examples/quads/src/lib.rs` line 123; `GamepadButton` at line 141 | Stick or d-pad moves a square, ✕ colours it (quoted above) |

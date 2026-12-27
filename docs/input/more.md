@@ -667,7 +667,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 316; `self_play` at line 313 | A script walks; a recording holds the right stick to turn the camera |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
-| [`echoes`](../audio.md#the-echoes-example) | `self_play` at `examples/echoes/src/lib.rs` line 181 | A script works the volume menu; for a person the music is simply left on |
+| [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `self_play` at `examples/echoes/src/lib.rs` line 181 | A script works the volume menu; for a person the music is simply left on |
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |
 | [`feet`](../ik.md#the-feet-example) | `self_play` at `examples/feet/src/lib.rs` line 258 | A script walks the character over the stairs and the slope |
@@ -677,7 +677,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](../examples/gleamway.md) | `Recording` at `examples/gleamway/src/demo.rs` line 61; `self_play` at line 206 | A recording plays the whole game; `self_play_asked` decides against a plugged-in player (quoted above) |
 | [`grabs`](../climbing.md#the-grabs-example) | `self_play` at `examples/grabs/src/lib.rs` line 288 | A script steps the figure from object to object |
 | [`hopper`](../examples/hopper.md) | `self_play` at `examples/hopper/src/lib.rs` line 222 | A script heads for each gem and jumps the gaps (quoted above) |
-| [`jukebox`](../audio.md#the-jukebox-example) | `self_play` at `examples/jukebox/src/lib.rs` line 183 | A script starts each sound at its frame |
+| [`jukebox`](../audio/music.md#the-jukebox-example) | `self_play` at `examples/jukebox/src/lib.rs` line 183 | A script starts each sound at its frame |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `self_play` at `examples/lantern/src/lib.rs` line 418 | The checks run only in self-play |
 | [`layers`](../animation/layers.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 201 | The buttons are ignored until the checks are done |
 | [`ledges`](../climbing.md#the-ledges-example) | `self_play` at `examples/ledges/src/lib.rs` line 288 | A script walks right and presses ✕ whenever there is something to do |

@@ -736,7 +736,7 @@ words looked for are the ones in this sentence):
 | [`debugs`](debugging.md#the-debugs-example) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 | Added to an `App` kept in a variable (`let mut app`), so that the debugging script is added only with the `debug` feature |
 | [`display`](display.md#the-display-example) | `Ps2Plugin` at `examples/display/src/lib.rs` line 85 | Added after a `DisplaySettings`: the example of what must come before the plugin |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Ps2Plugin` at `examples/dusk/src/lib.rs` line 96 | Runs a yard with baked light, coloured lights and blob shadows |
-| [`echoes`](audio.md#the-echoes-example) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 | Runs a sound mixer worked from a menu |
+| [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 | Runs a sound mixer worked from a menu |
 | [`embers`](particles/examples.md#the-embers-example) | `Ps2Plugin` at `examples/embers/src/lib.rs` line 156 | Runs 2D and 3D particle emitters and counts what they cost |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Ps2Plugin` at `examples/extras/src/lib.rs` line 186 | Added after a `DisplaySettings` with the frame clock, so billboards are seen from the same places each run |
 | [`feet`](ik.md#the-feet-example) | `Ps2Plugin` at `examples/feet/src/lib.rs` line 102 | Runs a character whose feet are placed on stairs each frame |
@@ -747,7 +747,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 312; `small_app` at line 310 | Started with `small_app()` instead of `App::new()`; `Ps2Plugin` is first in a tuple of plugins |
 | [`grabs`](climbing.md#the-grabs-example) | `Ps2Plugin` at `examples/grabs/src/lib.rs` line 154 | Runs a yard from Blender and draws the edges that can be grabbed |
 | [`hopper`](examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 128 | Runs a whole small 3D platform game |
-| [`jukebox`](audio.md#the-jukebox-example) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 | Runs a sound playground with a level meter |
+| [`jukebox`](audio/music.md#the-jukebox-example) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 | Runs a sound playground with a level meter |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 | Runs a night scene with a sky picture, a shadow and a light |
 | [`launches`](assets.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
 | [`layers`](animation/layers.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
@@ -759,7 +759,7 @@ words looked for are the ones in this sentence):
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Ps2Plugin` at `examples/mixes/src/lib.rs` line 81 | Runs a picture-only test of blend modes: made in `Startup`, checked in `First` |
 | [`models`](models/materials.md#the-models-example) | `Ps2Plugin` at `examples/models/src/lib.rs` line 31 | Runs three shaded models that turn |
 | [`motor`](characters/intent.md#the-motor-example) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 | Added after a `DisplaySettings` with the frame clock, so characters move by the same steps every run |
-| [`music`](audio.md#the-music-example) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 | Runs music streamed from a file with a sound over it |
+| [`music`](audio/music.md#the-music-example) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 | Runs music streamed from a file with a sound over it |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 | Runs a picture-only test: pictures loaded in `Startup`, checked in `First` |
 | [`players`](input/more.md#the-players-example) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 | Runs two squares for two controllers; all four systems chained in `Update` |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 | Runs a fish on bones with three animations |

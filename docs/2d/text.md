@@ -284,7 +284,7 @@ words looked for are the ones in this sentence):
 | [`cubes`](../models.md#the-cubes-example) | `Text` at `examples/cubes/src/lib.rs` line 85 | The title under the 3D scene |
 | [`display`](../display.md#the-display-example) | `Text` at `examples/display/src/lib.rs` line 134 | A line that is filled in while it runs |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `Text` at `examples/dusk/src/lib.rs` line 137 | The example's name in a corner |
-| [`echoes`](../audio.md#the-echoes-example) | `Text` at `examples/echoes/src/lib.rs` line 129 | The title at scale 4, and small lines filled in while it runs |
+| [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `Text` at `examples/echoes/src/lib.rs` line 129 | The title at scale 4, and small lines filled in while it runs |
 | [`embers`](../particles/examples.md#the-embers-example) | `Text` at `examples/embers/src/lib.rs` line 242 | The example's name in a corner, over the particles (z 9) |
 | [`feet`](../ik.md#the-feet-example) | `Text` at `examples/feet/src/lib.rs` line 235 | One small read-out line at the top |
 | [`fog`](../effects/fog.md#the-fog-example) | `Text` at `examples/fog/src/lib.rs` line 131 | The example's name in a corner |
@@ -294,7 +294,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](../examples/gleamway.md) | `Text` at `examples/gleamway/src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `examples/gleamway/src/lib.rs` line 777; `VAlign` at line 778 | A wrapped, left-aligned text, and `measure_text` in its checks |
 | [`grabs`](../climbing.md#the-grabs-example) | `Text` at `examples/grabs/src/lib.rs` line 228 | Lines of read-out at the top, filled in while it runs |
 | [`hopper`](../examples/hopper.md) | `Text` at `examples/hopper/src/lib.rs` line 192 | One read-out line at the top |
-| [`jukebox`](../audio.md#the-jukebox-example) | `Text` at `examples/jukebox/src/lib.rs` line 142 | The title, a status line and small lines of help |
+| [`jukebox`](../audio/music.md#the-jukebox-example) | `Text` at `examples/jukebox/src/lib.rs` line 142 | The title, a status line and small lines of help |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `Text` at `examples/lantern/src/lib.rs` line 318 | The example's name in a corner |
 | [`launches`](../assets.md#the-launches-example) | `Text` at `examples/launches/src/lib.rs` line 138 | A list of lines spawned from one table, and a line of help |
 | [`layers`](../animation/layers.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 146 | One read-out line at the top |
@@ -306,7 +306,7 @@ words looked for are the ones in this sentence):
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `Text` at `examples/mixes/src/lib.rs` line 209 | The example's name in a corner |
 | [`models`](../models/materials.md#the-models-example) | `Text` at `examples/models/src/lib.rs` line 112 | The labels FLAT, SMOOTH and TEXTURED over the three models |
 | [`motor`](../characters/intent.md#the-motor-example) | `Text` at `examples/motor/src/lib.rs` line 386 | One read-out line at the top |
-| [`music`](../audio.md#the-music-example) | `Text` at `examples/music/src/lib.rs` line 51 | The title in the middle |
+| [`music`](../audio/music.md#the-music-example) | `Text` at `examples/music/src/lib.rs` line 51 | The title in the middle |
 | [`pictures`](pictures.md#the-pictures-example) | `Text` at `examples/pictures/src/lib.rs` line 107 | A title and the names of the three files |
 | [`players`](../input/more.md#the-players-example) | `Text` at `examples/players/src/lib.rs` line 181 | A counter for each player, in the player's colour |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `Text` at `examples/puppet/src/lib.rs` line 120 | A name line and a line of details, filled in while it runs |

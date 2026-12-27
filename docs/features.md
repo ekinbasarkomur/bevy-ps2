@@ -117,10 +117,10 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Sound effects](audio.md#sound-effects) | Short sounds played through a software mixer with 8 voices | [`beep`](audio.md#the-beep-example), [`jukebox`](audio.md#the-jukebox-example), [`assets`](assets.md#the-assets-example), [`bricks`](examples/bricks.md) |
-| [Volume groups, fades and crossfades](audio.md#volume-groups-fades-and-crossfades) | Every sound belongs to a group (effects, music or voice), and each group has a volume control, with a master over all of them: what an options menu shows | [`echoes`](audio.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
-| [Sounds placed in the world](audio.md#sounds-placed-in-the-world) | A sound can belong to a place | [`echoes`](audio.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
-| [Music from a file](audio.md#music-from-a-file) | Music is not loaded: each frame the next frame's worth of samples is read from the file and added to the mix, so its length costs no memory | [`music`](audio.md#the-music-example), [`jukebox`](audio.md#the-jukebox-example), [`echoes`](audio.md#the-echoes-example) |
+| [Sound effects](audio.md#sound-effects) | Short sounds played through a software mixer with 8 voices | [`beep`](audio.md#the-beep-example), [`jukebox`](audio/music.md#the-jukebox-example), [`assets`](assets.md#the-assets-example), [`bricks`](examples/bricks.md) |
+| [Volume groups, fades and crossfades](audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | Every sound belongs to a group (effects, music or voice), and each group has a volume control, with a master over all of them: what an options menu shows | [`echoes`](audio/volumes-and-places.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
+| [Sounds placed in the world](audio/volumes-and-places.md#sounds-placed-in-the-world) | A sound can belong to a place | [`echoes`](audio/volumes-and-places.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
+| [Music from a file](audio/music.md#music-from-a-file) | Music is not loaded: each frame the next frame's worth of samples is read from the file and added to the mix, so its length costs no memory | [`music`](audio/music.md#the-music-example), [`jukebox`](audio/music.md#the-jukebox-example), [`echoes`](audio/volumes-and-places.md#the-echoes-example) |
 
 ## Input
 

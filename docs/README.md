@@ -114,6 +114,8 @@ it costs on the console.
 | Page | What is in it |
 |---|---|
 | [Sound and music](audio.md) | Sound effects made in code or from WAV files, music, volume controls, fades, sounds placed in the world |
+| [Music from a file](audio/music.md) | A long tune read from its file as it plays; the `music` and `jukebox` examples |
+| [Volumes, fades and sounds placed in the world](audio/volumes-and-places.md) | Volume groups, fades and crossfades; a sound that is louder near it and comes from its side; the `echoes` example |
 | [Saves](saves.md) | Saving to the memory card, a PC folder or the browser; save slots, settings, errors, an autosave |
 | [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |
 | [Display options](display.md) | PAL or NTSC TVs, a clock that ticks once per TV frame, a wide 16:9 picture |

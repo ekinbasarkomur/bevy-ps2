@@ -3142,21 +3142,21 @@ Guide: [Sound and music: Voices: changing a sound while it plays](audio.md#voice
 Why music did not start: `File` (the file could not be opened) or `Format` (not a WAV
 with 16-bit mono samples at 24,000 a second).
 
-Guide: [Sound and music: Music from a file](audio.md#music-from-a-file).
+Guide: [Sound and music: Music from a file](audio/music.md#music-from-a-file).
 
 ### `Group`
 
 Which volume control a sound obeys: `Group::Effects` (the default), `Group::Music`
 (the music stream is in it) or `Group::Voice` (speech).
 
-Guide: [Sound and music: Volume controls: master, music, effects, voice](audio.md#volume-controls-master-music-effects-voice).
+Guide: [Sound and music: Volume controls: master, music, effects, voice](audio/volumes-and-places.md#volume-controls-master-music-effects-voice).
 
 ### `Volumes`
 
 The volume controls, each 0 (silent) to 255 (full): four plain numbers for an options
 menu and a save. `Volumes::FULL` (the default) is everything at 255.
 
-Guide: [Sound and music: Volume controls: master, music, effects, voice](audio.md#volume-controls-master-music-effects-voice).
+Guide: [Sound and music: Volume controls: master, music, effects, voice](audio/volumes-and-places.md#volume-controls-master-music-effects-voice).
 
 | Field | |
 |---|---|
@@ -3178,7 +3178,7 @@ master.
 How to start a sound, for `Audio::play_with`. `Playback::default()` is a plain `play`
 at full volume; name what differs.
 
-Guide: [Sound and music: Everything `Playback` says](audio.md#everything-playback-says).
+Guide: [Sound and music: Everything `Playback` says](audio/volumes-and-places.md#everything-playback-says).
 
 | Field | | Default |
 |---|---|---|
@@ -3197,7 +3197,7 @@ audio.play_with(sounds.line, Playback { group: Group::Voice, priority: 1, ..Defa
 
 Component, on an entity with a `Transform`: a sound that comes from that place, louder
 the nearer the listener is and from the side it is on. See
-[Sounds in the world](audio.md#sounds-in-the-world).
+[Sounds in the world](audio/volumes-and-places.md#sounds-placed-in-the-world).
 
 | Field | |
 |---|---|

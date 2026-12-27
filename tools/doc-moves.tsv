@@ -13,7 +13,7 @@ docs/examples/cubes.md	docs/models.md#the-cubes-example
 docs/examples/debugs.md	docs/debugging.md#the-debugs-example
 docs/examples/display.md	docs/display.md#the-display-example
 docs/examples/dusk.md	docs/lighting/examples.md#the-dusk-example
-docs/examples/echoes.md	docs/audio.md#the-echoes-example
+docs/examples/echoes.md	docs/audio/volumes-and-places.md#the-echoes-example
 docs/examples/ecs-bench.md	docs/measuring.md#the-ecs-bench-example
 docs/examples/embers.md	docs/particles/examples.md#the-embers-example
 docs/examples/extras.md	docs/models/billboards-and-copies.md#the-extras-example
@@ -22,7 +22,7 @@ docs/examples/files.md	docs/assets.md#the-files-example
 docs/examples/fog.md	docs/effects/fog.md#the-fog-example
 docs/examples/gamepad.md	docs/input.md#the-gamepad-example
 docs/examples/hello.md	docs/first-programs.md#the-hello-example
-docs/examples/jukebox.md	docs/audio.md#the-jukebox-example
+docs/examples/jukebox.md	docs/audio/music.md#the-jukebox-example
 docs/examples/lantern.md	docs/lighting/examples.md#the-lantern-example
 docs/examples/launches.md	docs/assets.md#the-launches-example
 docs/examples/layers.md	docs/animation/layers.md#the-layers-example
@@ -33,7 +33,7 @@ docs/examples/mist.md	docs/effects/fog.md#the-mist-example
 docs/examples/mixes.md	docs/effects/blend-modes.md#the-mixes-example
 docs/examples/models.md	docs/models/materials.md#the-models-example
 docs/examples/motor.md	docs/characters/intent.md#the-motor-example
-docs/examples/music.md	docs/audio.md#the-music-example
+docs/examples/music.md	docs/audio/music.md#the-music-example
 docs/examples/oops.md	docs/troubleshooting.md#the-oops-example
 docs/examples/pictures.md	docs/2d/pictures.md#the-pictures-example
 docs/examples/players.md	docs/input/more.md#the-players-example
@@ -117,13 +117,13 @@ docs/features/menus.md	docs/ui.md#menus
 docs/features/meshes.md	docs/models.md#3d-meshes-a-camera-and-a-light
 docs/features/move-intent.md	docs/characters/intent.md#characters-moved-by-intent
 docs/features/moving-textures.md	docs/effects/moving-textures.md#textures-that-move
-docs/features/music.md	docs/audio.md#music-from-a-file-1
+docs/features/music.md	docs/audio/music.md#music-from-a-file
 docs/features/panels-and-bars.md	docs/ui.md#panels-bars-and-icons
 docs/features/particles.md	docs/particles.md#emitters
 docs/features/pause.md	docs/ui.md#pause
 docs/features/pc-window.md	docs/PLATFORMS.md#a-window-on-the-pc-build
 docs/features/point-lights.md	docs/lighting.md#point-lights
-docs/features/positional-sound.md	docs/audio.md#sounds-placed-in-the-world
+docs/features/positional-sound.md	docs/audio/volumes-and-places.md#sounds-placed-in-the-world
 docs/features/properties-as-components.md	docs/blender-properties.md#properties-that-become-components
 docs/features/quads.md	docs/2d.md#rectangles
 docs/features/random-numbers.md	docs/time.md#random-numbers-that-repeat
@@ -150,7 +150,7 @@ docs/features/tile-maps.md	docs/2d/sheets-and-tiles.md#tile-maps
 docs/features/timers.md	docs/time.md#timers-delays-and-cooldowns
 docs/features/triggers.md	docs/collision/colliders-and-triggers.md#trigger-zones
 docs/features/tweens.md	docs/time.md#tweens
-docs/features/volume-groups.md	docs/audio.md#volume-groups-fades-and-crossfades
+docs/features/volume-groups.md	docs/audio/volumes-and-places.md#volume-groups-fades-and-crossfades
 docs/features/vu0-maths.md	docs/vu0.md#vector-maths-on-vu0-1
 docs/properties/AimHeight.md	docs/aim.md#the-aimheight-property
 docs/properties/AimTarget.md	docs/aim.md#the-aimtarget-property

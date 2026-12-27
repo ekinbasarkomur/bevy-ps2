@@ -812,6 +812,14 @@ def unshown(kind):
 
 
 # --- The indexes ----------------------------------------------------------------------------
+def shown_by(part, origin):
+    """The examples of a property's "Used in" table, as links from the page `origin`."""
+    examples = _examples or places("examples")
+    table = next((text_of(child) for child in children(part) if child.title == "Used in"), "")
+    names = [name for name in re.findall(r"^\| \[`([\w-]+)`\]", table, re.M) if name in examples]
+    return ", ".join(f"[`{name}`]({examples[name].link(origin)})" for name in names) or "none yet"
+
+
 def index(kind, text):
     """An index (the table of every example, property or feature) brought in step: a row
     whose link leads to no such section goes, a section without a row gets one under
@@ -837,6 +845,9 @@ def index(kind, text):
             name = row.group(1).strip("`") if row.group(1).strip("`") in found else None
             if name:
                 line = line[:row.start(2)] + found[name].link(path) + line[row.end(2):]
+        if name and kind == "properties":
+            # The last column says which examples show the property: those of its "Used in".
+            line = line.rstrip().rstrip("|").rstrip().rsplit(" | ", 1)[0] + f" | {shown_by(found[name], path)} |"
         if name and name not in seen:
             seen.add(name)
             out.append(line)

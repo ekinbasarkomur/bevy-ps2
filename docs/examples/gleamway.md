@@ -82,9 +82,9 @@ Without a controller it plays itself.
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 665 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/gate.png` |
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 406; `SoundId` at line 265; `Voice` at line 298 |
-| [Music from a file](../audio.md#music-from-a-file-1) | `.crossfade_music` at `src/lib.rs` line 444 |
-| [Volume groups, fades and crossfades](../audio.md#volume-groups-fades-and-crossfades) | `Volumes` at `src/lib.rs` line 154; `Group` at line 632; `Playback` at line 645 |
-| [Sounds placed in the world](../audio.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 442; `SoundListener` at line 323 |
+| [Music from a file](../audio/music.md#music-from-a-file) | `.crossfade_music` at `src/lib.rs` line 444 |
+| [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `Volumes` at `src/lib.rs` line 154; `Group` at line 632; `Playback` at line 645 |
+| [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 442; `SoundListener` at line 323 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 312; `small_app` at line 310 |
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/world.rs` line 395 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |

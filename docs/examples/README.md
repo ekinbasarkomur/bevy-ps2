@@ -126,9 +126,9 @@ Where to begin reading.
 | Example | What it shows | Picture |
 |---|---|---|
 | [`beep`](../audio.md#the-beep-example) | Sound: three seconds of a 1000 Hz test tone, then notes and noises on the controller's buttons | <img src="../images/examples/beep.png" width="128" alt="beep"> |
-| [`music`](../audio.md#the-music-example) | Music played from a file as it goes: a short tune loops and a sound effect plays over it | <img src="../images/examples/music.png" width="128" alt="music"> |
-| [`jukebox`](../audio.md#the-jukebox-example) | A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in code and music from a file, with a level meter | <img src="../images/examples/jukebox.png" width="128" alt="jukebox"> |
-| [`echoes`](../audio.md#the-echoes-example) | Sound with controls: volume groups set from a menu, a sound and music that fade, a crossfade between two tunes, and a sound that circles the listener | <img src="../images/examples/echoes.png" width="128" alt="echoes"> |
+| [`music`](../audio/music.md#the-music-example) | Music played from a file as it goes: a short tune loops and a sound effect plays over it | <img src="../images/examples/music.png" width="128" alt="music"> |
+| [`jukebox`](../audio/music.md#the-jukebox-example) | A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in code and music from a file, with a level meter | <img src="../images/examples/jukebox.png" width="128" alt="jukebox"> |
+| [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | Sound with controls: volume groups set from a menu, a sound and music that fade, a crossfade between two tunes, and a sound that circles the listener | <img src="../images/examples/echoes.png" width="128" alt="echoes"> |
 
 ## Input
 
