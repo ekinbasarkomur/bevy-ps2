@@ -362,14 +362,15 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`assets`](assets.md#the-assets-example) | `Audio` at `examples/assets/src/lib.rs` line 50 | Loads `chime.wav` by name with `load_wav` and plays it once at start-up |
 | [`beep`](#the-beep-example) | `Audio` at `examples/beep/src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 | A test tone at start-up, four notes and a thud on the buttons, a looped hum whose pitch follows the stick |
-| [`bricks`](examples/bricks.md) | `Audio` at `examples/bricks/src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 | A tone for the bat, one for the walls and one per row of bricks; noise for a lost ball |
+| [`bricks`](examples/bricks.md) | `Audio` at `examples/bricks/src/lib.rs` line 173; `Sound` at line 196; `SoundId` at line 137 | A tone for the bat, one for the walls and one per row of bricks; noise for a lost ball |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Audio` at `examples/echoes/src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 | A hum that fades in and out, and a buzz and a ping played by emitters |
 | [`forage`](examples/forage.md) | `Audio` at `examples/forage/src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 | The next note of five for every drop gathered; a low tone when the time is up |
-| [`gleamway`](examples/gleamway.md) | `Audio` at `examples/gleamway/src/demo.rs` line 533; `Sound` at `examples/gleamway/src/lib.rs` line 406; `SoundId` at line 265; `Voice` at line 298 | Nine sounds made in code: menu clicks, a gate, splashes, and footsteps each at a pitch of its own |
-| [`hopper`](examples/hopper.md) | `Audio` at `examples/hopper/src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 | A jump, a gem, a splash and a tone at the end |
+| [`gleamway`](examples/gleamway.md) | `Audio` at `examples/gleamway/src/demo.rs` line 533; `Sound` at `examples/gleamway/src/lib.rs` line 407; `SoundId` at line 263; `Voice` at line 296 | Nine sounds made in code: menu clicks, a gate, splashes, and footsteps each at a pitch of its own |
+| [`hopper`](examples/hopper.md) | `Audio` at `examples/hopper/src/lib.rs` line 187; `Sound` at line 254; `SoundId` at line 152 | A jump, a gem, a splash and a tone at the end |
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Audio` at `examples/jukebox/src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 | Single sounds, a chirp and a siren with their pitch changed, a tune sequenced from sixteen short tones |
 | [`music`](audio/music.md#the-music-example) | `Audio` at `examples/music/src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 | A ping played over the music on ✕ |
 | [`rally`](examples/rally.md) | `Audio` at `examples/rally/src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 | Beeps for the countdown, a bump as loud as the hit, a looped engine hum whose pitch follows the speed |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Audio` at `examples/reactions/src/lib.rs` line 231; `Sound` at line 240; `SoundId` at line 448 | A thud, a pop and a step, made in code |
 
 Try it in `rally`: open `examples/rally/src/lib.rs` and delete the line
 `audio.set_pitch(engine, 700 + (revs * 2300.0) as u32);`. Run `./x pc rally --run`: the

@@ -190,7 +190,7 @@ def properties_of(node, notes, table=None):
 
 def check_properties(nodes, order, table, stem, options):
     """Checks every object's custom properties against the game's list (tools/props.py,
-    docs/workflow/validation.md). Prints a warning for each problem; a `Kind` the game
+    docs/workflow/checks.md). Prints a warning for each problem; a `Kind` the game
     does not have stops the build, unless `--unknown-kind=warn` was given."""
     names = {nodes[index].get("name", "") for index in order}
     errors = 0
@@ -202,7 +202,7 @@ def check_properties(nodes, order, table, stem, options):
             print(f"gltf2scene:   {'ERROR' if stop else 'warning'}: {stem}: object '{node.get('name')}': {problem.message}")
     if errors:
         fail(f"{stem}: {errors} object{'s name' if errors > 1 else ' names'} a kind the game does not have (see above). "
-             "Fix the name in Blender, add the kind in the game, or build with unknown_kind = \"warn\" (docs/workflow/validation.md)")
+             "Fix the name in Blender, add the kind in the game, or build with unknown_kind = \"warn\" (docs/workflow/checks.md)")
 
 
 def drop_instance_copies(doc, path, notes):

@@ -762,12 +762,11 @@ be misread.
 
 | | |
 |---|---|
-| Value | On: ticked, any number but 0, or any text that is not empty |
+| Value | On: ticked, any number but 0, or any text but `off`, `no`, `false` and `0` |
 | Default | Off: the converter finds the object's ledges by its usual rule |
 
-Unlike most properties, **off counts as not there**: unticked, 0 and empty text are all
-the same as an object without the property. Take care with text: `NoGrab` = `"no"` is
-text that is not empty, so it is **on**.
+It is a [switch](blender-properties.md#switches-on-and-off): unticked, 0, empty text and
+the words `off`, `no` and `false` are all the same as an object without the property.
 
 ### What it becomes in the game
 
@@ -870,9 +869,9 @@ Blender), followed by `python3 examples/grabs/make-assets.py` and `./x pc grabs 
 | Change | What you see | What the checks report |
 |---|---|---|
 | Take it away: on `BlockNoGrab`, `{"NoGrab": True}` becomes `{}` | The build prints `ledges: 22 pieces, 32.0 m in all`. The second block gets its four yellow bars, and ✕ in front of it says "vault onto it" | 5 fail: "... the grab points the build printed: 16 pieces", "the same block with NoGrab has none", "nothing else has any ...", "in front of the block with NoGrab, the plain plank and the one with both: nothing", "on screen a yellow bar lies on the front edge ..." |
-| Zero or unticked: `{"NoGrab": False}` (this is `BlockOff` as it stands), or `{"NoGrab": 0}` | The block has all four bars: off is the same as not there (`ledge_mark` in `tools/gltf2scene.py` asks only "is it true?") | All 15 checks pass as it stands; "with NoGrab unticked it has them all, as if the property were not there" is the check for it |
+| Zero or unticked: `{"NoGrab": False}` (this is `BlockOff` as it stands), or `{"NoGrab": 0}` | The block has all four bars: off is the same as not there (`ledge_mark` in `tools/gltf2scene.py`) | All 15 checks pass as it stands; "with NoGrab unticked it has them all, as if the property were not there" is the check for it |
 | Text instead of a tick: on `BlockOff`, `{"NoGrab": False}` becomes `{"NoGrab": "no"}` | The build prints `ledges: 10 pieces, 16.0 m in all`: text that is not empty is **on**, whatever it says. `BlockOff` loses its bars and ✕ says "nothing to grab" | 5 fail: "... 16 pieces", "with NoGrab unticked it has them all ...", "nothing else has any ...", "in front of the ordinary block the vault check says: vault onto it, 1.1 m up" (it compares the two blocks), "on screen a yellow bar ..." |
-| A negative number: `{"NoGrab": -1}` | On, as a tick is: any number but 0 is true to `ledge_mark` | The same as ticked: on `BlockNoGrab` all 15 pass |
+| A negative number: `{"NoGrab": -1}` | On, as a tick is: any number but 0 is on | The same as ticked: on `BlockNoGrab` all 15 pass |
 | Missing | The usual rule: `Block` has its four bars | "an ordinary block has a grab point along each of its four top edges, facing out" passes |
 | On the wrong object: on the copy in `LVL_Grabs` instead of the one in `COL_Grabs` | Nothing changes. `convert` asks `ledge_mark` only for a file whose name starts with `COL_`; in an `LVL_` file the property is kept as an ordinary custom property that nothing reads | With the tick moved off `BlockNoGrab.001`, the same 5 fail as in the first row |
 | Together with `Ledge` (this is `PlankBoth` as it stands) | No bars: `NoGrab` wins, because `ledge_mark` asks for it first | "with both properties NoGrab wins: none" passes |
@@ -937,11 +936,11 @@ are taken too, and a tick box is the safe one.
 
 | | |
 |---|---|
-| Value | On: ticked, any number but 0, or any text that is not empty |
+| Value | On: ticked, any number but 0, or any text but `off`, `no`, `false` and `0` |
 | Default | Off: only edges where a floor meets a wall below it are ledges |
 
-Unlike most properties, **off counts as not there**: unticked, 0 and empty text are the
-same as an object without the property.
+It is a [switch](blender-properties.md#switches-on-and-off): unticked, 0, empty text or
+`off` is the same as an object without the property.
 
 ### What it becomes in the game
 
@@ -1018,8 +1017,8 @@ Each row is a change to `examples/grabs/make-assets.py`, followed by
 | Change | What you see | What the checks report |
 |---|---|---|
 | Take it away: on `PlankLedge`, `{"Ledge": True}` becomes `{}` | The build prints `ledges: 10 pieces, 16.0 m in all, in 3x1 squares of 4 m`. The plank loses its bars; ✕ says "nothing to grab" | 5 fail: "... the grab points the build printed: 16 pieces", "a plank of one face with Ledge has its four open edges as grab points", "nothing else has any ...", "in front of the plank with Ledge it says: grab it, 2 m up", "on screen a yellow bar lies on the front edge ..." |
-| Zero or unticked: `{"Ledge": False}` or `{"Ledge": 0}` | The same as taking it away: `ledge_mark` in `tools/gltf2scene.py` asks only "is it true?" | The same 5 fail |
-| Text or a negative number: `{"Ledge": "yes"}`, `{"Ledge": -1}` | On, as a tick is: text that is not empty and any number but 0 are true to `ledge_mark` | All 15 pass |
+| Zero or unticked: `{"Ledge": False}` or `{"Ledge": 0}` | The same as taking it away: `ledge_mark` in `tools/gltf2scene.py` asks whether the switch is on | The same 5 fail |
+| Text or a negative number: `{"Ledge": "yes"}`, `{"Ledge": -1}` | On, as a tick is: any text but the words for off, and any number but 0 | All 15 pass |
 | On a closed box: on `Block`, `{}` becomes `{"Ledge": True}` | Nothing changes: the build still prints `ledges: 16 pieces, 24.0 m in all`. A closed box has no open edges, and its top edges were ledges already | All 15 pass |
 | On the ground: `("Ground", 0.0, "Ground", {})` becomes `("Ground", 0.0, "Ground", {"Ledge": True})` | The build prints `ledges: 44 pieces, 108.0 m in all, in 7x5 squares of 4 m (1506 bytes)`: the whole rim of the grass, 84 m of it, is a ledge. There is nothing below the rim, and `room_along` takes "nothing below" for a drop | 2 fail: "... the grab points the build printed: 16 pieces" and "nothing else has any: the ground, one face without Ledge, has no grab points" |
 | Hang the planks lower: `PLANK = (2.0, 2.0, 2.0)` becomes `PLANK = (2.0, 0.4, 2.0)` | The build prints `ledges: 10 pieces, 16.0 m in all`: 0.4 m above the ground is less than the 0.5 m drop of the rule, so even with `Ledge` the plank is a step, not a ledge | 6 fail: "... 16 pieces", "a plank of one face with Ledge has its four open edges ...", "nothing else has any ...", "the block with NoGrab and the plain plank still collide ..." (it looks for the plank at 2 m), "in front of the plank with Ledge it says: grab it, 2 m up", "on screen a yellow bar ..." |

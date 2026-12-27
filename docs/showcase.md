@@ -59,7 +59,7 @@ pattern: one `States` enum, systems per screen with `run_if(in_state(..))`, and
 (`Title`, `Options`, `Loading`, `Talk`, `Game`, `Paused`, `Ending`), and `main` is
 where they are wired:
 
-From `examples/gleamway/src/lib.rs`, lines 335-364:
+From `examples/gleamway/src/lib.rs`, lines 336-365:
 
 ```rust
         .init_state::<Screen>()
@@ -124,7 +124,7 @@ despawns them.
 
 The request for the autosave, in `world::arrive`:
 
-From `examples/gleamway/src/world.rs`, lines 376-382:
+From `examples/gleamway/src/world.rs`, lines 393-399:
 
 ```rust
 // Only asked for here: the notice comes on, and two frames later it is written.
@@ -197,7 +197,7 @@ chapters. *Collision* is the unseen shape of the level that stops the character.
 [Cameras](camera.md#a-camera-that-follows). `world::arrive` makes the camera's
 behaviour in four calls:
 
-From `examples/gleamway/src/world.rs`, lines 345-348:
+From `examples/gleamway/src/world.rs`, lines 365-368:
 
 ```rust
 let follow = FollowCamera::new(player)
@@ -287,6 +287,19 @@ play checked against the 20 ms of a PAL frame ([Performance](performance.md)).
 
 ![The pond: the character on a stepping stone over blue water, more stones ahead](images/examples/gleamway-pond.png)
 *The pond, the second level, where the script ends its walk.*
+
+## What it does by hand, and why
+
+The engine can do four things here by components that this game does itself. They
+were left so on purpose when the other examples were moved
+([ECS and state machines](ecs/before-and-after.md#what-was-left-alone-and-why)):
+
+| By hand | The component way | Why it stays |
+|---|---|---|
+| `world::walk` calls `Character::walk` | `MoveIntent` | After the walk on the level, the character is pushed out of a second collision of the game's own (the wall and the gate). The `MoveIntent` job walks on one collision. (The push could be a system of its own after the job, `.after(Ps2Systems::Jobs)`: [Order against the engine](lifecycle/engine.md). Here the walk is one function to read) |
+| `world::walk` reads `Actions` | `PlayerInput` and `ActionState` | One more job every frame, in the one game whose worst frame is to be checked on a console |
+| `world::walk` chooses "Walk" or "Idle" | `AnimateByState` | The table is read after the animation job of the frame: the change would show a frame later than it does, and this game's recorded run is kept the same to the frame |
+| `leave`, `curtain`, `loading`: a fade, `Levels::switch_to`, a loading bar | `LevelExit`, `LevelFade`, `LevelLoaded` | Three ways lead from screen to screen here (a plate, a menu, the end) and a door is one of them. Tried: a `LevelLoaded` reader and a second Bevy state for the curtain gave the same run and cost 195 KiB more of the program and 137 KB more of heap on a PC |
 
 ## What is not in it yet
 

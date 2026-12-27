@@ -120,7 +120,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`echoes`](volumes-and-places.md#the-echoes-example) | `.crossfade_music` at `examples/echoes/src/lib.rs` line 253; `MusicError` at line 75 | Two tunes change places with a crossfade; each call's answer is kept for a check |
-| [`gleamway`](../examples/gleamway.md) | `.crossfade_music` at `examples/gleamway/src/lib.rs` line 444 | Each place has its tune: `play_tune` crossfades to it unless it is the one playing |
+| [`gleamway`](../examples/gleamway.md) | `.crossfade_music` at `examples/gleamway/src/lib.rs` line 445 | Each place has its tune: `play_tune` crossfades to it unless it is the one playing |
 | [`jukebox`](#the-jukebox-example) | `.play_music` at `examples/jukebox/src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 | △ starts and stops `drift.wav`; a check asks for a file that is not there |
 | [`music`](#the-music-example) | `.play_music` at `examples/music/src/lib.rs` line 39; `MusicError` at line 21 | Starts `tune.wav` looping, after a missing file and one in the wrong format |
 

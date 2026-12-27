@@ -157,7 +157,7 @@ mesh, collision, list of objects and bounding ball.
   (`crates/bevy_ps2/src/tiles.rs`). Each tile still has one collision grid of at most
   64 cells a side, whose cells grow to cover a wider one (a 512 m tile: 8 m cells). The
   converter does not cut a level into tiles: they are made in Blender
-  ([From Blender](../BLENDER.md#a-world-in-tiles)). Example `fields`.
+  ([From Blender](../tiles.md#a-world-in-tiles)). Example `fields`.
 - **Used in:** no sourced example of fixed tiles (Jak and Daxter's world is in levels,
   two at a time, see [streaming](#streaming-the-world)).
 

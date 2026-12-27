@@ -86,7 +86,7 @@ not, so a system can find "the player".
 
 A component with named fields looks like this, in the small game `bricks`:
 
-From `examples/bricks/src/lib.rs`, lines 68-78:
+From `examples/bricks/src/lib.rs`, lines 93-103:
 
 ```rust
 #[derive(Component)]
@@ -249,10 +249,10 @@ could overlap, Bevy stops the program when the system first runs. `Without<..>` 
 it that they do not overlap, as in `bricks`, where the bat, the ball and the bricks all
 have a `Transform`:
 
-From `examples/bricks/src/lib.rs`, lines 274-276:
+From `examples/bricks/src/lib.rs`, lines 363-365:
 
 ```rust
-    mut bats: Query<&mut Transform, With<Bat>>,
+    bats: Query<&Transform, With<Bat>>,
     mut balls: Query<(&mut Transform, &mut Ball), Without<Bat>>,
     bricks: Query<(Entity, &Transform, &Brick), (Without<Bat>, Without<Ball>)>,
 ```
@@ -291,36 +291,40 @@ stops the program with the message `Resource does not exist`; `Option<Res<Arena>
 politely and gets `None`.
 
 When a resource has an obvious first value, derive `Default` as well and let Bevy make
-it with `init_resource`. `bricks` keeps what the player asks for each frame in one:
+it with `init_resource`. `forage`, a small game about a beetle, keeps what the player asks
+for each frame in one:
 
-From `examples/bricks/src/lib.rs`, lines 108-115:
+From `examples/forage/src/lib.rs`, lines 198-203:
 
 ```rust
-/// What the player (or the script) asks for this frame.
+/// Where the beetle is asked to go this frame: a direction no longer than 1.
 #[derive(Resource, Default)]
 struct Intent {
-    /// −1 (left) to 1 (right).
-    steer: f32,
-    serve: bool,
+    walk: Vec2,
     restart: bool,
 }
 ```
 
-From `examples/bricks/src/lib.rs`, lines 127-134:
+From `examples/forage/src/lib.rs`, lines 213-221:
 
 ```rust
     App::new()
         .add_plugins(Ps2Plugin)
-        .insert_resource(ClearColor(NIGHT))
+        .insert_resource(ClearColor(LAWN))
+        .insert_resource(Rng::new(0x9E37_79B9))
         .init_resource::<Intent>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (control, play, labels).chain())
+        .add_systems(Update, (control, walk, gather, glisten, labels).chain())
         .add_systems(First, checks)
         .run();
 ```
 
-`.init_resource::<Intent>()` starts it as `Intent::default()` (zero and two times
-`false`); `.insert_resource(ClearColor(NIGHT))` gives a resource a value you choose.
+`.init_resource::<Intent>()` starts it as `Intent::default()` (no direction, and
+`false`); `.insert_resource(ClearColor(LAWN))` gives a resource a value you choose.
+
+What belongs to one thing in the game is better a component on it. `bricks` and `hopper`
+keep the player's wish on the bat and on the hopper, where a second player would bring a
+second one ([Input as a component](input/more.md#input-as-a-component-actionstate)).
 
 ## Schedules: when a system runs
 
@@ -359,23 +363,27 @@ One frame, from top to bottom:
 First       the engine reads the controller        your checks look at the last picture
 PreUpdate
 Update      bounce, steer                          your game
-PostUpdate  the engine: animations, parents and children
+PostUpdate  the engine: characters, animations, parents and children
 Last        the engine draws, plays sound and shows the picture
 ```
 
 Systems in one schedule run in an order Bevy picks, unless you say. `(bounce, steer)`
 leaves it open, which is fine: the two touch different entities. `.chain()` says "in
-this order", as in the `main` of `bricks` just above:
+this order", as in the `main` of `forage`:
 
-From `examples/bricks/src/lib.rs`, lines 132-132:
+From `examples/forage/src/lib.rs`, line 219:
 
 ```rust
-        .add_systems(Update, (control, play, labels).chain())
+        .add_systems(Update, (control, walk, gather, glisten, labels).chain())
 ```
 
-so that the controller is first turned into an `Intent`, then the bat and the ball move
-by it, then the score on screen is brought up to date. Without it, `play` could read
-the `Intent` of this frame or of the one before.
+so that the controller is first turned into an `Intent`, then the beetle walks by it, then
+the drops it reached are gathered, and the score on screen is brought up to date last.
+Without it, `walk` could read the `Intent` of this frame or of the one before.
+
+Your systems can also be ordered against the engine's own work. The engine's systems have
+names, `Ps2Systems::Jobs` and others, for `.before(..)` and `.after(..)`. Few games need
+it: [`Ps2Systems`](reference.md#ps2systems).
 
 ## States: one screen at a time
 
@@ -503,7 +511,7 @@ A **plugin** packs a part of a game (its resources, messages and systems) under 
 name. It is a struct with a `build` function that adds them to the app. The plugin you
 always use is the engine's own, and it is made exactly so:
 
-From `crates/bevy_ps2/src/lib.rs`, lines 267-334:
+From `crates/bevy_ps2/src/lib.rs`, lines 353-420:
 
 ```rust
 pub struct Ps2Plugin;
@@ -722,64 +730,85 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](characters/intent.md#the-actors-example) | `Ps2Plugin` at `examples/actors/src/lib.rs` line 166 | Added after a `DisplaySettings` with the frame clock; characters that are walked by their actions |
 | [`aim`](aim/assist.md#the-aim-example) | `Ps2Plugin` at `examples/aim/src/lib.rs` line 171 | Runs the aim-assist test range: `Startup`, `Update`, and checks in `First` |
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Ps2Plugin` at `examples/aim-targets/src/lib.rs` line 151 | Runs a range loaded from Blender; the targets come from the level's properties |
 | [`assets`](assets.md#the-assets-example) | `Ps2Plugin` at `examples/assets/src/lib.rs` line 37 | Runs a program that loads a model, a picture and a sound by name in `Startup` |
-| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 90 | Added after a `DisplaySettings` with the frame clock, so the slide past the model repeats exactly |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 92 | Added after a `DisplaySettings` with the frame clock, so the slide past the model repeats exactly |
 | [`beep`](audio.md#the-beep-example) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 | Runs a sound test with only `Startup` and `Update` systems |
 | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
-| [`bricks`](examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 128 | Runs a whole small 2D game; `Update` is three chained systems |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 | Runs a small level with triggers, overlaps and a scripted character |
+| [`blast`](blast/example.md#the-blast-example) | `Ps2Plugin` at `examples/blast/src/lib.rs` line 209 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `Ps2Plugin` at `examples/bot/src/lib.rs` line 147 | In a tuple with Bevy's `StatesPlugin`: the game has a state, and each bot has one of its own |
+| [`bricks`](examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 146 | Runs a whole small 2D game; `Update` is six chained systems, three of them tied to a state |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 198 | Runs a small level with triggers, overlaps and a scripted character |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 | Runs a level seen through four kinds of camera in turn |
+| [`city`](city.md#the-city-example) | `Ps2Plugin` at `examples/city/src/lib.rs` line 145 | After a `DisplaySettings`; the game's own systems come with it and the tour is a plugin of its own (`tour::plugin`) |
 | [`climb`](climbing/climb.md#the-climb-example) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 | Runs a climbing figure on a scripted path |
 | [`cubes`](models.md#the-cubes-example) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 | Runs the first 3D program: lit cubes and a camera |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 | Added to an `App` kept in a variable (`let mut app`), so that the debugging script is added only with the `debug` feature |
 | [`display`](display.md#the-display-example) | `Ps2Plugin` at `examples/display/src/lib.rs` line 85 | Added after a `DisplaySettings`: the example of what must come before the plugin |
+| [`doors`](levels/flow.md#the-doors-example) | `Ps2Plugin` at `examples/doors/src/lib.rs` line 149 | In a tuple with `UiPlugin`, `LevelFlowPlugin` and Bevy's `StatesPlugin`: levels joined by doors, a fade and a loading state |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Ps2Plugin` at `examples/draw-distance/src/lib.rs` line 194 | Added after a `DisplaySettings` with the frame clock; a street seen with and without a draw distance |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Ps2Plugin` at `examples/dusk/src/lib.rs` line 96 | Runs a yard with baked light, coloured lights and blob shadows |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 | Runs a sound mixer worked from a menu |
 | [`embers`](particles/examples.md#the-embers-example) | `Ps2Plugin` at `examples/embers/src/lib.rs` line 156 | Runs 2D and 3D particle emitters and counts what they cost |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Ps2Plugin` at `examples/extras/src/lib.rs` line 186 | Added after a `DisplaySettings` with the frame clock, so billboards are seen from the same places each run |
 | [`feet`](ik.md#the-feet-example) | `Ps2Plugin` at `examples/feet/src/lib.rs` line 102 | Runs a character whose feet are placed on stairs each frame |
+| [`fields`](tiles/examples.md#the-fields-example) | `Ps2Plugin` at `examples/fields/src/lib.rs` line 121 | Runs a runner through a world of tiles that are loaded and unloaded round it |
 | [`fog`](effects/fog.md#the-fog-example) | `Ps2Plugin` at `examples/fog/src/lib.rs` line 78 | Runs fogged blocks and changes the fog while it runs |
 | [`forage`](examples/forage.md) | `Ps2Plugin` at `examples/forage/src/lib.rs` line 214 | Runs a whole small top-down game with sprites and a score |
 | [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `Ps2Plugin` at `examples/fullcolour/src/lib.rs` line 109 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
 | [`gallery`](examples/gallery.md) | `Ps2Plugin` at `examples/gallery/src/lib.rs` line 93 | Runs a stand that shows one Blender prop at a time |
-| [`gleamway`](examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 312; `small_app` at line 310 | Started with `small_app()` instead of `App::new()`; `Ps2Plugin` is first in a tuple of plugins |
+| [`gleamway`](examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 310; `small_app` at line 308 | Started with `small_app()` instead of `App::new()`; `Ps2Plugin` is first in a tuple of plugins |
 | [`grabs`](climbing.md#the-grabs-example) | `Ps2Plugin` at `examples/grabs/src/lib.rs` line 154 | Runs a yard from Blender and draws the edges that can be grabbed |
-| [`hopper`](examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 128 | Runs a whole small 3D platform game |
+| [`guards`](sight/guards.md#the-guards-example) | `Ps2Plugin` at `examples/guards/src/lib.rs` line 389 | Added after a `DisplaySettings` with the frame clock; guards that patrol, look and chase |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Ps2Plugin` at `examples/hitboxes/src/lib.rs` line 136 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
+| [`hopper`](examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 161 | Runs a whole small 3D platform game |
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 | Runs a sound playground with a level meter |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 | Runs a night scene with a sky picture, a shadow and a light |
 | [`launches`](assets/files.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
-| [`layers`](animation/layers.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
+| [`layers`](animation/layers.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 114 | Runs five figures that show animation layers side by side |
 | [`ledges`](climbing.md#the-ledges-example) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a character that vaults and grabs ledges |
-| [`levels`](levels/example.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
+| [`levels`](levels/example.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 177 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Ps2Plugin` at `examples/lifecycle/src/lib.rs` line 327 | In a tuple with Bevy's `StatesPlugin`; systems in nearly every schedule, each of which writes a line when it runs |
+| [`lod`](lod/examples.md#the-lod-example) | `Ps2Plugin` at `examples/lod/src/lib.rs` line 86 | Runs a runner up to a tower and back, to see its versions change |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Ps2Plugin` at `examples/lod-props/src/lib.rs` line 171 | Added after a `DisplaySettings` with the frame clock, so the slide past the urns repeats exactly |
 | [`menu`](ui.md#the-menu-example) | `Ps2Plugin` at `examples/menu/src/lib.rs` line 112 | In a tuple with `UiPlugin` and Bevy's `StatesPlugin`: four screens as states |
 | [`mist`](effects/fog.md#the-mist-example) | `Ps2Plugin` at `examples/mist/src/lib.rs` line 110 | Runs posts in fog and a pond whose water flows |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Ps2Plugin` at `examples/mixes/src/lib.rs` line 81 | Runs a picture-only test of blend modes: made in `Startup`, checked in `First` |
 | [`models`](models/materials.md#the-models-example) | `Ps2Plugin` at `examples/models/src/lib.rs` line 31 | Runs three shaded models that turn |
 | [`motor`](characters/intent.md#the-motor-example) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 | Added after a `DisplaySettings` with the frame clock, so characters move by the same steps every run |
+| [`moves`](characters/moves.md#the-moves-example) | `Ps2Plugin` at `examples/moves/src/lib.rs` line 246 | Added after a `DisplaySettings` with the frame clock, so that every dodge and dive has the same steps in every run |
 | [`music`](audio/music.md#the-music-example) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 | Runs music streamed from a file with a sound over it |
+| [`occluders`](occluders.md#the-occluders-example) | `Ps2Plugin` at `examples/occluders/src/lib.rs` line 292 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 | Runs a picture-only test: pictures loaded in `Startup`, checked in `First` |
+| [`platformer`](2d/bodies.md#the-platformer-example) | `Ps2Plugin` at `examples/platformer/src/lib.rs` line 242 | Runs bodies on a tile map, moved by their components |
 | [`players`](input/more.md#the-players-example) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 | Runs two squares for two controllers; all four systems chained in `Update` |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Ps2Plugin` at `examples/projectiles/src/lib.rs` line 136 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 | Runs a fish on bones with three animations |
 | [`quads`](first-programs.md#the-quads-example) | `Ps2Plugin` at `examples/quads/src/lib.rs` line 42 | The smallest app with a picture: `setup` in `Startup`, `bounce` and `steer` in `Update`, `checks` in `First` |
+| [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Ps2Plugin` at `examples/ragdoll/src/lib.rs` line 329 | Added after a `DisplaySettings` with the frame clock; a figure that goes limp on a flight of steps |
 | [`rally`](examples/rally.md) | `Ps2Plugin` at `examples/rally/src/lib.rs` line 99 | Runs a whole small 3D racing game |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Ps2Plugin` at `examples/reactions/src/lib.rs` line 198 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
+| [`rope`](rope.md#the-rope-example) | `Ps2Plugin` at `examples/rope/src/lib.rs` line 154 | Added after a `DisplaySettings` with the frame clock; four ropes, each with other numbers |
 | [`saves`](saves.md#the-saves-example) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 22 | Runs a memory card test with no `Update` system: the card is written and read back by the checks, in `First` |
 | [`scene`](examples/scene.md) | `Ps2Plugin` at `examples/scene/src/lib.rs` line 68 | Runs a walk-around level from Blender; `./x new` starts a game from its level |
 | [`screens`](ui/screens.md#the-screens-example) | `Ps2Plugin` at `examples/screens/src/lib.rs` line 267 | In a tuple with `UiPlugin` and Bevy's `StatesPlugin`: menus, a HUD and fades, with `OnEnter` and `OnExit` |
 | [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 | Runs a fountain of a few hundred quads inside the frame budget |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 | Runs textured, tinted and transparent sprites with text |
+| [`states`](animation/states.md#the-states-example) | `Ps2Plugin` at `examples/states/src/lib.rs` line 254 | Runs a figure whose animation follows what the game says it is doing |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `Ps2Plugin` at `examples/streaming/src/lib.rs` line 92 | Runs a runner across one long level that is spawned and despawned round it |
 | [`stress`](measuring/time-and-memory.md#the-stress-example) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 | Runs a 3D load test and prints where each frame's time went |
 | [`surfaces`](effects.md#the-surfaces-example) | `Ps2Plugin` at `examples/surfaces/src/lib.rs` line 120 | Runs a level whose surfaces are set by Blender properties |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a ball and a capsule swept through a level |
 | [`targets`](aim.md#the-targets-example) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; eight systems chained in `Update` |
 | [`tiles`](examples/tiles.md) | `Ps2Plugin` at `examples/tiles/src/lib.rs` line 400 | Runs a whole small side-scrolling scene with a tile map |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 | Runs the time helpers; one system is in `FixedUpdate`, eight are chained in `Update` |
-| [`walker`](characters.md#the-walker-example) | `Ps2Plugin` at `examples/walker/src/lib.rs` line 182 | Added after a `DisplaySettings` with the frame clock, so the walk repeats exactly |
+| [`walker`](characters.md#the-walker-example) | `Ps2Plugin` at `examples/walker/src/lib.rs` line 188 | Added after a `DisplaySettings` with the frame clock, so the walk repeats exactly |
+| [`workflow`](workflow/example.md#the-workflow-example) | `Ps2Plugin` at `examples/workflow/src/lib.rs` line 168 | In a tuple with `LevelFlowPlugin`; a yard whose objects are set up by kinds |
 
-Try it in `bricks`: open `examples/bricks/src/lib.rs`, and in `play` change
+Try it in `bricks`: open `examples/bricks/src/lib.rs`, and in `fly` change
 `mut balls: Query<(&mut Transform, &mut Ball), Without<Bat>>` to
 `mut balls: Query<(&mut Transform, &mut Ball)>`. Run `./x pc bricks --test`. It builds,
 prints `bricks`, and stops with the panic `error[B0001]` of

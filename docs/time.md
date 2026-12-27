@@ -96,7 +96,7 @@ this chapter stops and slows with it: timers ticked by `time.delta()`, delays,
 cooldowns, tweens, fixed steps. The clock to tell is `Time<Virtual>`. `examples/gleamway`
 pauses it when its pause menu opens and lets it go when the menu closes:
 
-From `examples/gleamway/src/lib.rs`, lines 823-826:
+From `examples/gleamway/src/lib.rs`, lines 824-827:
 
 ```rust
 /// Stops the game's clock, and with it everything the engine moves by itself (tweens,
@@ -105,7 +105,7 @@ fn open_paused(mut commands: Commands, mut clock: ResMut<Time<Virtual>>, kept: R
     clock.pause();
 ```
 
-From `examples/gleamway/src/lib.rs`, lines 853-855:
+From `examples/gleamway/src/lib.rs`, lines 854-856:
 
 ```rust
 fn resume_clock(mut clock: ResMut<Time<Virtual>>) {
@@ -199,7 +199,7 @@ fn scatter(
 again; `examples/gleamway` uses that for a camera that watches a gate open and is sent
 back when its delay is over:
 
-From `examples/gleamway/src/world.rs`, lines 750-755:
+From `examples/gleamway/src/world.rs`, lines 766-771:
 
 ```rust
     // Cut over to the camera at the gate (it glides: it has a `CameraBlend`), and back
@@ -273,7 +273,7 @@ for its footsteps. `step` is that cooldown; a step is heard while the character 
 on the ground, at most every 0.3 seconds, each at a pitch the generator picks (see
 [Random numbers that repeat](time/tweens.md#random-numbers-that-repeat)):
 
-From `examples/gleamway/src/world.rs`, lines 657-663:
+From `examples/gleamway/src/world.rs`, lines 673-679:
 
 ```rust
         // A footstep now and then, each at a pitch of its own.
@@ -349,7 +349,11 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](examples/gleamway.md) | `Delay` at `examples/gleamway/src/world.rs` line 427; `Cooldown` at line 321 | A `Cooldown` of 0.3 s between footsteps; a `Delay` that sends the gate's camera back and one that removes a popup |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `Delay` at `examples/bot/src/lib.rs` line 244 | How long a bot notices and searches |
+| [`gleamway`](examples/gleamway.md) | `Delay` at `examples/gleamway/src/world.rs` line 445; `Cooldown` at line 342 | A `Cooldown` of 0.3 s between footsteps; a `Delay` that sends the gate's camera back and one that removes a popup |
+| [`guards`](sight/guards.md#the-guards-example) | `Delay` at `examples/guards/src/lib.rs` line 101 | How long a guard waits, searches and returns |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Timer` at `examples/lifecycle/src/lib.rs` line 195 | Rings once every half second |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Delay` at `examples/reactions/src/lib.rs` line 419 | A crate that goes after a second |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Delay` at `examples/tweens/src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 | A delay that brings the stars, a cooldown on the fire button with its bar, a repeating `Timer` counted |
 
 ### What it costs
@@ -480,6 +484,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`display`](display.md#the-display-example) | `FixedUpdate` at `examples/display/src/lib.rs` line 95 | Counts the runs of `FixedUpdate`: with the frame clock, exactly one per update |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `FixedUpdate` at `examples/lifecycle/src/lib.rs` line 394 | A system that writes down when it runs |
 | [`tweens`](time/tweens.md#the-tweens-example) | `FixedUpdate` at `examples/tweens/src/lib.rs` line 172 | Counts steps of 40 ms and checks the count against `Time` |
 
 ### What it costs

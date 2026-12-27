@@ -410,7 +410,7 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](examples/gleamway.md) | `Menu` at `examples/gleamway/src/demo.rs` line 344; `MenuItem` at `examples/gleamway/src/lib.rs` line 499; `MenuChosen` at `examples/gleamway/src/demo.rs` line 342; `MenuChanged` at `examples/gleamway/src/lib.rs` line 612; `MenuBack` at line 614 | The title menu (NEW GAME, CONTINUE, OPTIONS), three volume sliders that move two at a press, and the pause menu of a whole game |
+| [`gleamway`](examples/gleamway.md) | `Menu` at `examples/gleamway/src/demo.rs` line 344; `MenuItem` at `examples/gleamway/src/lib.rs` line 500; `MenuChosen` at `examples/gleamway/src/demo.rs` line 342; `MenuChanged` at `examples/gleamway/src/lib.rs` line 613; `MenuBack` at line 615 | The title menu (NEW GAME, CONTINUE, OPTIONS), three volume sliders that move two at a press, and the pause menu of a whole game |
 | [`menu`](#the-menu-example) | `Menu` at `examples/menu/src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 | Title, options and pause menus from one helper function, with a look of its own |
 | [`screens`](ui/screens.md#the-screens-example) | `Menu` at `examples/screens/src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 | Title, options (a toggle, a slider), a list of eight levels that scrolls, and a pause menu |
 
@@ -644,6 +644,9 @@ The marks and the size of the menu's text are in [Menus: Try changing](#try-chan
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 349; `GamepadButton` at line 358 |
 | [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 169 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |
+| [Commands, and when changes apply](lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 305 |
+| [States](lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 122; `NextState` at line 318; `DespawnOnExit` at line 182 |
+| [Update systems](lifecycle/update.md) | `run_if` at `src/lib.rs` line 131 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 392 |
 | [Menus](#menus) | `Menu` at `src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |
 | [Pause](ui/screens.md#pause) | `Paused` at `src/lib.rs` line 66 |

@@ -352,9 +352,26 @@ every `match` that does not handle it becomes an error: the compiler shows you e
 place to change.
 
 `bricks`, a bat-and-ball game, keeps what is going on in such an enum, and its three
-lines of text in another:
+lines of text in another (the names in `#[derive(..)]` are the subject of
+[States](bevy-in-brief.md#states-one-screen-at-a-time)):
 
-From `examples/bricks/src/lib.rs`, lines 80-95:
+From `examples/bricks/src/lib.rs`, lines 113-123:
+
+```rust
+/// What the game is doing: its state machine. A change asked for with
+/// `NextState<Phase>` is made at the start of the next frame.
+#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Phase {
+    /// The ball rides on the bat until it is served.
+    #[default]
+    Serve,
+    Play,
+    Lost,
+    Cleared,
+}
+```
+
+From `examples/bricks/src/lib.rs`, lines 105-111:
 
 ```rust
 /// The three lines of text.
@@ -364,32 +381,20 @@ enum Label {
     Lives,
     Message,
 }
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Phase {
-    /// The ball rides on the bat until it is served.
-    Serve,
-    Play,
-    Lost,
-    Cleared,
-}
 ```
 
 The system that writes the text is a `match` inside a `match`:
 
-From `examples/bricks/src/lib.rs`, lines 382-399:
+From `examples/bricks/src/lib.rs`, lines 439-452:
 
 ```rust
-/// Rewrites the text when what it shows has changed.
-fn labels(game: Res<Game>, mut labels: Query<(&Label, &mut Text)>) {
-    if !game.is_changed() {
-        return;
-    }
+/// Rewrites the text. Runs when what it shows has changed: the score or the phase.
+fn labels(game: Res<Game>, phase: Res<State<Phase>>, mut labels: Query<(&Label, &mut Text)>) {
     for (label, mut text) in &mut labels {
         text.text = match label {
             Label::Score => format!("SCORE {:04}", game.score),
             Label::Lives => format!("LIVES {}", game.lives),
-            Label::Message => match game.phase {
+            Label::Message => match phase.get() {
                 Phase::Serve => "X: SERVE".into(),
                 Phase::Play => "".into(),
                 Phase::Lost => "THE NIGHT WINS - START: AGAIN".into(),
@@ -397,11 +402,10 @@ fn labels(game: Res<Game>, mut labels: Query<(&Label, &mut Text)>) {
             },
         };
     }
-}
 ```
 
 For each of the three lines of text, the outer `match` asks which line it is, and the
-inner one, for the message line, asks what phase the game is in. A `match` is a value,
+inner one, for the message line, asks what phase the game is in (`phase.get()`). A `match` is a value,
 so its result can be stored: here it becomes the new `text.text`. `format!` makes text
 with values put in ([macros](#macros-you-will-meet)), and `.into()` turns the fixed text
 `"X: SERVE"` into the `String` that a `Text` holds. `(label, mut text)` takes apart a
@@ -454,23 +458,24 @@ println!("found {n}");
 `if let` runs its block only when the pattern fits. `let ... else` is the other way
 round: when the pattern does not fit it runs the `else` block, which must leave the
 function; below it, `n` is an ordinary `u32`. That is how a Bevy system says "if there
-is no controller, there is nothing to do":
+is no player, there is nothing to do":
 
-From `examples/bricks/src/lib.rs`, lines 253-255:
+From `examples/bricks/src/lib.rs`, lines 289-291:
 
 ```rust
-let Some(gamepad) = gamepads.iter().next() else {
-    return;
-};
+    let Ok((bat, actions, mut wish)) = bats.single_mut() else {
+        return;
+    };
 ```
 
-`gamepads.iter().next()` is the first controller, if there is one. With none, the
-system returns at once, every frame, instead of crashing.
+`bats.single_mut()` answers with the one bat, if there is exactly one. With none, the
+system returns at once, every frame, instead of crashing. (It answers with a `Result`, the
+next paragraph's subject, so the pattern is `Ok(..)` and not `Some(..)`.)
 
 **`Result`** is the same idea for things that can fail: `Ok(value)` or `Err(error)`.
 Loading a file gives one, because the file may be missing:
 
-From `examples/hopper/src/lib.rs`, lines 145-149:
+From `examples/hopper/src/lib.rs`, lines 196-200:
 
 ```rust
 let level = scenes.load_level("Pond", &mut display, &mut meshes);
@@ -577,7 +582,7 @@ Both `Vec` and `String` take memory from the [heap](glossary.md#hardware) each t
 they grow. In code that runs every frame, avoid making new ones without need
 ([Performance](performance.md#game-code)). `bumps` says so in its own code:
 
-From `examples/bumps/src/lib.rs`, lines 77-97:
+From `examples/bumps/src/lib.rs`, lines 87-107:
 
 ```rust
 /// The yard's collision: what never changes, the door, and the two put together.
@@ -740,7 +745,7 @@ from; it is called with `::`, where a method is called with a dot.
 
 Every game here starts with the first of these lines, and most with all three:
 
-From `examples/bricks/src/lib.rs`, lines 17-19:
+From `examples/bricks/src/lib.rs`, lines 26-28:
 
 ```rust
 #![no_std]

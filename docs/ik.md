@@ -269,14 +269,13 @@ Edits to `examples/feet/src/lib.rs`; the example has 11 checks.
 
 ### Used in
 
-Every example in which `FootIk` or `Leg` is found (looked for by `tools/doc-page.py index`
-in every example's code, asset scripts and asset files; the words looked for are the ones
-in this sentence):
+Every example in which `FootIk` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`climb`](climbing/climb.md#the-climb-example) | `Leg` at `examples/climb/src/lib.rs` line 231 | `Leg::without_foot` names its figure's arms for a `HandIk`; it has no `FootIk` |
-| [`feet`](#the-feet-example) | `FootIk` at `examples/feet/src/lib.rs` line 207; `Leg` at line 210 | A `FootIk` with two legs of three bones on its one character, faded with `weight` |
+| [`feet`](#the-feet-example) | `FootIk` at `examples/feet/src/lib.rs` line 207 | A `FootIk` with two legs of three bones on its one character, faded with `weight` |
 
 ### What it costs
 
@@ -513,7 +512,7 @@ above.
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Strider.glb` |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 189; `.collision` at line 293 |
 | [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 244 |
-| [Feet on the ground](#feet-on-the-ground) | `FootIk` at `src/lib.rs` line 207; `Leg` at line 210 |
+| [Feet on the ground](#feet-on-the-ground) | `FootIk` at `src/lib.rs` line 207 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 247; `GamepadButton` at line 272 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 258 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 169; `Camera3d` at line 226 |

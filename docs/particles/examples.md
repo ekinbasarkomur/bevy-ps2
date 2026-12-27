@@ -358,6 +358,7 @@ All in `examples/embers/src/lib.rs`. Put the file back with `git checkout exampl
 | [Blend modes: glow and shade](../effects/blend-modes.md) | `Blend` at `src/lib.rs` line 238; `AlphaMode` at line 238 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 377; `GamepadButton` at line 404 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 476 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 672 |
 | [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 204 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 227 |
 | [Materials](../models/materials.md) | `AlphaMode` at `src/lib.rs` line 238; `.unlit` at line 204 |
@@ -655,6 +656,7 @@ All in `examples/sparks/src/lib.rs`. Put the file back with `git checkout exampl
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 120 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 122; `GamepadButton` at line 140 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 125 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 159 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 239 |
 | [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/lib.rs` line 79 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),

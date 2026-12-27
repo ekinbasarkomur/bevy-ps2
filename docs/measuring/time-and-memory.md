@@ -433,6 +433,7 @@ measuring program must prove about itself:
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 126 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 126; `GamepadButton` at line 159 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 127 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 185 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 108 |
 | [Materials](../models/materials.md) | `.smooth` at `src/lib.rs` line 203 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 324 |

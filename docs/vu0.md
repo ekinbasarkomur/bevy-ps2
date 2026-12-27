@@ -247,7 +247,7 @@ way in.
 
 **Meshes at the edge of the view** take one line:
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 1807-1809:
+From `crates/bevy_ps2/src/render3d.rs`, lines 1835-1837:
 
 ```rust
         let to_clip = guard_view_projection * model;

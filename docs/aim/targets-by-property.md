@@ -218,9 +218,8 @@ two properties themselves are under [The `AimTarget` property](#try-changing-1) 
 - **Targets made in code lose to targets from Blender**: a ticked `AimTarget` box
   arrives as priority 1, while `AimTarget::default()` is priority 0. Give both the same
   number.
-- **Unticking the box in Blender does not stop an object being a target**: the property
-  is still there, with the value 0, and any value makes the component. Remove the
-  property.
+- **A priority of 0 set in Blender makes no target**: 0 is a switch that is off. For an
+  ordinary target tick the box (priority 1) or give a small number.
 - **The help flips between two targets**: `stick` is 0, or the view moves further each
   frame than the lead covers.
 - **The view swings over a target**: an eased camera with `AimFrom::Transform`. Use
@@ -279,11 +278,10 @@ and `AimHeight` are added the same way, with the "New" button.*
 
 | | |
 |---|---|
-| Value | A number is the target's priority; a tick box arrives as 1 (ticked) or 0 (not ticked); text counts as 0 |
+| Value | A number is the target's priority; a ticked box is priority 1; text is priority 0. Unticked, 0 or `off`: no target ([switch](../blender-properties.md#switches-on-and-off)) |
 | Default | Not there: the object is never helped onto |
 
-It is the property's presence that makes a target, not its value: `AimTarget` = 0 is a
-target of priority 0.
+A target of priority 0 can only be made in code: in Blender 0 means off.
 
 ### What it becomes in the game
 
@@ -712,7 +710,7 @@ properties.
 | [Aim assist by property](targets-by-property.md) | `AimTarget` at `src/lib.rs` line 145; `AimAssist` at line 190; `AimFrom` at line 201; `AimHelp` at line 143 |
 | [The `AimTarget` property](#the-aimtarget-property) | `"AimTarget"` at `make-assets.py` line 31 |
 | [The `AimHeight` property](#the-aimheight-property) | `"AimHeight"` at `make-assets.py` line 31 |
-| [Assets by name](../assets.md#assets-by-name) | the file `assets/levels/LVL_Range.glb` |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/properties.json` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 151 |
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 70; `Value` at line 70 |
 | [Properties that become components](../blender-properties.md#properties-that-become-components) | `FromProperty` at `src/lib.rs` line 69; `Value` at line 70 |

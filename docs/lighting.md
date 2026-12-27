@@ -520,6 +520,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](city.md#the-city-example) | `Ambient` at `examples/city/src/lib.rs` line 204; `Sun` at line 206 | Daylight and one sun, for the figures and the cars |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Ambient` at `examples/dusk/src/lib.rs` line 100; `Sun` at line 189 | A dusk-blue and warm-brown ambient; its checks read the two suns that came from Blender |
 | [`fog`](effects/fog.md#the-fog-example) | `Ambient` at `examples/fog/src/lib.rs` line 148 | Inserts an `Ambient` part of the way through, to check that fog also fades meshes under coloured lights |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ambient` at `examples/lantern/src/lib.rs` line 131; `Sun` at line 274 | A dark night ambient and one bluish sun spawned in code as moonlight; the switch its point light needs |

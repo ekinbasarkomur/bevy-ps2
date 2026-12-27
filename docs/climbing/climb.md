@@ -515,7 +515,6 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 494 |
 | [The nearest surface, and overlaps](../collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_capsule` at `src/lib.rs` line 385 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 341 |
-| [Feet on the ground](../ik.md#feet-on-the-ground) | `Leg` at `src/lib.rs` line 231 |
 | [Hands on points](../ik.md#hands-on-points) | `HandIk` at `src/lib.rs` line 230 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 278; `GamepadButton` at line 332 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 280 |

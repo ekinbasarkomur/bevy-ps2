@@ -301,7 +301,7 @@ Verlet's method, instead of rigid bodies with joints.
 |---|---|
 | Runs on | main CPU first; its regular shape suits VU0 later |
 | Our status | **built, not run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn |
-| Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
+| Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision/ragdolls.md#points-and-sticks-ragdoll) |
 | Reach for it | a body that goes limp, a rope or a chain; `Ragdoll::speed()`, `stretch()` and the step's time (`examples/ragdoll` prints it) |
 | The rope alone | **built, not run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
 | Evidence for it | `examples/rope` (18 checks on a PC and the web); guide: [Ropes, chains and cables](../rope.md) |

@@ -82,7 +82,7 @@ a `Transform::from_xyz(..).looking_at(..)` is one.
 spawned with the level and waits with a low priority (see
 [Several cameras and glides between them](#several-cameras-and-glides-between-them)):
 
-From `examples/gleamway/src/world.rs`, lines 417-430:
+From `examples/gleamway/src/world.rs`, lines 435-448:
 
 ```rust
         commands.spawn((
@@ -176,7 +176,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `FixedCamera` at `examples/cameras/src/lib.rs` line 250; `RailCamera` at line 260 | A camera that watches from a corner with a narrower lens, and one that slides along three points |
-| [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 424 | Watches the gate sink when enough glints are found, then gives the view back |
+| [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 442 | Watches the gate sink when enough glints are found, then gives the view back |
 
 ### What it costs
 
@@ -351,7 +351,7 @@ four because any of them may be the one in use; a game with one camera has one.
 
 `examples/gleamway` shakes when its gate starts to sink:
 
-From `examples/gleamway/src/world.rs`, lines 746-749:
+From `examples/gleamway/src/world.rs`, lines 762-765:
 
 ```rust
     audio.play(sounds.gate, 255);
@@ -431,7 +431,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `CameraShake` at `examples/cameras/src/lib.rs` line 239 | One on each of the four cameras; ✕ adds 0.6 to all, and the checks measure how far the picture moved |
-| [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 359 | On the follow camera: 0.45 when the gate starts to sink |
+| [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 378 | On the follow camera: 0.45 when the gate starts to sink |
 
 ### What it costs
 
@@ -503,7 +503,7 @@ fixed one. The line of help already names the camera the view is going to.*
 [A bigger use: watching a gate open](#a-bigger-use-watching-a-gate-open)) by raising its number, and
 gives the view back when a timer on the same entity runs out:
 
-From `examples/gleamway/src/world.rs`, lines 750-755:
+From `examples/gleamway/src/world.rs`, lines 766-771:
 
 ```rust
     // Cut over to the camera at the gate (it glides: it has a `CameraBlend`), and back
@@ -514,7 +514,7 @@ From `examples/gleamway/src/world.rs`, lines 750-755:
     }
 ```
 
-From `examples/gleamway/src/world.rs`, lines 806-810:
+From `examples/gleamway/src/world.rs`, lines 822-826:
 
 ```rust
     for (mut priority, delay) in &mut watchers {
@@ -534,19 +534,24 @@ A level made in Blender usually has a camera object, and the loader gives it a
 It is made when the
 level is spawned, so it may well be "the camera made first". Either take it out of use:
 
-From `examples/hopper/src/lib.rs`, lines 216-220:
+From `examples/hopper/src/lib.rs`, lines 268-277:
 
 ```rust
-    // The level brings a camera of its own (handy for looking at it in Blender); the
-    // game uses the one that follows the hopper.
+/// The level brings a camera of its own (handy for looking at it in Blender); the game
+/// uses the one that follows the hopper.
+fn one_camera(
+    mut commands: Commands,
+    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
+) {
     for camera in &level_cameras {
         commands.entity(camera).remove::<Camera3d>();
     }
+}
 ```
 
-(`level_cameras` is a `Query<Entity, (With<Camera3d>, Without<FollowCamera>)>`), or give
-your own camera a `CameraPriority` above 0, as `gleamway` does with `CameraPriority(1)`
-on its follow camera.
+(`Without<FollowCamera>` spares the game's own camera. The system runs every frame, so it also
+catches the camera that comes back when the level is spawned again.) Or give your own camera
+a `CameraPriority` above 0, as `gleamway` does with `CameraPriority(1)` on its follow camera.
 
 ### Settings and defaults
 
@@ -595,7 +600,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
-| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
+| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 380; `Ease` at line 443 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
 
 ### What it costs
@@ -705,7 +710,7 @@ Three things to know:
 `examples/gleamway` uses the same call for a "+1" that appears where a glint was picked
 up; there, a point that is not in the picture simply gets no "+1":
 
-From `examples/gleamway/src/world.rs`, lines 704-713:
+From `examples/gleamway/src/world.rs`, lines 720-729:
 
 ```rust
         if let Some(on_screen) = view.world_to_screen(at.translation()) {
@@ -836,12 +841,14 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 | A marker and a name over the character's head; a ray back through the marker; a pick ray onto the ground; "up" on the stick from `view.eye()` |
+| [`city`](../city.md#the-city-example) | `View` at `examples/city/src/tour.rs` line 356 | Works out how large a building is on the screen, for its checks |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 | In its checks: finds the pixels where debug lines should be drawn |
 | [`display`](../display.md#the-display-example) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 | In its checks: where a cube's corner should be on screen, in each picture shape |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.world_to_screen` at `examples/extras/src/lib.rs` line 397; `View` at line 396 | In its checks: the pixel of the picture at a point of the world (`pixel_at`) |
-| [`gleamway`](../examples/gleamway.md) | `.world_to_screen` at `examples/gleamway/src/world.rs` line 704; `View` at line 678 | A "+1" in 2D where a glint was picked up |
+| [`gleamway`](../examples/gleamway.md) | `.world_to_screen` at `examples/gleamway/src/world.rs` line 720; `View` at line 694 | A "+1" in 2D where a glint was picked up |
 | [`grabs`](../climbing.md#the-grabs-example) | `.world_to_screen` at `examples/grabs/src/lib.rs` line 412; `View` at line 365 | In its checks: the pixel where each object should be |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `.world_to_screen` at `examples/lantern/src/lib.rs` line 439; `View` at line 413 | In its checks: the pixels of the floor that the lantern should light |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `.world_to_screen` at `examples/ragdoll/src/lib.rs` line 614; `.screen_to_ray` at line 545; `View` at line 503 | Finds the bone under the point on screen with `screen_to_ray`; the script aims with `world_to_screen` |
 | [`targets`](../aim.md#the-targets-example) | `.screen_to_ray` at `examples/targets/src/lib.rs` line 492; `View` at line 458 | The line of a shot from the middle of the screen |
 
 ### What it costs
@@ -1171,7 +1178,7 @@ put the file back with `git checkout examples/cameras`.
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 293 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 149 |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
-| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 223; `Swing` at line 225 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 223 |
 | [Fixed cameras and cameras on a rail](#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/lib.rs` line 250; `RailCamera` at line 260 |
 | [A first-person camera](#a-first-person-camera) | `FirstPerson` at `src/lib.rs` line 270 |
 | [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 239 |

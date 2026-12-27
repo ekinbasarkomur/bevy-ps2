@@ -105,7 +105,7 @@ if cfg!(target_arch = "mips64") && !cfg!(debug_assertions) {
 `stats.profile` splits the frame's work into its phases. It can be printed whole, as
 `examples/hopper` does beside its checks:
 
-From `examples/hopper/src/lib.rs`, lines 389-389:
+From `examples/hopper/src/lib.rs`, lines 475-475:
 
 ```rust
 println!("  {:?}", stats.profile);
@@ -209,60 +209,81 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](../characters/intent.md#the-actors-example) | `FrameStats` at `examples/actors/src/lib.rs` line 297 | The frame number its script and its checks go by |
 | [`aim`](../aim/assist.md#the-aim-example) | `FrameStats` at `examples/aim/src/lib.rs` line 294 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `FrameStats` at `examples/aim-targets/src/lib.rs` line 258 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`assets`](../assets.md#the-assets-example) | `FrameStats` at `examples/assets/src/lib.rs` line 95 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
-| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 146 | Reads `frame` (to act and check in fixed frames) and `triangles` |
+| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 148 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`beep`](../audio.md#the-beep-example) | `FrameStats` at `examples/beep/src/lib.rs` line 72 | Reads `frame` (to act and check in fixed frames) |
 | [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 | Reads `frame` (to act and check in fixed frames), `sprites` and `triangles` |
-| [`bricks`](../examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 235 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads` and `texts` |
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
+| [`blast`](../blast/example.md#the-blast-example) | `FrameStats` at `examples/blast/src/lib.rs` line 366 | The frame number its script and its checks go by |
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `FrameStats` at `examples/bot/src/lib.rs` line 459 | The frame number its script and its checks go by |
+| [`bricks`](../examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 285 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads` and `texts` |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 402 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 | Reads `frame` (to act and check in fixed frames) and `triangles` |
+| [`city`](../city.md#the-city-example) | `FrameStats` at `examples/city/src/lib.rs` line 365 | The triangles on its screen |
 | [`climb`](../climbing/climb.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`cubes`](../models.md#the-cubes-example) | `FrameStats` at `examples/cubes/src/lib.rs` line 90 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`debugs`](#the-debugs-example) | `FrameStats` at `examples/debugs/src/lib.rs` line 184 | Checks that the overlay's bars and counts are these numbers; the build without the tools reads `frame` and `triangles` alone |
 | [`display`](../display.md#the-display-example) | `FrameStats` at `examples/display/src/lib.rs` line 241 | Reads `frame` |
+| [`doors`](../levels/flow.md#the-doors-example) | `FrameStats` at `examples/doors/src/lib.rs` line 317 | The frame number its script and its checks go by |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `FrameStats` at `examples/draw-distance/src/lib.rs` line 359 | The triangles on its screen and in its checks |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `FrameStats` at `examples/dusk/src/lib.rs` line 184 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles`, `draw_3d_micros` and the `profile` |
 | [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `FrameStats` at `examples/echoes/src/lib.rs` line 178 | Reads `frame` (to act and check in fixed frames) and `work_micros` |
 | [`embers`](../particles/examples.md#the-embers-example) | `FrameStats` at `examples/embers/src/lib.rs` line 374 | Reads `frame` (to act and check in fixed frames), `work_micros`, `particles` and the `profile` |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `FrameStats` at `examples/extras/src/lib.rs` line 409 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles`, `billboards`, `instances`, `lod_reduced` and the `profile` |
 | [`feet`](../ik.md#the-feet-example) | `FrameStats` at `examples/feet/src/lib.rs` line 244 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
+| [`fields`](../tiles/examples.md#the-fields-example) | `FrameStats` at `examples/fields/src/lib.rs` line 175 | The frame number its script and its checks go by |
 | [`fog`](../effects/fog.md#the-fog-example) | `FrameStats` at `examples/fog/src/lib.rs` line 259 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`forage`](../examples/forage.md) | `FrameStats` at `examples/forage/src/lib.rs` line 302 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites` and `texts` |
 | [`fullcolour`](../2d/pictures.md#the-fullcolour-example) | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 | Reads `frame` (to act and check in fixed frames), `sprites` and `texts` |
 | [`gallery`](../examples/gallery.md) | `FrameStats` at `examples/gallery/src/lib.rs` line 166 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
 | [`gleamway`](../examples/gleamway.md) | `FrameStats` at `examples/gleamway/src/demo.rs` line 533 | Sums `work_micros` for each kind of screen and keeps the worst frame; prints both, and on a console checks the worst frame of play against a PAL frame |
 | [`grabs`](../climbing.md#the-grabs-example) | `FrameStats` at `examples/grabs/src/lib.rs` line 278 | Reads `frame` (to act and check in fixed frames) and `triangles` |
-| [`hopper`](../examples/hopper.md) | `FrameStats` at `examples/hopper/src/lib.rs` line 206 | Prints the `profile` beside its checks; `frame` decides when its script stops and its checks run |
+| [`guards`](../sight/guards.md#the-guards-example) | `FrameStats` at `examples/guards/src/lib.rs` line 740 | The frame number its script and its checks go by |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `FrameStats` at `examples/hitboxes/src/lib.rs` line 273 | The frame number its script and its checks go by |
+| [`hopper`](../examples/hopper.md) | `FrameStats` at `examples/hopper/src/lib.rs` line 339 | Prints the `profile` beside its checks; `frame` decides when its script stops and its checks run |
 | [`jukebox`](../audio/music.md#the-jukebox-example) | `FrameStats` at `examples/jukebox/src/lib.rs` line 181 | Reads `frame` (to act and check in fixed frames) and `work_micros` |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `FrameStats` at `examples/lantern/src/lib.rs` line 412 | Reads `frame`, `work_micros`, `triangles`, `draw_3d_micros` and the `profile` |
 | [`launches`](../assets/files.md#the-launches-example) | `FrameStats` at `examples/launches/src/lib.rs` line 150 | Reads `frame` (to act and check in fixed frames) |
-| [`layers`](../animation/layers.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
+| [`layers`](../animation/layers.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 216 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`ledges`](../climbing.md#the-ledges-example) | `FrameStats` at `examples/ledges/src/lib.rs` line 314 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
-| [`levels`](../levels/example.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 | Reads `frame` and `work_micros` |
+| [`levels`](../levels/example.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 473 | Reads `frame` and `work_micros` |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `FrameStats` at `examples/lifecycle/src/lib.rs` line 644 | The frame number its script and its checks go by |
+| [`lod`](../lod/examples.md#the-lod-example) | `FrameStats` at `examples/lod/src/lib.rs` line 155 | The frame number its script and its checks go by |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`menu`](../ui.md#the-menu-example) | `FrameStats` at `examples/menu/src/lib.rs` line 381 | Reads `frame` (to act and check in fixed frames), `quads` and `texts` |
 | [`mist`](../effects/fog.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `FrameStats` at `examples/mixes/src/lib.rs` line 319 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites`, `triangles`, `draw_3d_micros` and the `profile` |
 | [`models`](../models/materials.md#the-models-example) | `FrameStats` at `examples/models/src/lib.rs` line 117 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`motor`](../characters/intent.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
+| [`moves`](../characters/moves.md#the-moves-example) | `FrameStats` at `examples/moves/src/lib.rs` line 461 | The frame number its script and its checks go by |
 | [`music`](../audio/music.md#the-music-example) | `FrameStats` at `examples/music/src/lib.rs` line 69 | Reads `frame` (to act and check in fixed frames) and `work_micros` |
+| [`occluders`](../occluders.md#the-occluders-example) | `FrameStats` at `examples/occluders/src/lib.rs` line 472 | The triangles on its screen and in its checks |
 | [`pictures`](../2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 | Reads `frame` (to act and check in fixed frames), `work_micros`, `sprites` and `texts` |
+| [`platformer`](../2d/bodies.md#the-platformer-example) | `FrameStats` at `examples/platformer/src/lib.rs` line 454 | The frame number its script and its checks go by |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `FrameStats` at `examples/projectiles/src/lib.rs` line 284 | The frame number its script and its checks go by |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
 | [`quads`](../first-programs.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 | Prints the frame's work and period with its checks, and checks `work_micros` against the period on a console only |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `FrameStats` at `examples/ragdoll/src/lib.rs` line 500 | The frame number its script and its checks go by |
 | [`rally`](../examples/rally.md) | `FrameStats` at `examples/rally/src/lib.rs` line 531 | Keeps the slowest `work_micros` of its run and checks it against the frame's budget, on a console in a release build |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `FrameStats` at `examples/reactions/src/lib.rs` line 495 | The frame number its script and its checks go by |
+| [`rope`](../rope.md#the-rope-example) | `FrameStats` at `examples/rope/src/lib.rs` line 410 | The frame number its script and its checks go by |
 | [`saves`](../saves.md#the-saves-example) | `FrameStats` at `examples/saves/src/lib.rs` line 37 | Reads `frame` (to act and check in fixed frames) |
 | [`scene`](../examples/scene.md) | `FrameStats` at `examples/scene/src/lib.rs` line 246 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles`, `draw_3d_micros` and the `profile` |
 | [`screens`](../ui/screens.md#the-screens-example) | `FrameStats` at `examples/screens/src/lib.rs` line 816 | Reads `frame` (to act and check in fixed frames), `quads`, `sprites` and `texts` |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `texts` and `draw_2d_micros` |
 | [`sprites`](../2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 | Writes `frame` on screen as a counter, and prints the counts of quads, sprites and texts with its checks |
+| [`states`](../animation/states.md#the-states-example) | `FrameStats` at `examples/states/src/lib.rs` line 469 | The frame number its script and its checks go by |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `FrameStats` at `examples/streaming/src/lib.rs` line 142 | The frame number its script and its checks go by |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 | Prints the whole profile for each grid of meshes and writes the times on screen: the example to measure a console with |
 | [`surfaces`](../effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`targets`](../aim.md#the-targets-example) | `FrameStats` at `examples/targets/src/lib.rs` line 347 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`tiles`](../examples/tiles.md) | `FrameStats` at `examples/tiles/src/lib.rs` line 580 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites`, `texts` and `tiles` |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `FrameStats` at `examples/tweens/src/lib.rs` line 309 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites` and `texts` |
-| [`walker`](../characters.md#the-walker-example) | `FrameStats` at `examples/walker/src/lib.rs` line 323 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
+| [`walker`](../characters.md#the-walker-example) | `FrameStats` at `examples/walker/src/lib.rs` line 329 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `FrameStats` at `examples/workflow/src/lib.rs` line 278 | The frame number its script and its checks go by |
 
 ### What it costs
 
@@ -587,6 +608,7 @@ More to try is under [Try changing](../debugging.md#try-changing).
 | [The controller](../input.md#the-controller) | `GamepadButton` at `src/script.rs` line 88 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/script.rs` line 214 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/script.rs` line 92; `self_play` at `src/lib.rs` line 185 |
+| [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/script.rs` line 245 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 138; `Camera3d` at line 163 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 190 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),

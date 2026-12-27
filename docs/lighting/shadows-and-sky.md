@@ -192,8 +192,9 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `BlobShadow` at `examples/draw-distance/src/lib.rs` line 243 | A shadow that goes with its crate when the crate is out of range |
 | [`dusk`](examples.md#the-dusk-example) | `BlobShadow` at `examples/dusk/src/lib.rs` line 125 | A ball and a crate with plain shadows on the paving, the ramp and the platform of a Blender level |
-| [`gleamway`](../examples/gleamway.md) | `BlobShadow` at `examples/gleamway/src/world.rs` line 324 | The player's character has a plain shadow of 0.45 m on the level's floor |
+| [`gleamway`](../examples/gleamway.md) | `BlobShadow` at `examples/gleamway/src/world.rs` line 345 | The player's character has a plain shadow of 0.45 m on the level's floor |
 | [`lantern`](examples.md#the-lantern-example) | `BlobShadow` at `examples/lantern/src/lib.rs` line 285 | A fitted, black shadow that is cut off at a ledge and lies on two treads of a stair |
 | [`mist`](../effects/fog.md#the-mist-example) | `BlobShadow` at `examples/mist/src/lib.rs` line 155 | A shadow on a floor given by hand (`ground: Some(0.0)`), to check that fog fades a shadow with its ground |
 
@@ -424,6 +425,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](../city.md#the-city-example) | `Sky` at `examples/city/src/lib.rs` line 203 | A sky whose lower colour is the fog's |
 | [`dusk`](examples.md#the-dusk-example) | `Sky` at `examples/dusk/src/lib.rs` line 98 | Night blue overhead, the last orange at the horizon, dark land below |
 | [`lantern`](examples.md#the-lantern-example) | `Sky` at `examples/lantern/src/lib.rs` line 129; `SkyPicture` at line 232 | A night sky with a 256x64 strip of hills, stars and a tower over it, which comes round five times in a full turn |
 | [`mist`](../effects/fog.md#the-mist-example) | `Sky` at `examples/mist/src/lib.rs` line 112 | A sky whose horizon and lower colour are the fog's colour, so that the level's far end joins it |

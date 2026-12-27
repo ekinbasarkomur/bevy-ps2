@@ -94,7 +94,7 @@ For a change spread over several frames (a level that loads a part each frame),
 clears the screen when the game is ready. `examples/gleamway` leaves every screen this
 way:
 
-From `examples/gleamway/src/lib.rs`, lines 452-455:
+From `examples/gleamway/src/lib.rs`, lines 453-456:
 
 ```rust
 fn leave(go: Go, fade: &mut Fade, pending: &mut Pending) {
@@ -176,7 +176,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Fade` at `examples/gleamway/src/demo.rs` line 533; `FadeCovered` at `examples/gleamway/src/lib.rs` line 670 | `cover` before every change of screen or level, a loading screen above `Fade::Z`, `uncover` when the level is in |
+| [`doors`](../levels/flow.md#the-doors-example) | `Fade` at `examples/doors/src/lib.rs` line 262 | The word of the loading screen stands over the fade |
+| [`gleamway`](../examples/gleamway.md) | `Fade` at `examples/gleamway/src/demo.rs` line 533; `FadeCovered` at `examples/gleamway/src/lib.rs` line 671 | `cover` before every change of screen or level, a loading screen above `Fade::Z`, `uncover` when the level is in |
 | [`screens`](#the-screens-example) | `Fade` at `examples/screens/src/lib.rs` line 620; `FadeCovered` at line 700; `FadeFinished` at line 701 | `start` on PLAY and on QUIT TO TITLE; the state is swapped on `FadeCovered`; the checks read the covered frame's pixels |
 
 ### What it costs
@@ -325,7 +326,8 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 826 | START (through an action) opens a pause state with RESUME, OPTIONS and TITLE; the clock is paused so tweens and animations stop |
+| [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 827 | START (through an action) opens a pause state with RESUME, OPTIONS and TITLE; the clock is paused so tweens and animations stop |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Paused` at `examples/lifecycle/src/lib.rs` line 107; `.pause` at line 627 | The clock stops while the pause is on |
 | [`menu`](../ui.md#the-menu-example) | `Paused` at `examples/menu/src/lib.rs` line 66 | A pause screen as a state only: the game's system is not run, the clock is left alone |
 | [`screens`](#the-screens-example) | `Paused` at `examples/screens/src/lib.rs` line 142; `.pause` at line 540 | A pause state and a paused clock; the checks prove both stood still |
 
@@ -472,7 +474,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 796 | The story at the start of a new game and a line at its end, 30 letters a second on a panel along the bottom |
+| [`gleamway`](../examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 797 | The story at the start of a new game and a line at its end, 30 letters a second on a panel along the bottom |
 | [`screens`](#the-screens-example) | `TextBox` at `examples/screens/src/lib.rs` line 587; `TextBoxFinished` at line 734 | ✕ in the game opens a box that types two pages; the checks watch it half typed and the prompt blinking |
 
 ### What it costs
@@ -763,6 +765,10 @@ a whole:
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 770; `GamepadButton` at line 310 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 365 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 604 |
+| [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/lib.rs` line 534 |
+| [States](../lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 286; `OnExit` at line 290; `NextState` at line 618; `DespawnOnExit` at line 385 |
+| [Update systems](../lifecycle/update.md) | `run_if` at `src/lib.rs` line 298 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 907 |
 | [Menus](../ui.md#menus) | `Menu` at `src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |
 | [Panels, bars and icons](hud.md#panels-bars-and-icons) | `NineSlice` at `src/lib.rs` line 177; `Bar::new` at line 491 |

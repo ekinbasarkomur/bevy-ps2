@@ -307,31 +307,45 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` | One level from Blender, loaded with `load_level("Range", ..)` |
+| [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | the file `examples/aim-targets/assets/properties.json` | One level from Blender, loaded with `load_level("Range", ..)` |
 | [`assets`](#the-assets-example) | the file `examples/assets/assets/chime.wav` | A model, a picture and a sound, each loaded by name |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | the file `examples/auto-lod/assets/lod.toml` | A prop, and a `lod.toml` that the converter reads and does not copy |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` | A level kept as `.gltf` text; asked for as `levels/LVL_Bumps.scn` |
+| [`blast`](blast/example.md#the-blast-example) | the file `examples/blast/assets/properties.json` | The list of its properties, written by the build; the yard with its barrels |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/properties.json` | A level kept as `.gltf` text; asked for as `levels/LVL_Bumps.scn` |
+| [`city`](city.md#the-city-example) | the file `examples/city/assets/properties.json` | The list of its kinds and properties; tiles, props and a character |
 | [`climb`](climbing/climb.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` | A character with its animations, from `characters/` |
+| [`doors`](levels/flow.md#the-doors-example) | the file `examples/doors/assets/properties.json` | The list of its properties; its two levels |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | the file `examples/draw-distance/assets/lod.toml` | The size of the ground's pieces |
 | [`dusk`](lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` | A level and its collision, two files that `load_level("Yard", ..)` reads together |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | the file `examples/echoes/assets/day.wav` | Two tunes read from their files as they play |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` | A character and two props |
 | [`feet`](ik.md#the-feet-example) | the file `examples/feet/assets/characters/CH_Strider.glb` | A character with a skeleton |
+| [`fields`](tiles/examples.md#the-fields-example) | the file `examples/fields/assets/collision/COL_Field_10x20.glb` | A tile's collision: one file a tile |
 | [`fullcolour`](2d/pictures.md#the-fullcolour-example) | the file `examples/fullcolour/assets/gradient-reduced.png` | Two PNG files: one reduced to a palette by the build, one named `.full.png` and kept whole |
 | [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` | A level and five props |
 | [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/gate.png` | A whole game's files: levels, props, a character, PNG pictures and music |
 | [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` | A level and its collision |
-| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` | A level, its collision, a character and a prop |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | the file `examples/hitboxes/assets/characters/CH_Fencer.glb` | The fencer |
+| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/properties.json` | A level, its collision, a character and a prop |
 | [`jukebox`](audio/music.md#the-jukebox-example) | the file `examples/jukebox/assets/drift.wav` | One tune, read as it plays |
 | [`layers`](animation/layers.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` | A character with its animations |
 | [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` | Two levels that take turns in memory, and a character that stays |
+| [`lod`](lod/examples.md#the-lod-example) | the file `examples/lod/assets/collision/COL_Lookout.glb` | The hill's collision; the tower's four versions |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/lod.toml` | A prop, and a `lod.toml` for the converter |
 | [`music`](audio/music.md#the-music-example) | the file `examples/music/assets/stereo.wav` | A tune that plays, and a stereo file that music refuses |
+| [`occluders`](occluders.md#the-occluders-example) | the file `examples/occluders/assets/properties.json` | The list of its properties; the street |
 | [`oops`](troubleshooting.md#the-oops-example) | the file `examples/oops/assets/oops.txt` | A text file, read as bytes with `ps2_rt::fs::asset` |
 | [`pictures`](2d/pictures.md#the-pictures-example) | the file `examples/pictures/assets/hills.qoi` | Three QOI pictures read by full path (`host:hills.qoi`), and one built in with `include_bytes!` |
 | [`puppet`](animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` | A character and a level |
+| [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | the file `examples/ragdoll/assets/characters/CH_Doll.glb` | The figure that falls |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` | A circuit, its collision, a car and four props |
+| [`reactions`](hits/reactions.md#the-reactions-example) | the file `examples/reactions/assets/characters/CH_Walker.glb` | The walker |
+| [`rope`](rope.md#the-rope-example) | the file `examples/rope/assets/properties.json` | The list of its properties; the level with the bell rope |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` | A level, its collision, a character and two props: the layout a new game starts from |
+| [`states`](animation/states.md#the-states-example) | the file `examples/states/assets/characters/CH_States.glb` | The figure and its animations |
+| [`streaming`](tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/collision/COL_Meadow.glb` | The meadow's collision; its props |
 | [`surfaces`](effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` | One level |
+| [`workflow`](workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/properties.json` | The list of its kinds and fields, written by the build |
 
 A game made with `./x new` starts with a copy of `scene`'s `assets/` and `art/`.
 

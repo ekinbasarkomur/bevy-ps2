@@ -508,8 +508,13 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`blast`](blast/example.md#the-blast-example) | `DebugPlugin` at `examples/blast/src/lib.rs` line 221 | The shapes of its hits, drawn while debugging is on |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 | Draws one of every shape, shows colliders, opens the overlay, flies the camera and stops, steps and slows the clock, from a script and a recording |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `DebugPlugin` at `examples/hitboxes/src/lib.rs` line 144 | The hit areas, drawn while debugging is on |
 | [`ledges`](climbing.md#the-ledges-example) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 | Draws the grab points near the character, and a cross where a vault or a grab would put the hands |
+| [`occluders`](occluders.md#the-occluders-example) | `DebugPlugin` at `examples/occluders/src/lib.rs` line 307; `DebugDraw` at line 575 | Lines from what is hidden to the block that hides it |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DebugPlugin` at `examples/projectiles/src/lib.rs` line 152 | The shapes of its hits, drawn while debugging is on |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `DebugPlugin` at `examples/reactions/src/lib.rs` line 206 | The hit area of its blade, drawn while debugging is on |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 | Draws the level's triangles near its ball and capsule, the capsule, and where each sweep stopped |
 | [`targets`](aim.md#the-targets-example) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 | Draws each shot's line as far as its hit, and the blade's capsule |
 

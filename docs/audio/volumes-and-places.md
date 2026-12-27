@@ -52,7 +52,7 @@ To put a sound in another group, start it with `play_with` and a
 [`Playback`](../reference.md#playback) that names the group. `examples/gleamway` plays a
 short tone as a line of speech when its text box opens:
 
-From `examples/gleamway/src/lib.rs`, lines 784-791:
+From `examples/gleamway/src/lib.rs`, lines 785-792:
 
 ```rust
     // A voice, in the voice group: its own slider in the options.
@@ -181,7 +181,7 @@ From `examples/echoes/src/lib.rs`, lines 250-262:
 A game with a tune per place wants "this tune, unless it is already playing".
 `gleamway` wraps that in a small function:
 
-From `examples/gleamway/src/lib.rs`, lines 440-449:
+From `examples/gleamway/src/lib.rs`, lines 441-450:
 
 ```rust
 /// Starts `tune` unless it is the one playing: it fades in while the other fades out.
@@ -250,7 +250,7 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 | Example | Where | What it does there |
 |---|---|---|
 | [`echoes`](#the-echoes-example) | `.set_volumes` at `examples/echoes/src/lib.rs` line 248; `Group` at line 303; `Playback` at line 268; `.fade_out` at line 266; `.fade_out_music` at line 260 | A menu of the four controls; a hum that fades in and out; music that fades out; a ping in the voice group |
-| [`gleamway`](../examples/gleamway.md) | `.set_volumes` at `examples/gleamway/src/lib.rs` line 416; `Group` at line 632; `Playback` at line 645 | Sliders in an options menu, kept in the save; a sample of each group played when its slider moves; speech in the voice group |
+| [`gleamway`](../examples/gleamway.md) | `.set_volumes` at `examples/gleamway/src/lib.rs` line 417; `Group` at line 633; `Playback` at line 646 | Sliders in an options menu, kept in the save; a sample of each group played when its slider moves; speech in the voice group |
 
 ### What it costs
 
@@ -305,7 +305,7 @@ only moves the entity (the system `circle` changes its `Transform`), and the buz
 with it. In a 3D game it is the same line on a model, as on the humming stone of
 `examples/gleamway`:
 
-From `examples/gleamway/src/world.rs`, lines 440-448:
+From `examples/gleamway/src/world.rs`, lines 458-466:
 
 ```rust
         commands.spawn((
@@ -349,7 +349,7 @@ exists of:
 Mark an entity when the camera is not where the ears should be. `gleamway` has a camera
 high above its character, and listens from the character:
 
-From `examples/gleamway/src/world.rs`, lines 316-323:
+From `examples/gleamway/src/world.rs`, lines 337-344:
 
 ```rust
                 .spawn((
@@ -500,7 +500,8 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`echoes`](#the-echoes-example) | `SoundEmitter` at `examples/echoes/src/lib.rs` line 282; `SoundListener` at line 142 | A looped buzz that circles the listener, with the two speakers' levels as bars; a ping played once from the left |
-| [`gleamway`](../examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 442; `SoundListener` at line 323 | A humming stone and a humming beacon, heard from where the character stands, not from the camera |
+| [`gleamway`](../examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 460; `SoundListener` at line 344 | A humming stone and a humming beacon, heard from where the character stands, not from the camera |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `SoundEmitter` at `examples/reactions/src/lib.rs` line 412 | The pop of a crate, heard from where it stood |
 
 ### What it costs
 
@@ -774,6 +775,7 @@ example. Four more:
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 178 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 178; `GamepadButton` at line 220 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 181 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 299 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 483 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

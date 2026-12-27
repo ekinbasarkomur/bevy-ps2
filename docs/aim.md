@@ -350,6 +350,10 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`blast`](blast/example.md#the-blast-example) | `HitFilter` at `examples/blast/src/lib.rs` line 59 | Its blade and rocket hit dummies and barrels only |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `HitFilter` at `examples/hitboxes/src/lib.rs` line 207; `.hits_in_capsule` at line 345 | The swing hits only dummies; the same question is asked by hand to compare |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `HitFilter` at `examples/projectiles/src/lib.rs` line 267; `FirstHit` at line 544 | Balls and shots hit only dummies; the checks read what the first hit was |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `HitFilter` at `examples/reactions/src/lib.rs` line 349 | The blade hits only dummies |
 | [`targets`](#the-targets-example) | `HitFilter` at `examples/targets/src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168; `HitStats` at line 179; `.aimed_at` at line 468; `.hits_in_capsule` at line 538; `.ray_colliders` at line 700 | The crosshair and the shots (`aimed_at`), the swing (`hits_in_capsule`, `HitOnce`), the cost on screen (`HitStats`), and other filters asked along the same lines in its checks |
 
 No other example asks a hit query yet, so there is nowhere else to try it.

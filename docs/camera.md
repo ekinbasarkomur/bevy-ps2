@@ -32,6 +32,8 @@ has been timed there.
 | Want | Add to the camera's entity | Part |
 |---|---|---|
 | A camera behind the player, out of the walls | [`FollowCamera`](reference.md#followcamera) | [A camera that follows](#a-camera-that-follows) |
+| A camera set up in Blender | the [`FollowCamera` property](#the-followcamera-cameradistance-and-cameraheight-properties) on the camera object | the same |
+| A thing or a 2D camera that follows on a spring | [`SpringFollow`](reference.md#springfollow), [`Follow2d`](reference.md#follow2d) | [Following, by property](sight/following.md) |
 | A camera in a corner that watches; one that slides along a line | [`FixedCamera`](reference.md#fixedcamera), [`RailCamera`](reference.md#railcamera) | [Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) |
 | Looking around through the character's eyes | [`FirstPerson`](reference.md#firstperson) | [A first-person camera](camera/more-cameras.md#a-first-person-camera) |
 | A shake | [`CameraShake`](reference.md#camerashake) | [Camera shake](camera/more-cameras.md#camera-shake) |
@@ -100,7 +102,7 @@ spawned adds the job that moves them all.
 The fields of a `FollowCamera` are public; set the ones that have no builder after
 `new`. `examples/hopper` makes its camera a little slower:
 
-From `examples/hopper/src/lib.rs`, lines 177-180:
+From `examples/hopper/src/lib.rs`, lines 235-238:
 
 ```rust
     let mut follows = FollowCamera::new(player)
@@ -202,7 +204,7 @@ When a door opens, build the collision again without the door and put it in the 
 one's place; the camera sees the change at once, because it asks for the collision by
 its `SceneId` every frame. `examples/gleamway` does this for its gate:
 
-From `examples/gleamway/src/world.rs`, lines 735-738:
+From `examples/gleamway/src/world.rs`, lines 751-754:
 
 ```rust
     if let Some(works) = run.works {
@@ -258,7 +260,7 @@ A camera on a fixed side knows its direction without looking at where it is.
 `examples/gleamway` reads it from `yaw`, and swings the camera with the shoulder buttons
 by changing `yaw` itself:
 
-From `examples/gleamway/src/world.rs`, lines 617-634:
+From `examples/gleamway/src/world.rs`, lines 633-650:
 
 ```rust
     // L1 and R1 (or the right stick) swing the camera round: to the right turns the
@@ -301,7 +303,7 @@ From `examples/motor/src/lib.rs`, lines 334-350:
 
 `examples/walker` turns on everything else a follow camera can do:
 
-From `examples/walker/src/lib.rs`, lines 280-301:
+From `examples/walker/src/lib.rs`, lines 286-307:
 
 ```rust
     // The camera: the right stick of controller 1 turns and tilts it, L2 brings it over
@@ -341,7 +343,7 @@ game says when: it sets `aim` to 1 while the aim button is held and to 0 when it
 go, and the camera eases there and back by itself (`aiming` says how far it is,
 `aim_speed` how quickly it goes).
 
-From `examples/walker/src/lib.rs`, lines 398-406:
+From `examples/walker/src/lib.rs`, lines 404-412:
 
 ```rust
 /// L2 held: the camera goes to its place over the shoulder (it eases there itself).
@@ -370,7 +372,7 @@ uses the same constant for both. `margin` is not used then: the ball is the marg
 the camera may come right up to the head. When it does (a wall right behind the player),
 hide the player rather than show its inside:
 
-From `examples/walker/src/lib.rs`, lines 408-424:
+From `examples/walker/src/lib.rs`, lines 414-430:
 
 ```rust
 /// A wall right behind the character brings the camera into its head: then it is not
@@ -468,19 +470,20 @@ Rows that name a function were read from the code; every other row was run.
 
 ### Used in
 
-Every example in which `FollowCamera` or `Swing` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
+Every example in which `FollowCamera` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 | On a fixed side, swung by the right stick, kept out of the wall |
-| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
-| [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 | Always on the same side of the hopper, a little slower (`speed` 4) |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 147 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 | On a fixed side, swung by the right stick, kept out of the wall |
+| [`city`](city.md#the-city-example) | `FollowCamera` at `examples/city/src/lib.rs` line 262 | 7 m behind the player and 3.2 m above, turned with the right stick |
+| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
+| [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 235 | Always on the same side of the hopper, a little slower (`speed` 4) |
 | [`motor`](characters/intent.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
 | [`scene`](examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 | The smallest one: `Swing::Free`, no stick, no walls |
-| [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 | Tilts, aims over the shoulder, keeps a ball's width out of walls, eases with a spring |
+| [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 288 | Tilts, aims over the shoulder, keeps a ball's width out of walls, eases with a spring |
 
 Three experiments in other examples, each run:
 
@@ -515,6 +518,93 @@ Three experiments in other examples, each run:
 - The player is followed where its `Transform` puts it this frame. A target that is a
   child of something else is followed where it was drawn last frame (`Frame::place` in
   `crates/bevy_ps2/src/camera.rs`).
+
+## The `FollowCamera`, `CameraDistance` and `CameraHeight` properties
+
+### What it does
+
+`FollowCamera` on a level's camera object names the object the camera follows. The other
+two say how far behind and how high above it stands.
+
+### Where to put it in Blender
+
+On the **camera** object of the level: Object Properties → Custom Properties → New. The
+value of `FollowCamera` is the other object's name, as text.
+
+### Value and default
+
+| Property | Value | Default | What it does |
+|---|---|---|---|
+| `FollowCamera` | text: the name of an object of the same scene | not there: the camera stands still | The object followed |
+| `CameraDistance` | a number: metres | 7 | How far behind |
+| `CameraHeight` | a number: metres | 3.5 | How high above |
+
+The last two are read only beside `FollowCamera`.
+
+### What it becomes in the game
+
+A [`FollowCamera`](reference.md#followcamera) on the camera's entity, once the game has
+said so. The property names another object, so it is registered with
+`property_in_scene`:
+
+In outline (not from an example):
+
+```rust
+app.property_in_scene::<FollowCamera>("FollowCamera");
+```
+
+### The same from code
+
+`FollowCamera::new(target).at(distance, height)`. That is what the property's own rule
+does:
+
+From `crates/bevy_ps2/src/camera.rs`:
+
+```rust
+        if let Some(target) = scene.named(value) {
+            let usual = FollowCamera::new(target);
+            let distance = all.number("CameraDistance").unwrap_or(usual.distance);
+            let height = all.number("CameraHeight").unwrap_or(usual.height);
+            entity.insert(usual.at(distance, height));
+        }
+```
+
+### What the converter and the loader do
+
+The converter writes the three as they are. When the scene is spawned and all of its
+objects have an entity, `FollowCamera::from_scene` in `crates/bevy_ps2/src/camera.rs`
+looks the name up in that scene.
+
+### Try changing
+
+Not run: no example sets these properties. Each row follows from the rule above.
+
+| Change | What happens |
+|---|---|
+| The name of an object that is not in the scene | No component, and the camera stands where Blender put it. The game prints that there is no object of that name |
+| `CameraDistance` = 3 | The camera follows closer; its height stays 3.5 |
+| `CameraDistance` as text | 7: only a number is read |
+| The character made in code, not in the level | It has no object to name. Insert a `FollowCamera` in code |
+
+### Common mistakes
+
+- **Registered with `property`**: a name needs its scene. Use `property_in_scene`.
+- **The camera goes through walls**: the property does not name a level. Insert `.walls(level)`
+  in code ([keeping out of walls](#the-right-stick-and-keeping-out-of-walls)).
+
+### Used in
+
+Every example in which `"FollowCamera"`, `"CameraDistance"` or `"CameraHeight"` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+**None.** No example's code or assets have it.
+
+### Limits and messages
+
+- Turning with the stick, easing and walls are set in code only.
+- Not run on a console yet.
+- The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## When in the frame cameras move, and what it all costs
 

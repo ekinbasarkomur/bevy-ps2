@@ -19,7 +19,7 @@ This module is also what checks values, for the converter (tools/gltf2scene.py) 
 for the Blender add-on (tools/blender/bevy_ps2_props, which carries a copy), so both
 say the same about the same object. It uses nothing outside Python's standard library.
 
-docs/workflow/list-file.md describes the file; docs/workflow/validation.md the checks.
+docs/workflow/checks.md describes the file and the checks.
 """
 import difflib, json, math, os, sys
 

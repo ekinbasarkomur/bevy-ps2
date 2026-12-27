@@ -48,7 +48,7 @@ wraps it.
 
 **A PC.** `cargo`, Rust's build tool, makes an ordinary program for your machine.
 
-From `x`, lines 331-345:
+From `x`, lines 378-392:
 
 ```sh
 [ $ACTION = run ] && grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml" && FLAGS+=(--features bevy_ps2/window)
@@ -73,7 +73,7 @@ copies the assets to `target/pc/<debug or release>/<game>/` and starts the game 
 **The web.** The same library is compiled to *WebAssembly*, a kind of program a browser
 can run.
 
-From `x`, lines 350-368:
+From `x`, lines 397-415:
 
 ```sh
 rustflags -C link-arg=-zstack-size=131072 -C link-arg=--max-memory=1073741824
@@ -96,7 +96,7 @@ Ctrl-C.
 
 **The console.** Four steps, as the script's own comment has them:
 
-From `x`, lines 236-237:
+From `x`, lines 283-284:
 
 ```sh
 # 1. Rust → static library for the PS2's CPU. 2. PS2 toolchain links it with PS2SDK.

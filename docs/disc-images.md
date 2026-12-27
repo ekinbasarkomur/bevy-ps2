@@ -36,7 +36,7 @@ Add `--iso` to a console build. `./x` then does what it does for every console b
 (compile, link, check the program's size, prepare the assets) and one thing more: it
 reads the game's ID from the game's `Cargo.toml` and calls the image builder.
 
-From `x`, lines 324-326:
+From `x`, lines 371-373:
 
 ```sh
 iso)   # The game's ID: `id = "SLUS_990.42"` under [package.metadata.ps2] in its Cargo.toml.
@@ -133,7 +133,7 @@ id = "SLUS_990.30"
 
 and use the same ID in the game's code if it saves:
 
-From `examples/gleamway/src/lib.rs`, lines 50-318:
+From `examples/gleamway/src/lib.rs`, lines 50-316:
 
 ```rust
 /// The disc's ID (also in `Cargo.toml`): it names the folder of the saves.

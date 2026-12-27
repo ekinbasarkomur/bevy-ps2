@@ -163,7 +163,7 @@ From `examples/embers/src/lib.rs`, lines 237-240:
 which is right for anything closed (you never see the inside of a box) and wrong for
 anything without thickness: a leaf, a cloth, a ramp made of one sheet:
 
-From `examples/bumps/src/lib.rs`, lines 283-286:
+From `examples/bumps/src/lib.rs`, lines 317-320:
 
 ```rust
     let ramp = meshes.add(Mesh::new(RAMP.to_vec(), RAMP_TRIANGLES.to_vec()));
@@ -284,15 +284,15 @@ asset files; the words looked for are the ones in this sentence):
 |---|---|---|
 | [`assets`](../assets.md#the-assets-example) | `.textured` at `examples/assets/src/lib.rs` line 83 | Wraps a bark picture loaded from a file over the tree from an OBJ file |
 | [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `.textured` at `examples/bigvram/src/lib.rs` line 149 | An unlit ball wrapped in a very large texture |
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `.double_sided` at `examples/bumps/src/lib.rs` line 285 | A ramp made of one sheet of triangles, drawn from both sides |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `.double_sided` at `examples/bumps/src/lib.rs` line 319 | A ramp made of one sheet of triangles, drawn from both sides |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 207 | The character's hat is unlit: it shows exactly its own colour |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `.smooth` at `examples/dusk/src/lib.rs` line 124 | A white ball shaded smoothly under coloured lights |
 | [`embers`](../particles/examples.md#the-embers-example) | `AlphaMode` at `examples/embers/src/lib.rs` line 238; `.unlit` at line 204 | An unlit wall, and a pane of glass with `AlphaMode::Blend` at `opacity` 128 |
 | [`fog`](../effects/fog.md#the-fog-example) | `.unlit` at `examples/fog/src/lib.rs` line 116 | An unlit ground, so that only the fog changes its colour |
 | [`gallery`](../examples/gallery.md) | `AlphaMode` at `examples/gallery/src/lib.rs` line 262; `.double_sided` at line 265 | Checks that the glass from Blender arrived as `AlphaMode::Blend` and the fern as a cut-out seen from both sides |
-| [`gleamway`](../examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 405 | Textured walls made in code |
+| [`gleamway`](../examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 423 | Textured walls made in code |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `.smooth` at `examples/lantern/src/lib.rs` line 283; `.unlit` at line 198 | Unlit boxes with a colour per face as baked light; a smooth white ball |
-| [`levels`](../levels/example.md#the-levels-example) | `.textured` at `examples/levels/src/lib.rs` line 230 | The `Mesh3d` it keeps with a stale mesh and a stale texture, to show that it is then not drawn |
+| [`levels`](../levels/example.md#the-levels-example) | `.textured` at `examples/levels/src/lib.rs` line 240 | The `Mesh3d` it keeps with a stale mesh and a stale texture, to show that it is then not drawn |
 | [`mist`](../effects/fog.md#the-mist-example) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 | An unlit ground and beacon; an unlit pond with a texture that slides |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 | Unlit tiles, one of them textured, and a see-through pane to compare the blend modes with |
 | [`models`](#the-models-example) | `.textured` at `examples/models/src/lib.rs` line 103; `.smooth` at line 96 | The same ball flat, smooth, and smooth with a texture |

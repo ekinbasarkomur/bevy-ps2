@@ -317,6 +317,7 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](../city.md#the-city-example) | `Fog` at `examples/city/src/lib.rs` line 125 | Ends where the draw distance does, and moves with it |
 | [`fog`](#the-fog-example) | `Fog` at `examples/fog/src/lib.rs` line 136 | Inserts a wide fog, replaces it by a thick one, removes it, and puts it back under coloured lights |
 | [`mist`](#the-mist-example) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 | Fog from 8 to 30 metres in the sky's horizon colour; the beacon carries `NoFog` |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Fog` at `examples/surfaces/src/lib.rs` line 176; `NoFog` at line 206 | Fog from 10 to 30 metres; reads which objects of the level got `NoFog` from Blender's property |
@@ -380,7 +381,7 @@ settings):
 
 | | |
 |---|---|
-| Value | Anything: the engine only looks at whether the property is there. `NoFog` = 0 and an unticked checkbox are both still **on**; remove the property to switch it off |
+| Value | A [switch](../blender-properties.md#switches-on-and-off): a ticked box. Unticked, 0 or `off` is as if the property were not there |
 | Default | Not there: the object is fogged like the rest |
 
 ### What it becomes in the game
@@ -455,7 +456,7 @@ object's label on screen (`NOFOG` or `FOGGED`) is made from the component it rea
 | Missing: `{"NoFog": NO_FOG_OF_BEACON}` becomes `{}` | `Beacon` fades exactly like `Twin`, to (193, 181, 142) instead of its own (250, 190, 40); its label reads `FOGGED` (pictures below) | 17 passed, 4 failed: "NoFog = 1: Beacon carries NoFog", "objects without the properties got none of the components", "Beacon, with NoFog, has exactly the colour it had without fog", "a hundred frames into the fog Beacon still has its colour, and Twin has not" |
 | Zero: `NO_FOG_OF_BEACON = 0` | Nothing changes: `Beacon` keeps its colour. Zero is still "there" | All 21 checks still pass |
 | Text instead of a number: `NO_FOG_OF_BEACON = "yes"` | Nothing changes: `Beacon` keeps its colour, its label reads `NOFOG` | The checks about `NoFog` all pass |
-| A negative number, or any other value | The same as any value | Follows from `Scenes::spawn_under` in `crates/bevy_ps2/src/scene.rs`, which only asks whether a property is named `NoFog` |
+| A negative number | The same: any number but 0 is on | Follows from `Value::is_on` in `crates/bevy_ps2/src/scene.rs` |
 | Another spelling of the name (`nofog`, `No Fog`) | The object is fogged | The same function compares the name exactly: `key == "NoFog"` |
 | On an object that draws nothing (an empty, a light, a camera) | Nothing | The same function inserts the component on the entities that draw the object's parts; such an object has none |
 | Together with `Blend`: `{"NoFog": NO_FOG_OF_BEACON, "Blend": "add"}` on `Beacon` | The post is added to what is behind it and turns almost white, (255, 255, 230), and the fog still leaves it alone: the two properties work side by side (last picture) | "without fog Beacon and Twin both show the post's own colour" and "objects without the properties got none of the components" fail; "Beacon, with NoFog, has exactly the colour it had without fog" still passes |

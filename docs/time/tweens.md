@@ -123,7 +123,7 @@ tween is built. That keeps a tween a fixed size, with nothing allocated.
 `examples/gleamway` needs steps for another reason: a rotation tween goes the short way
 round, so a whole turn is three steps of a third each.
 
-From `examples/gleamway/src/world.rs`, lines 450-459:
+From `examples/gleamway/src/world.rs`, lines 468-477:
 
 ```rust
             // A turn in three steps of a third: a rotation tween goes the short way round.
@@ -276,7 +276,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Tween` at `examples/gleamway/src/world.rs` line 443; `Ease` at line 425; `Repeat` at line 445 | A stone that swells and shrinks, glints that turn in three steps, a gate that sinks, a pickup that pops |
+| [`gleamway`](../examples/gleamway.md) | `Tween` at `examples/gleamway/src/world.rs` line 461; `Ease` at line 443; `Repeat` at line 463 | A stone that swells and shrinks, glints that turn in three steps, a gate that sinks, a pickup that pops |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Tween` at `examples/lifecycle/src/lib.rs` line 589; `Repeat` at line 589 | A square that slides to and fro and stands still in a pause |
 | [`tiles`](../examples/tiles.md) | `Repeat` at `examples/tiles/src/lib.rs` line 656 | `Repeat::Once` on a sprite animation: the same enum, for an animation that plays once |
 | [`tweens`](#the-tweens-example) | `Tween` at `examples/tweens/src/lib.rs` line 216; `Ease` at line 59; `Repeat` at line 218 | All six kinds, sixteen curves, a path of four steps, `Loop` and `PingPong` |
 
@@ -425,7 +426,7 @@ sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`forage`](../examples/forage.md) | `Rng` at `examples/forage/src/lib.rs` line 193 | Places things on the lawn from a generator seeded in `main` |
-| [`gleamway`](../examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 585 | `below(500)` gives each footstep a pitch of its own |
+| [`gleamway`](../examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 602 | `below(500)` gives each footstep a pitch of its own |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `Rng` at `examples/sparks/src/lib.rs` line 79 | Each spark's direction and speed from `next_f32`, seeded in `main` |
 | [`tweens`](#the-tweens-example) | `Rng` at `examples/tweens/src/lib.rs` line 362 | Twelve stars placed with `below` and coloured with `choose`; the first numbers checked |
 
@@ -674,6 +675,8 @@ tables of the parts above have more, each with what the checks say:
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 309 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 309; `GamepadButton` at line 313 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 310 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 354 |
+| [Time and the fixed frame](../lifecycle/fixed-frame.md) | `FixedUpdate` at `src/lib.rs` line 172; `Time::<Fixed>` at line 167; `Timer` at line 145 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 290; `Camera3d` at line 285 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 485 |
 | [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 |
