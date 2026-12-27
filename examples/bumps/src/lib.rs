@@ -9,12 +9,22 @@
 //! - **triggers from the scene file**: `assets/levels/LVL_Bumps.gltf` holds an empty
 //!   called `Plate` and a box called `Finish`, each with a `Trigger` custom property.
 //!   They arrive as [`Collider`]s; walking onto the plate opens the door, walking off
-//!   it shuts it ([`react`] reads [`OverlapStarted`] and [`OverlapEnded`]);
+//!   it shuts it ([`react`] reads [`OverlapStarted`] and [`OverlapEnded`]). What each
+//!   trigger means is set in the file too, by a property of this game's own: `Opens`
+//!   on the plate and `Finish` on the box become the components [`OpensDoor`] and
+//!   [`Finish`] (`app.property`), and `react` asks for those, not for names;
 //! - **overlaps with layers** ([`Overlaps`]): the three coins are taken when the
 //!   player's ball touches theirs ([`react`]);
 //! - **rays** ([`Collision::segment`]): a watcher at the far end sees the player only
 //!   while nothing is in the way ([`watch`]), and the camera comes forward rather
 //!   than look through a wall ([`follow`]).
+//!
+//! The walking here is by hand on purpose: [`walk`] calls [`Character::walk`] itself,
+//! and [`watch`] and [`follow`] are chained after it, so the watcher and this
+//! example's own camera see where the player is in the same frame. A character moved
+//! by a `MoveIntent` is walked by the engine after `Update`, which suits the engine's
+//! cameras and not a camera of the game's own (`examples/motor` and `examples/hopper`
+//! walk that way).
 //!
 //! The scene file was written by hand, as text, because this example was made without
 //! Blender: it is what Blender's glTF export writes for two objects with custom
@@ -36,9 +46,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
-    Camera3d, Character, ClearColor, Collider, Collision, Color, Display, FrameStats, Mesh, Mesh3d,
-    Meshes, OverlapEnded, OverlapStarted, Overlaps, Properties, Ps2Plugin, Rotate, Scenes, Shape,
-    SpawnPoint, Text,
+    Camera3d, Character, ClearColor, Collider, Collision, Color, Display, FrameStats, FromProperty,
+    Mesh, Mesh3d, Meshes, OverlapEnded, OverlapStarted, Overlaps, Properties, PropertyApp,
+    Ps2Plugin, Rotate, Scenes, Shape, SpawnPoint, Text, Value,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -105,6 +115,27 @@ struct Coin;
 #[derive(Component)]
 struct Door;
 
+/// A trigger that works the door while something stands in it: the plate. From the
+/// scene file's property `Opens` = "Door".
+#[derive(Component)]
+struct OpensDoor;
+
+impl FromProperty for OpensDoor {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        (value.text()? == "Door").then_some(OpensDoor)
+    }
+}
+
+/// The trigger that ends the walk. From the scene file's property `Finish`.
+#[derive(Component)]
+struct Finish;
+
+impl FromProperty for Finish {
+    fn from_property(_: &Value, _: &Properties) -> Option<Self> {
+        Some(Finish)
+    }
+}
+
 #[derive(Component)]
 struct Watcher;
 
@@ -165,6 +196,9 @@ fn main() {
     println!("bumps");
     App::new()
         .add_plugins(Ps2Plugin)
+        // What the triggers of the scene file mean, as components of this game.
+        .property::<OpensDoor>("Opens")
+        .property::<Finish>("Finish")
         .insert_resource(ClearColor(SKY))
         .init_resource::<Intent>()
         .init_resource::<Story>()
@@ -307,9 +341,9 @@ fn setup(
         Err(error) => panic!("could not load the level: {error:?}"),
     };
     let start = scenes
-        .objects(level)
-        .find(|(_, _, properties)| properties.has("SpawnPoint"))
-        .map_or(Vec3::ZERO, |(_, at, _)| at.translation);
+        .spawn_points(level)
+        .next()
+        .map_or(Vec3::ZERO, |(_, at)| at.translation);
     scenes.spawn(level, &mut commands);
 
     // The player: its transform is where its feet are. The `Character` walks it; the
@@ -461,7 +495,8 @@ fn react(
     mut story: ResMut<Story>,
     players: Query<Entity, With<Player>>,
     coins: Query<(), With<Coin>>,
-    triggers: Query<(&Name, &Properties)>,
+    plates: Query<(), With<OpensDoor>>,
+    finishes: Query<(), With<Finish>>,
     mut doors: Query<&mut Transform, With<Door>>,
 ) {
     let Ok(player) = players.single() else { return };
@@ -469,26 +504,24 @@ fn react(
     // trigger is `a`.
     let mut door = None;
     for &OverlapStarted { a, b } in started.read() {
-        let Ok((name, properties)) = triggers.get(a) else {
+        // What a trigger means is a component it got from its property in the file.
+        let (plate, finish) = (plates.contains(a), finishes.contains(a));
+        if !plate && !finish {
             continue;
-        };
+        }
         story.trigger_first |= b == player;
-        // The plate says what it opens in a property of this game's own.
-        if properties.text("Opens") == Some("Door") {
+        if plate {
             story.plate_entered += 1;
             if story.door_opened_at == 0 {
                 story.door_opened_at = stats.frame;
             }
             door = Some(true);
-        } else if name.as_str() == "Finish" {
+        } else {
             story.finished = true;
         }
     }
     for &OverlapEnded { a, b } in ended.read() {
-        if let Ok((_, properties)) = triggers.get(a)
-            && properties.text("Opens") == Some("Door")
-            && b == player
-        {
+        if plates.contains(a) && b == player {
             story.plate_left += 1;
             door = Some(false);
         }

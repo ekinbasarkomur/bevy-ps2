@@ -411,7 +411,7 @@ Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built fro
 
 ![The example bumps on screen](images/examples/bumps.png)
 
-What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays.
+What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays. What the two triggers mean is decided in the scene file: their properties `Opens` and `Finish` become components (`app.property`). The walk is `Character::walk` called by the game, on purpose: the example's own camera and its watcher run after the walk in the same frame, which a system of a game cannot do after the engine's `MoveIntent` job ([`motor`](#motor) walks by intent).
 
 | | |
 |---|---|
