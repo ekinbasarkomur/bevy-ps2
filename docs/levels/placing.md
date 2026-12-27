@@ -181,8 +181,8 @@ From `examples/hopper/src/lib.rs`, lines 201-205:
    object's list. From then on `Scenes::spawn_points` answers from that list: the name
    is the value if it is text, otherwise the object's name.
 4. **Spawn**: `Scenes::spawn_under` inserts the `SpawnPoint` component on the entity of
-   every object that has a property of that name (`properties.has("SpawnPoint")`). The
-   value is not read there.
+   every object whose property is switched on (`properties.on("SpawnPoint")`,
+   [the rule](../blender-properties.md#switches-on-and-off)).
 
 Every property is also kept in the entity's [`Properties`](../reference.md#properties).
 
@@ -194,17 +194,17 @@ value is a ticked checkbox. To try one yourself, change the property in
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Zero: `SpawnPoint` = 0 | Nothing changes: the player starts on it. Zero is still "there" | All 18 checks still pass |
-| A negative number, or any other number | The same as zero | Not run: `Scenes::spawn_under` only asks `properties.has("SpawnPoint")` |
-| Text: `SpawnPoint` = `north gate` | In `scene` nothing changes (its query needs no name). In a game that asks by name, the name is now `north gate` | Not run in `scene`; for the other case see [Spawn points](#try-changing) |
+| Zero, or the checkbox not ticked: `SpawnPoint` = 0 | The same as the property removed: no spawn point, and so no player at all | 15 passed, 3 failed: "the player starts on the spawn point", "the character's parts follow the player", "the character has Idle and Walk, and idles" |
+| Another number: `SpawnPoint` = -3 | Nothing changes: every number but 0 is on | All 18 checks still pass |
+| Text: `SpawnPoint` = `north gate` | In `scene` nothing changes (its query needs no name). In a game that asks by name, the name is now `north gate` | All 18 checks still pass; for the other case see [Spawn points](#try-changing) |
 | Missing: the property removed | No player at all: `scene` waits for a spawn point before it spawns one. The level stands empty | 15 passed, 3 failed: "the player starts on the spawn point", "the character's parts follow the player", "the character has Idle and Walk, and idles" |
 | On another kind of object as well: `SpawnPoint` on the level's `Camera` | Any object can be a spawn point. `scene` takes the first its query gives, now the camera: the player starts 4.5 metres up | 15 passed, 3 failed: "the player starts on the spawn point", "the character's parts follow the player", "the lawn is green" |
 | Together with `PropSpawn` = `Lantern` on the same empty | Both work: the player starts there, and a third lantern stands at the start | 17 passed, 1 failed: "a lantern appears at each PropSpawn" (it counts three props and two lanterns) |
 
 ### Common mistakes
 
-- **Unticking the checkbox does not switch it off**: only the name counts. Delete the
-  property.
+- **The place is not found, and the property is there**: its checkbox is not ticked, or its
+  value is 0 or `off`. Then the object is no spawn point.
 - **`spawn_point(level, "Start")` is `None` although the empty is called `Start`**: the
   property's value is text, and that text is the name now.
 - **It is on the collection, the mesh data or a material**: it must be on the object.
@@ -514,8 +514,8 @@ the prop under the object's own entity.
 1. **Export** (Blender): the object's custom properties become the node's `extras`:
    `"extras": {"PropSpawn": "Lantern"}`.
 2. **Build**: `tools/gltf2scene.py`, function `properties_of`, writes the pair into the
-   level's scene file as a name and a text. It does not look at the name and does not
-   check that the prop exists. `tools/assets.py` converts `PROP_Lantern.glb` into
+   level's scene file as a name and a text. A `PROP_` at the front of the text is taken
+   off. It does not check that the prop exists. `tools/assets.py` converts `PROP_Lantern.glb` into
    `props/PROP_Lantern.scn` like any other file.
 3. **Load**: `Job::accept` in `crates/bevy_ps2/src/scene.rs` notes every object whose
    `PropSpawn` is text; `Loading::step` then loads `props/PROP_<value>.scn` for each,
@@ -532,7 +532,7 @@ yourself, change the property in `examples/scene/art/Hamlet.blend` and export:
 |---|---|---|
 | A number instead of text: `PropSpawn` = 3 on `Lantern.Hut` (zero and negative numbers are the same) | No lantern on the hut. `scene` prints nothing. A game with a [list file](../workflow/checks.md#without-a-list-file) gets a warning in the build: `'PropSpawn' should be text, and is 3` | 17 passed, 1 failed: "a lantern appears at each PropSpawn" |
 | A prop that does not exist: `PropSpawn` = `Lamp` on `Lantern.Hut` | The program stops at once with `could not load the level or the character: Err(File(Error(-1))) Ok(SceneId(1))` | No check line is printed: the test ends as a crash |
-| The prefix in the value: `PropSpawn` = `PROP_Lantern` | The same stop: the file looked for is `props/PROP_PROP_Lantern.scn` | Not run: follows from `Loading::step` in `crates/bevy_ps2/src/scene.rs` |
+| The prefix in the value: `PropSpawn` = `PROP_Lantern` | Nothing changes: the build takes the prefix off (`strip_prefix` in `tools/props.py`) | All 18 checks still pass |
 | Missing: the property removed from `Flag.Spot` | No flag | 14 passed, 4 failed: "a lantern appears at each PropSpawn", "the flag's cloth hangs on four bones", "the bones bend the cloth", "the cloth keeps moving" |
 | On a mesh object: `PropSpawn` = `Lantern` on `Hut` | The hut is still drawn, and a third lantern hangs at the hut's own origin as its child | 17 passed, 1 failed: "a lantern appears at each PropSpawn" (it counts three props and two lanterns) |
 | Together with `Rotate` = 2 on `Lantern.Pond` | The lantern turns with its empty, about a third of a turn a second, while it bobs | 17 passed, 1 failed: "the windmill's Rotate property turns it" (it counts one turning object) |
@@ -540,8 +540,7 @@ yourself, change the property in `examples/scene/art/Hamlet.blend` and export:
 ### Common mistakes
 
 - **The level does not load at all**: a `PropSpawn` names a prop whose file is not in
-  `assets/props/`. The value is the name without the prefix: `Lantern`, not
-  `PROP_Lantern`.
+  `assets/props/`. Compare the names letter by letter, capitals included.
 - **Nothing appears**: the value is a number or a checkbox, not text; or the name is
   spelt otherwise (`Propspawn` is not `PropSpawn`); or the exporter's **Include → Custom
   Properties** is off.

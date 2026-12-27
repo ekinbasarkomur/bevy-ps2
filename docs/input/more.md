@@ -592,7 +592,7 @@ Not run: no example sets this property. Each row follows from the code above.
 
 | Change | What happens |
 |---|---|
-| 0, 3 or 1.5 | No component: nobody drives the character. Nothing is printed |
+| 0, 3 or 1.5 | No component: nobody drives the character. The game prints nothing. In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about the value |
 | Text (`"1"`) | The same |
 | The same number on two characters | One controller drives both |
 

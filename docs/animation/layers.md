@@ -193,7 +193,7 @@ go over it.
 ## Try changing
 
 Each row is one change to `examples/layers/src/lib.rs`, run with `./x pc layers --test`;
-put the file back with `git checkout examples/layers`. As it stands all 8 checks pass.
+put the file back with `git checkout examples/layers`. As it stands all 10 checks pass.
 
 | Change | What you see | What the checks report |
 |---|---|---|
@@ -454,8 +454,9 @@ Others:
 | Change | What happens |
 |---|---|
 | Half an aim on the third copy: `layers.layer(AIM, aim, 0.0, UPPER);` becomes `layers.layer(AIM, aim, 0.5, UPPER);` | The third copy carries its arms half-way between the swing and the aim. 1 check fails: "a layer at weight 0 leaves the base exactly as it is" (it differed on all 300 frames) |
-| Let the fourth copy walk too: `player.play(if copy.0 == 3 { aim } else { walk });` becomes `player.play(walk);` | Nothing is left to compare the first copy's upper body with: "bones under the mask follow the layer's animation (1e-4)" fails (read from `watch`, not run) |
-| A slot too many: `const BREATHE: usize = 1;` becomes `8` | The game stops in the first frame of `start` with `layer slot 8 is past MAX_LAYERS` (the `assert!` in `AnimationLayers::slot`, `crates/bevy_ps2/src/layers.rs`; not run) |
+| Let the fourth copy walk too: `player.play(if copy.0 == 3 { aim } else { walk });` becomes `player.play(walk);` | Nothing is left to compare the first copy's upper body with: "bones under the mask follow the layer's animation (1e-4)" fails; the other 9 pass |
+| A slot too many: `const BREATHE: usize = 1;` becomes `8` | The game stops in the first frame of `start` with `layer slot 8 is past MAX_LAYERS` (the `assert!` in `AnimationLayers::slot`, `crates/bevy_ps2/src/layers.rs`). No check runs |
+| Forget to fade one out: in `take_out`, `layer.fade_to(0.0, 0.0);` becomes `layer.speed = 0.0;` | The copy that should have dropped its arms at once keeps them up, held still: speed 0 stops the layer's clock, not the layer. 1 check fails: "a layer taken out leaves no pose behind: eased out, at once, or stopped (1e-6)" |
 | A missing animation: in `make-assets.py`, `("Walk", walk_t, walk)` becomes `("Stride", walk_t, walk)`, then run the script | The game stops with `no animation Walk`: the `panic!` in `start` (read from the code, not run) |
 
 ### Uses
