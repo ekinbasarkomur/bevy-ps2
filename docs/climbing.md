@@ -1376,9 +1376,9 @@ first things to try here: tick and untick, and watch the bars. Four more, in
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 228 |
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 165; `SceneId` at line 119 |
-| [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Grabs.glb` |
-| [`COL_<Name>` collections](BLENDER.md#col_name-collections) | the file `assets/collision/COL_Grabs.glb` |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 165; `SceneId` at line 119 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Grabs.glb` |
+| [`COL_<Name>` collections](blender/names.md#col_name-collections) | the file `assets/collision/COL_Grabs.glb` |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/collision/COL_Grabs.glb` |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 154 |
 | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 412; `View` at line 365 |
@@ -1433,7 +1433,7 @@ yet.
   the climb holds the ledge.
 - [Debugging a running game](debugging.md): `DebugDraw::ledges` and the other lines drawn over the
   picture.
-- [Properties in Blender, components in the game](blender-properties.md#grab-points):
+- [Properties in Blender, components in the game](blender-properties.md):
   every custom property in one table.
 - [Input](input.md): the controller's buttons and the fixed keys of the PC.
 - [Reference](reference.md#ledges): `Ledges`, `vault_check`, `Climber`, `Climb` and the

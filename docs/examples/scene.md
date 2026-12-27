@@ -55,11 +55,11 @@ They run once, 40 frames in, and then the program ends.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 93 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
-| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
-| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 144 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 156; `.animation` at line 163 |
 | [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 255 |
@@ -108,5 +108,5 @@ two props; `art/Hamlet.blend` is the source.
 ## See also
 
 - Guide: [Your first game](../first-game.md), [Behaviour: custom
-  properties](../blender-properties.md#behaviour-custom-properties)
+  properties](../blender-properties.md#behaviour-from-custom-properties)
 - [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

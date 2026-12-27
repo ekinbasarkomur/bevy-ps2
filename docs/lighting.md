@@ -231,7 +231,7 @@ From `examples/lantern/src/lib.rs`, lines 299-301:
 | Exporter: Vertex Color → Use Vertex Color | must be "Active" | Exports the active colour attribute |
 
 There is no Blender custom property for this: it is the material's Emission shader that
-says so. [`LVL_<Name>`](BLENDER.md#lvl_name-collections) says where a level's
+says so. [`LVL_<Name>`](blender/names.md#lvl_name-collections) says where a level's
 collection goes.
 
 ### Try changing
@@ -469,7 +469,7 @@ the white ball's top (226, 184, 224)
 | A Sun light in Blender | strength 1.0 is full | Arrives as a `Sun` with Blender's colour and strength |
 
 There is no Blender custom property for this: Sun lights are ordinary Blender lights in
-the level's [`LVL_<Name>`](BLENDER.md#lvl_name-collections) collection, exported with
+the level's [`LVL_<Name>`](blender/names.md#lvl_name-collections) collection, exported with
 **Punctual Lights** on. The `Ambient` is set in code.
 
 ### Try changing
@@ -628,7 +628,7 @@ baked floor right under the lantern.*
 - A light with a `range` or a `brightness` of zero or less gives nothing and is left
   out (function `collect`).
 - Point lights placed in Blender are not exported yet: spawn them in code, at a
-  [marker](BLENDER.md#marker-names-name-name001-name002)'s place, for one.
+  [marker](blender/names.md#marker-names-name-name001-name002)'s place, for one.
 
 ### Settings and defaults
 

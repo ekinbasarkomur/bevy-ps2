@@ -177,7 +177,7 @@ From `examples/cameras/src/lib.rs`, lines 221-242:
 
 `level` is a [`SceneId`](reference.md#sceneid): the number of a loaded level. A level
 from Blender has one from the moment it is loaded
-([Scenes from Blender](BLENDER.md#scenes-from-blender)). The level of `examples/cameras`
+([Scenes from Blender](blender/in-the-game.md#scenes-from-blender)). The level of `examples/cameras`
 is made in code, so it hands its triangles to the engine and gets a `SceneId` back:
 
 From `examples/cameras/src/lib.rs`, lines 189-201:

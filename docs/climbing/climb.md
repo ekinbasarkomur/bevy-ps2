@@ -502,8 +502,8 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 255 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 196; `SceneId` at line 104 |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Climber.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 196; `SceneId` at line 104 |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Climber.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 350; `.animation` at line 469 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 469 |
 | [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 544 |

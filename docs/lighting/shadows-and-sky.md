@@ -146,7 +146,7 @@ solid there. With a `ground` given, `fitted` does nothing: that floor is flat an
 | `fitted` (`.fitted()`) | `false` | Lay the patch over the ground point by point: stairs, ledges, a change of slope. Does nothing with a `ground` given |
 
 There is no Blender custom property for this: it is set in code. The floor it lies on
-is the level's [`COL_<Name>`](../BLENDER.md#col_name-collections) collection.
+is the level's [`COL_<Name>`](../blender/names.md#col_name-collections) collection.
 
 ### Try changing
 

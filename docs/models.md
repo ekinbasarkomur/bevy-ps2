@@ -400,7 +400,7 @@ described there, the suns are used and this `Light` no longer is.
 | `meshes.get(id)`, `mesh.triangle_count()` | | The mesh behind a `MeshId` (or `None` once unloaded), and how many triangles it has |
 
 Nothing here is set in Blender as a property. A Blender level brings its own meshes,
-camera and sun: see [Scenes from Blender](BLENDER.md#scenes-from-blender).
+camera and sun: see [Scenes from Blender](blender/in-the-game.md#scenes-from-blender).
 
 ### Try changing
 

@@ -370,7 +370,7 @@ Object tab, panel **Custom Properties**. `NoFog`, `ScrollU`, `ScrollV` and `Blen
 added in the same panel.*
 
 The exporter must have **Include → Custom Properties** on, or no property arrives
-([Scenes from Blender](../BLENDER.md#scenes-from-blender) has all of the exporter's
+([Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) has all of the exporter's
 settings):
 
 ![The Collection tab of Blender's Properties editor: the Exporters panel with one glTF 2.0 exporter, its File Path, Format glTF Binary, and Custom Properties, Cameras and Punctual Lights ticked](../images/blender/exporter.png)

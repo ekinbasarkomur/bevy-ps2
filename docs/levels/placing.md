@@ -233,8 +233,7 @@ this sentence):
 A level says *where* things are; the game decides *what* they are. A **marker** is an
 object with a name, usually an empty, that the game asks for by that name. A
 **template** is a prop made once in Blender, of which the game spawns one more copy at
-every marker: an enemy, a pickup. The naming rules on the Blender side are in
-[Properties in Blender](../blender-properties.md#markers-and-templates).
+every marker: an enemy, a pickup.
 
 ### Finding things by name
 
@@ -284,7 +283,7 @@ level's root is not moved, so they are places in the world.
 
 ### Templates
 
-A template is a prop: a collection [`PROP_<Name>`](../BLENDER.md#prop_name-collections),
+A template is a prop: a collection [`PROP_<Name>`](../blender/names.md#prop_name-collections),
 exported once (`assets/props/PROP_Gem.glb`). `spawn_prop` makes one more copy of it:
 
 From `examples/levels/src/lib.rs`, lines 347-363:
@@ -419,7 +418,7 @@ code. One empty per lantern, each naming the prop `Lantern`.
 ### Where to put it in Blender
 
 On an **object** of a level, usually an empty: Object tab → Custom Properties → New,
-type **String**. The prop is a [`PROP_<Name>`](../BLENDER.md#prop_name-collections)
+type **String**. The prop is a [`PROP_<Name>`](../blender/names.md#prop_name-collections)
 collection exported to `assets/props/`.
 
 ### Value and default

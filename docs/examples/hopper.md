@@ -48,11 +48,11 @@ script plays the first seconds.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 192 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 139; `SceneId` at line 76 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Pond.glb` |
-| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Pond.glb` |
-| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Gem.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Hopper.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 139; `SceneId` at line 76 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Pond.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Pond.glb` |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Gem.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Hopper.glb` |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 177 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Hopper.glb` |
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 |

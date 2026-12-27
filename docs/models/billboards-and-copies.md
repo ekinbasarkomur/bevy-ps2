@@ -204,7 +204,7 @@ With a [`SpriteAnimation`](../reference.md#spriteanimation) on the same entity a
 
 Nothing here is a Blender property: billboards are spawned in code. To place them from
 a level, put empties in Blender where they should stand and spawn a billboard at each
-([markers](../BLENDER.md#marker-names-name-name001-name002)).
+([markers](../blender/names.md#marker-names-name-name001-name002)).
 
 ### Try changing
 
@@ -401,7 +401,7 @@ transform pass) and the one mesh to save most of the queueing.
 | `mesh.repeated(&[Transform])` | A new `Mesh` with a copy of this one at each place |
 
 Nothing here is a Blender property: copies are placed in code. The places can come
-from a level's [markers](../BLENDER.md#marker-names-name-name001-name002).
+from a level's [markers](../blender/names.md#marker-names-name-name001-name002).
 
 ### Try changing
 
@@ -954,9 +954,9 @@ More are under [Try changing](#try-changing) (billboards) and
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 197 |
 | [Sprite sheets and animation](../2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 272; `SpriteAnimation` at line 275 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 210; `SceneId` at line 108 |
-| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Crate.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 210; `SceneId` at line 108 |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Crate.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
 | [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
 | [Mixing and cross-fading animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |

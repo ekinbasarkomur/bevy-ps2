@@ -893,8 +893,8 @@ The tables above have more: [the level's collision](../collision.md#try-changing
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 361 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 116 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/levels/LVL_Bumps.gltf` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |

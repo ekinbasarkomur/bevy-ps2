@@ -682,7 +682,7 @@ more, in the same file:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 312 |
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
 | [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 282 |
 | [The character controller](#the-character-controller) | `Character` at `src/lib.rs` line 260; `CharacterShape` at line 261 |

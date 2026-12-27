@@ -80,6 +80,8 @@ it costs on the console.
 | Page | What is in it |
 |---|---|
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: collections and their names, exporting, materials, size limits, common mistakes |
+| [Blender scenes in the game](blender/in-the-game.md) | Loading and spawning what the converter wrote (`Scenes`), and every property and name in one table of links |
+| [Collection names and marker names](blender/names.md) | `LVL_`, `COL_`, `PROP_`, `CH_`, `DEV_` collections and marker names such as `Coin.001`: what each becomes |
 | [Properties in Blender, components in the game](blender-properties.md) | A custom property typed in Blender becomes a value a system reads or a component on the entity; the built-in ones and your own |
 | [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels |

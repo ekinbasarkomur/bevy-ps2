@@ -156,7 +156,7 @@ debug = ["bevy_ps2/debug"]
 | `tools/size-guard.txt` | The recorded sizes of three example programs, which CI compares every build with | [Testing](testing.md#the-size-guard) |
 
 What an artist sets in Blender (custom properties and names) is in
-[From Blender to the PS2](BLENDER.md#every-property-and-name-in-one-table).
+[From Blender to the PS2](blender/in-the-game.md#every-property-and-name-in-one-table).
 
 ## 7. Options of the tools
 

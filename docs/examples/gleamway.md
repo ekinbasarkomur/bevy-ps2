@@ -71,12 +71,12 @@ Without a controller it plays itself.
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 254 |
 | [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 777; `VAlign` at line 778 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 222 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
-| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
-| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
-| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../BLENDER.md#marker-names-name-name001-name002) | `.marker` at `src/demo.rs` line 605 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 222 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
+| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/demo.rs` line 605 |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/demo.rs` line 544 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/world.rs` line 591; `.animation` at line 665 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 665 |

@@ -328,9 +328,9 @@ There is nothing to set: these are the calls and what they answer.
 | `Scenes::mark`, `Scenes::unload_since` | | The same by hand, for something that is not a level |
 
 In Blender the names are what matters:
-[`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) are what `switch_to("Name")`
-loads, [`COL_<Name>` collections](BLENDER.md#col_name-collections) the collision loaded
-with it, [`PROP_<Name>` collections](BLENDER.md#prop_name-collections) what `with_prop`
+[`LVL_<Name>` collections](blender/names.md#lvl_name-collections) are what `switch_to("Name")`
+loads, [`COL_<Name>` collections](blender/names.md#col_name-collections) the collision loaded
+with it, [`PROP_<Name>` collections](blender/names.md#prop_name-collections) what `with_prop`
 loads.
 
 ### Try changing

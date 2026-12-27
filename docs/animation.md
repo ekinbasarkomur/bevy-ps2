@@ -354,7 +354,7 @@ this sentence):
 - [Feet on the ground, hands on points](ik.md): inverse kinematics, worked out after
   the animations from the same bones.
 - [From Blender to the PS2](BLENDER.md): collections, the exporter and what carries
-  over; a character goes in a [`CH_<Name>` collection](BLENDER.md#ch_name-collections).
+  over; a character goes in a [`CH_<Name>` collection](blender/names.md#ch_name-collections).
 - [Characters](characters.md): moving the entity the animations are played on.
 - [Ledges, grabbing and climbing](climbing.md): `examples/climb` plays "Stand" and
   "March" under a climb.

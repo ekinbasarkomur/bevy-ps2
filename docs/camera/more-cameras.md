@@ -1169,7 +1169,7 @@ put the file back with `git checkout examples/cameras`.
 |---|---|
 | [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 285 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 293 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 223 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 149 |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 223; `Swing` at line 225 |

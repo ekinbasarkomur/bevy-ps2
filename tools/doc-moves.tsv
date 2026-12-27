@@ -134,7 +134,7 @@ docs/features/safe-area.md	docs/ui.md#anchors-and-the-tvs-safe-area
 docs/features/save-slots.md	docs/saves.md#save-slots
 docs/features/saved-settings.md	docs/saves.md#settings-that-are-kept
 docs/features/saves.md	docs/saves.md#saves-1
-docs/features/scenes-from-blender.md	docs/BLENDER.md#scenes-from-blender
+docs/features/scenes-from-blender.md	docs/blender/in-the-game.md#scenes-from-blender
 docs/features/screen-points.md	docs/camera/more-cameras.md#world-to-screen-and-screen-to-world
 docs/features/second-controller.md	docs/input/more.md#a-second-controller
 docs/features/self-checks.md	docs/testing.md#checks-that-run-the-same-everywhere
@@ -155,13 +155,13 @@ docs/features/vu0-maths.md	docs/vu0.md#vector-maths-on-vu0-1
 docs/properties/AimHeight.md	docs/aim.md#the-aimheight-property
 docs/properties/AimTarget.md	docs/aim.md#the-aimtarget-property
 docs/properties/Blend.md	docs/effects/blend-modes.md#the-blend-property
-docs/properties/CH.md	docs/BLENDER.md#ch_name-collections
-docs/properties/COL.md	docs/BLENDER.md#col_name-collections
+docs/properties/CH.md	docs/blender/names.md#ch_name-collections
+docs/properties/COL.md	docs/blender/names.md#col_name-collections
 docs/properties/ColliderMarker.md	docs/collision.md#the-collidermarker-property
-docs/properties/DEV.md	docs/BLENDER.md#dev_name-collections
+docs/properties/DEV.md	docs/blender/names.md#dev_name-collections
 docs/properties/Event.md	docs/animation/mixing-and-events.md#the-eventanimationname-property
 docs/properties/LOD-names.md	docs/lod.md#name_lod1-_lod2-_lod3-object-names
-docs/properties/LVL.md	docs/BLENDER.md#lvl_name-collections
+docs/properties/LVL.md	docs/blender/names.md#lvl_name-collections
 docs/properties/Layers.md	docs/collision/colliders-and-triggers.md#the-layers-property
 docs/properties/Ledge.md	docs/climbing.md#the-ledge-property
 docs/properties/LodColours.md	docs/lod/automatic.md#the-lodcolours-property
@@ -176,7 +176,7 @@ docs/properties/Mask.md	docs/collision/colliders-and-triggers.md#the-mask-proper
 docs/properties/NoAutoLod.md	docs/lod/automatic.md#the-noautolod-property
 docs/properties/NoFog.md	docs/effects/fog.md#the-nofog-property
 docs/properties/NoGrab.md	docs/climbing.md#the-nograb-property
-docs/properties/PROP.md	docs/BLENDER.md#prop_name-collections
+docs/properties/PROP.md	docs/blender/names.md#prop_name-collections
 docs/properties/PropSpawn.md	docs/levels/placing.md#the-propspawn-property
 docs/properties/README.md	docs/properties.md
 docs/properties/Rotate.md	docs/blender-properties.md#the-rotate-property
@@ -187,5 +187,5 @@ docs/properties/Trigger.md	docs/collision/colliders-and-triggers.md#the-trigger-
 docs/properties/animation-names.md	docs/animation.md#animation-names-the-names-of-nla-tracks
 docs/properties/bone-names.md	docs/animation/bones.md#bone-names
 docs/properties/full-png.md	docs/2d/pictures.md#picturefullpng-file-names
-docs/properties/marker-names.md	docs/BLENDER.md#marker-names-name-name001-name002
+docs/properties/marker-names.md	docs/blender/names.md#marker-names-name-name001-name002
 docs/properties/your-own.md	docs/blender-properties.md#your-own-properties

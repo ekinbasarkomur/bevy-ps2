@@ -2249,7 +2249,7 @@ Guide: [Collision and movement](collision.md).
 
 What [`Ledges::find`](#ledges) counts as a ledge. The defaults are the converter's,
 whose `--ledge-...` options change them for a file (see
-[From Blender to the PS2](blender-properties.md#grab-points)).
+[Grab points and vaulting](climbing.md#grab-points-and-vaulting)).
 
 | Field | Default | |
 |---|---|---|
@@ -2953,7 +2953,7 @@ Custom properties set on objects in Blender arrive on their entities.
 Component: `Properties(pub Vec<(String, Value)>)`. All of an object's custom
 properties, the five the engine understands and any of your own.
 
-Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
 | Method | |
 |---|---|
@@ -2977,7 +2977,7 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 A custom property's value, as it arrived from Blender: `Value::Number(f32)` (a number;
 an on/off switch arrives as 1 or 0) or `Value::Text(String)`. Most games never name
 it: [`Properties::number`](#properties) and `Properties::text` give the value in the
-kind asked for. Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+kind asked for. Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
 ```rust
 for (name, value) in &properties.0 {
@@ -2997,7 +2997,7 @@ Methods on Bevy's `App`: say once which custom property becomes which component,
 every entity later given [`Properties`](#properties) with it (each object of a spawned
 scene, or by hand) gets the component. A game that registers none has none of this code;
 the engine's own properties need no registering. Guide:
-[Properties in Blender, components in the game: Your own properties as components](blender-properties.md#your-own-properties-as-components).
+[Properties in Blender, components in the game: Your own properties as components](blender-properties.md#properties-that-become-components).
 
 | Method | |
 |---|---|
@@ -3039,7 +3039,7 @@ with several gives each a name, the property's text (`SpawnPoint` = `north gate`
 the game asks for one: `scenes.spawn_point(level, "north gate")`, without waiting for
 the entities.
 
-Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
 ```rust
 fn place(spawn_points: Query<&GlobalTransform, With<SpawnPoint>>) {
@@ -3053,7 +3053,7 @@ Component, from the property `Rotate` (a number): `Rotate { speed }` turns the e
 about its own up axis by `speed` radians a second; negative turns the other way. A game
 can add it to any entity of its own as well.
 
-Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
 The properties `ScrollU`, `ScrollV` and `NoFog` become [`UvScroll`](#uvscroll) and
 [`NoFog`](#nofog) on every drawn part of the object.
@@ -3064,7 +3064,7 @@ Component, from the property `ColliderMarker` (any value): the object is part of
 level's [`Collision`](#collision) and is not drawn. For blocking something without a
 `COL_` shape of its own, like the pond in `examples/scene`.
 
-Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
+Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
 ### `PropSpawn`
 

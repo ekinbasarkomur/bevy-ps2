@@ -618,7 +618,7 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 94 |
 | [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/script.rs` line 248 |
 | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |

@@ -29,7 +29,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 |---|---|---|
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | A `Mesh` is triangles in space; a `Mesh3d` draws one at its entity's place, seen through a `Camera3d` and shaded by one white `Light` | [`cubes`](models.md#the-cubes-example), [`models`](models/materials.md#the-models-example), [`assets`](assets.md#the-assets-example) |
 | [Materials](models/materials.md#materials) | How a mesh looks is set by the fields of its `Mesh3d`: a colour, a texture that repeats or stops at its edge, smooth or flat shading, cut-out or see-through alpha, both sides drawn, colours per corner, or no lighting at all | [`gallery`](examples/gallery.md), [`scene`](examples/scene.md), [`models`](models/materials.md#the-models-example) |
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | A level, a prop or a character is made in Blender, exported as a glTF file (`.glb`) per collection, and converted by the build into a `.scn` file the console reads without parsing | [`scene`](examples/scene.md), [`gallery`](examples/gallery.md), [`rally`](examples/rally.md), [`hopper`](examples/hopper.md) |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | A level, a prop or a character is made in Blender, exported as a glTF file (`.glb`) per collection, and converted by the build into a `.scn` file the console reads without parsing | [`scene`](examples/scene.md), [`gallery`](examples/gallery.md), [`rally`](examples/rally.md), [`hopper`](examples/hopper.md) |
 | [Billboards](models/billboards-and-copies.md#billboards) | A `Billboard` is a picture with a place in the 3D world that always faces the camera: a far tree, a pickup, a puff of smoke | [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | Two ways to draw hundreds of the same thing for less than hundreds of entities. `Instances` is one entity that holds the places of all its copies, for copies that move, come and go. `Mesh::repeated` makes one mesh out of a copy at each place, for scenery that never moves | [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Things attached to bones](animation/mixing-and-events.md#things-attached-to-bones) | Every bone of a character from Blender is an entity that the animations move | [`extras`](models/billboards-and-copies.md#the-extras-example) |
@@ -157,12 +157,13 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Saves](saves.md#saves-1) | A save is a name and some bytes | [`saves`](saves.md#the-saves-example), [`launches`](assets.md#the-launches-example), [`slots`](saves.md#the-slots-example) |
 | [Save slots](saves.md#save-slots) | Numbered saves to pick from on a load screen | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
 | [Settings that are kept](saves.md#settings-that-are-kept) | Volumes, an inverted camera and vibration belong to the player, not to one save slot | [`slots`](saves.md#the-slots-example), [`gleamway`](examples/gleamway.md) |
 | [An autosave with its notice](saves.md#an-autosave-with-its-notice) | A console game that saves by itself says so first, and asks that the memory card stay in | [`slots`](saves.md#the-slots-example), [`launches`](assets.md#the-launches-example), [`gleamway`](examples/gleamway.md) |
 | [Assets by name](assets.md#assets-by-name) | A game's files live in its `assets/` folder | [`assets`](assets.md#the-assets-example), [`oops`](troubleshooting.md#the-oops-example) |
 | [Files on the development machine](assets.md#files-on-the-development-machine) | `ps2_rt::fs` reads and writes whole files by full path, with the device in front | [`files`](assets.md#the-files-example) |
+| [A save by name](saves.md#a-save-by-name) | The smallest save is a name and some bytes | |
+| [Typed saves and versions](saves.md#typed-saves-and-versions) | Bytes are what a card holds, but a game thinks in levels and coins | |
 
 ## Platform and tools
 

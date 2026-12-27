@@ -45,11 +45,11 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 223 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Circuit.glb` |
-| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Circuit.glb` |
-| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_PostRed.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Car.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Circuit.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Circuit.glb` |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_PostRed.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Car.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Car.glb` |
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 99 |

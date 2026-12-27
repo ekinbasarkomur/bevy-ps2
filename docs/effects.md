@@ -129,7 +129,7 @@ To change the level: edit the script, run `python3 examples/surfaces/make-assets
 (from anywhere), then run the example. The build turns the `.glb` into the scene file
 the game loads (`tools/gltf2scene.py` prints `LVL_Surfaces.scn: 9 objects, 9 meshes, 48
 triangles, 1 textures`). To make such a level in Blender instead, see
-[Scenes from Blender](BLENDER.md#scenes-from-blender).
+[Scenes from Blender](blender/in-the-game.md#scenes-from-blender).
 
 ### A tour of the source
 
@@ -402,9 +402,9 @@ then the example); the last is an edit to `examples/surfaces/src/lib.rs`.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 166 |
-| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
-| [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Surfaces.glb` |
-| [Marker names: `<name>`, `<name>.001`, `<name>.002`](BLENDER.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 142 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Surfaces.glb` |
+| [Marker names: `<name>`, `<name>.001`, `<name>.002`](blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 142 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/levels/LVL_Surfaces.glb` |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 120 |
 | [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 351 |

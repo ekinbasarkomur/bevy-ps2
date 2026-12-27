@@ -96,7 +96,7 @@ despawns them.
 - `world::arrive` uses `Scenes::spawn_point` for where the player starts, and
   `world::furnish` uses `Scenes::marker(scene, "Goal")` for the beacon of the pond.
   The pond's glints are the level's own objects with a `Pickup` property
-  ([From Blender to the PS2](blender-properties.md#behaviour-custom-properties)): `furnish` gives
+  ([From Blender to the PS2](blender-properties.md#behaviour-from-custom-properties)): `furnish` gives
   each a trigger and a tween.
 - Going back to the title calls `Levels::unload`. The checks compare the free video
   memory and the count of meshes of the second visit to the pond with the first.

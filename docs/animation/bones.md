@@ -69,7 +69,7 @@ Set it up the ordinary way:
    **armature** object, named as the animation
    ([In Blender: tracks become animations](../animation.md#in-blender-tracks-become-animations)).
 4. Keep the armature and the mesh in the same exported collection (a
-   [`CH_<Name>` collection](../BLENDER.md#ch_name-collections) for a character).
+   [`CH_<Name>` collection](../blender/names.md#ch_name-collections) for a character).
 
 What to keep in mind:
 
@@ -478,9 +478,9 @@ and [Bones and skins](#bones-and-skins) have more edits to this example. Others:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 120 |
-| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
-| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Tank.glb` |
-| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Tank.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 137; `.animation` at line 181 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 181 |
 | [Bones and skins](#bones-and-skins) | `Skin` at `src/lib.rs` line 196 |

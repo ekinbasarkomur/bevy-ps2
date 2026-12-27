@@ -17,7 +17,7 @@ a chapter by topic (tools/doc-page.py starts one, and says how each is known).
 - Every custom property the loader (crates/bevy_ps2/src/scene.rs), a component made from
   a property (`impl FromProperty`) or the converter (tools/gltf2scene.py, tools/lod.py)
   reads by name must have a section "The `<Name>` property" and be named in
-  docs/BLENDER.md; every name Blender must use has its section too.
+  docs/blender/in-the-game.md (a page of the Blender guide); every name Blender must use has its section too.
 - Every row of the table in README.md's "Features" section must link to a feature's
   section: a section of a chapter with a "Used in" under it.
 - Each such section must have its sub-sections (the lists are in tools/doc-page.py), in
@@ -157,13 +157,14 @@ for name, part in places["examples"].items():
         undocumented.append(f"{part.path}: \"{part.title}\" is about an example that is not in examples/")
 # Every custom property the loader, a component or the converter reads has a section, and is in the Blender guide.
 properties = doc_page.properties_read()
-blender = read("docs/BLENDER.md")
+# The Blender guide is docs/BLENDER.md with its sub-pages in docs/blender/; the table of every property is in one of them.
+blender = read("docs/blender/in-the-game.md")
 for name in sorted(properties):
     if name not in places["properties"]:
         undocumented.append(f"the custom property `{name}` has no section in a chapter of docs/ (a heading \"The `{name}` property\": "
                             f"tools/doc-page.py property {name} --chapter=docs/<chapter>.md)")
     if f"`{name}" not in blender:
-        undocumented.append(f"docs/BLENDER.md does not name the custom property `{name}`")
+        undocumented.append(f"docs/blender/in-the-game.md (the table of every property and name) does not name the custom property `{name}`")
 for name in doc_page.CONVENTIONS:
     if name not in places["properties"]:
         undocumented.append(f"the name Blender must use, \"{doc_page.CONVENTIONS[name]}\", has no section with that heading in a chapter of docs/")

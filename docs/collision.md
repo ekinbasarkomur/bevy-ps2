@@ -67,7 +67,7 @@ drawn.
 *`COL_Yard` beside `LVL_Yard`: the same name after the prefix.*
 
 The naming rule and the exporter's settings are in
-[`COL_<Name>` collections](BLENDER.md#col_name-collections).
+[`COL_<Name>` collections](blender/names.md#col_name-collections).
 
 ### The smallest working code
 
