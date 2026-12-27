@@ -312,7 +312,7 @@ pub fn run_late(world: &mut World) {
 /// |---|---|---|
 /// | `ReadInput` | `First` | Reads the controllers into the `Gamepad`s |
 /// | `EarlyJobs` | `PreUpdate` | Levels and tiles come and go, the action map, the level flow, menus |
-/// | `Jobs` | `PostUpdate`, before `TransformSystems::Propagate` | Animations, `Rotate`, characters with a `MoveIntent`, tweens, timers, cameras |
+/// | `Jobs` | `PostUpdate`, before `TransformSystems::Propagate` | Animations, `Rotate`, characters with a `MoveIntent`, tweens, timers, cameras, and last of all `Rope`s |
 /// | `LateJobs` | `PostUpdate`, after `TransformSystems::Propagate` | Bones, overlaps and their messages, the lists for drawing |
 /// | `Draw` | `Last` | Sends the frame to the graphics chip |
 /// | `Present` | `Last`, after `Draw` | Waits for the TV and shows the picture |

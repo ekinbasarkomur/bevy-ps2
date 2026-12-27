@@ -142,6 +142,7 @@ mod reactions;
 mod record;
 mod render;
 mod render3d;
+mod rope;
 mod runner;
 mod savedata;
 mod saves;
@@ -240,6 +241,7 @@ pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
     Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
+pub use rope::{Rope, RopeCollide, RopePin, RopePoints};
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
 pub use scene::{

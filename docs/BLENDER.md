@@ -298,6 +298,7 @@ component from another crate, or one made two ways from two properties.
 | `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
 | `LineOfSight` = 2, `Range` = 12, `Cone` = 90 | `.property::<LineOfSight>("LineOfSight")` | `LineOfSight::of_layers(2).range(12.0)` seeing a quarter turn to each side ([Seeing and sensing](sight.md)) |
 | `GroundProbe` = 5, `Lift` = 0.25 | `.property::<GroundProbe>("GroundProbe")` | `GroundProbe::new(5.0).lift(0.25)` |
+| `Rope` = 3.5 (metres), with `RopeSegments` = 14, `RopeCollide` = on, `RopeRadius` = 0.05 beside it if wanted | `.property::<Rope>("Rope")` | `Rope { length: 3.5, segments: 14, .. }`: a rope that hangs from the object ([Ropes](rope.md#a-rope-made-in-blender)) |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
 | `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 

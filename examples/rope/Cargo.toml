@@ -1,0 +1,17 @@
+[package]
+name = "rope"
+description = "Ropes by component: a bell rope made by a Blender property that sways, a cable pinned at both ends, a rope under a trolley the stick drives (let go and pinned again with a button), and a loose rope that falls over a crate and lies on the level's collision; drawn by Instances, with checks of length, pins, rest and the floor."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

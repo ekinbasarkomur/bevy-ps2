@@ -42,6 +42,43 @@ on a console yet**.
   check (35 checks, from 29), a unit test runs one system on each side of every name,
   and `docs/lifecycle/engine.md` and the reference say where to use them. **Not run on
   a console yet.**
+- **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
+  stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
+  entity is a line of up to 32 points moved once a frame by Verlet's method, its
+  segments pulled to their length several times a frame. Either end is free or held
+  (`RopePin::Here`: the rope's own entity; `Point`: a point of the world;
+  `Entity(entity, offset)`: another entity, where it is this frame), so the same
+  component is a hanging rope, a cable between two posts, or a rope tied to something
+  that moves; `Rope::hanging`, `Rope::between` and `Rope::loose` make the three. With
+  `collide: RopeCollide::LEVEL` (or `.colliding()`), its points are stopped by the level (`Collision::sweep_ball`; the level
+  found as `collision_for` finds it, or named by `WalkOn`) and lie on it with friction.
+  The engine keeps the points in a `RopePoints` beside the rope: read them (`points`,
+  `end`, `segment`, `length`, `stretch`, `nearest`, `touching`), push them (`push`,
+  `push_all`, `set_point`), lay the rope out afresh (`reset`). With an `Instances` on
+  the same entity the engine lays one copy of its mesh along each segment, so a rope is
+  drawn with no code. A rope that has not moved 12 mm for a second and a half sleeps
+  (`resting`) and then costs nothing, not a single question to the level, until a pin
+  moves, a field changes or it is pushed. From Blender: the property `Rope` (the
+  length) with `RopeSegments`, `RopeCollide` and `RopeRadius`, registered with
+  `app.property::<Rope>("Rope")`. Swinging on a rope, climbing it or cutting it is the
+  game's: change the pins, push points, read where they are. One job, put on the list
+  by the first `Rope` after everything else that moves things; a game without one has
+  none of the code (the size guard's three programs are byte for byte as they were).
+  The first rope adds 34 to 37 KiB to a console program, measured by adding one to
+  `quads`, `rally`, `extras` and `walker`; the code that asks the level (12 to 26 KiB
+  more) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only hang
+  has none of it, and the job names no `Instances` in a query, so a game that draws no
+  copies has no code for them. As first written it was 62 to 80 KiB; the guide has the
+  table by function.
+  ([Ropes, chains and cables](docs/rope.md).) **Not run on a console yet.**
+- **`examples/rope`: four ropes.** A bell rope made by a `Rope` property in a level
+  written by a script, pushed so that it sways to rest; a cable pinned to a point and
+  to an entity; a rope under a trolley a recorded stick drives, let go with a button
+  (it falls and lies on the floor) and pinned again; a loose rope that falls over a
+  crate and sleeps there. Eighteen checks: pins exact every frame, no rope ever more
+  than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
+  the crate, two ropes with the same parameters the same bit for bit every frame, ten
+  frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -515,6 +552,9 @@ on a console yet**.
   you: it would make `bevy_state` a dependency of every game and put a schedule and a
   system into games that have no states, and a game without states must cost nothing
   for them. [States](docs/lifecycle/states.md#common-mistakes) says so.
+- New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
+  the example line by line, a table of changes to try with what each one does
+  (measured in the example), common mistakes, costs and limits.
 - New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
   collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
