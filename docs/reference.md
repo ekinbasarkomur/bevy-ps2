@@ -55,6 +55,10 @@ Three lists that cut across the groups below.
 
 Everything the engine tells a game is a Bevy message: read it in a system with a
 `MessageReader<T>`. A message is there for the frame it was sent in and the one after.
+Those the engine's jobs write after `Update` (overlaps, `Landed`, `Jumped`, animation
+events) are read by a system in `Update` in the next frame, or in the same frame by a
+system in `PostUpdate` ordered after the jobs that write them
+([`Ps2Systems`](#ps2systems)).
 
 | Message | Sent when | Fields | Sent by |
 |---|---|---|---|
@@ -117,8 +121,10 @@ run between the first and the second.
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
-transforms are passed down sees this frame's. The same from the game's side, with where
-to put a system for each need: [The engine's place in the frame](lifecycle/engine.md).
+transforms are passed down sees this frame's. The three moments have names a game can
+order its own systems against: [`Ps2Systems`](#ps2systems). The same from the game's
+side, with where to put a system for each need:
+[The engine's place in the frame](lifecycle/engine.md).
 
 ## The plugin
 
@@ -149,6 +155,59 @@ What it sets up:
 | Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
 | Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones, overlaps, sound in space and the lists the renderer draws from (tile maps, styled text, shadows, lamps, fog, sky); drawing, sound, rumble and the wait for the next frame in `Last` |
 | Only what is used | The work of a feature starts when the game first uses it: when the first entity gets the component (an `AnimationPlayer`, a `Collider`, a `TileMap`, a `Fog`...), or at the first call (`Levels::switch_to`, `Actions::bind`). Until then the feature takes no time in a frame, and its code is not in the program ([Performance](performance.md#what-a-game-pays-for-what-it-does-not-use)) |
+
+### `Ps2Systems`
+
+The names of the engine's own systems, for ordering a game's systems against them with
+`.before(..)` and `.after(..)`.
+
+| Name | Schedule | The engine's system |
+|---|---|---|
+| `Ps2Systems::ReadInput` | `First` | Reads the controllers into the `Gamepad`s |
+| `Ps2Systems::EarlyJobs` | `PreUpdate` | The early jobs: [`Levels`](#levels), [`Tiles`](#tiles), the action map, the level flow. ([`UiPlugin`](#uiplugin)'s menus run after it) |
+| `Ps2Systems::Jobs` | `PostUpdate`, before Bevy's `TransformSystems::Propagate` | The jobs: animations, [`Rotate`](#rotate), characters with a [`MoveIntent`](#moveintent), tweens, timers, cameras |
+| `Ps2Systems::LateJobs` | `PostUpdate`, after `TransformSystems::Propagate` | The late jobs: bones, collider overlaps and their messages, the lists for drawing |
+| `Ps2Systems::Draw` | `Last` | Sends the frame to the graphics chip |
+| `Ps2Systems::Present` | `Last`, after `Draw` | Waits for the TV and shows the picture |
+
+What is in each list of jobs, and in which order:
+[When the engine's work runs in a frame](#when-the-engines-work-runs-in-a-frame).
+
+```rust
+use bevy_ps2::Ps2Systems;
+use bevy_transform::TransformSystems;
+
+app.add_systems(
+    PostUpdate,
+    (
+        // A camera of the game's own: after the engine has walked the characters and
+        // moved the tweens, before transforms are passed down to children.
+        my_camera
+            .after(Ps2Systems::Jobs)
+            .before(TransformSystems::Propagate),
+        // Reads `OverlapStarted` in the frame the overlap began.
+        hits.after(Ps2Systems::LateJobs),
+    ),
+)
+// The game's state follows the level flow in the same frame.
+.add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
+// Sees this frame's buttons; `.before(..)` would see last frame's.
+.add_systems(First, read_pad.after(Ps2Systems::ReadInput));
+```
+
+- Most systems need none of this: in `Update` the controller has been read and nothing
+  of the engine's has moved yet.
+- A name orders only against systems of its own schedule. `.after(Ps2Systems::Jobs)`
+  on a system in `Update` compiles and orders nothing.
+- They are names to order against (on a system, a tuple of systems, or a set of the
+  game's own in `configure_sets`). They are not sets: `.in_set(Ps2Systems::Jobs)` and a
+  `run_if` on one do not compile. What the engine moves is stopped with the clock
+  ([Pausing](lifecycle/pause.md)), not by stopping its systems.
+- Cost: none for a game that names none (the size guard's `hello`, `quads` and `rally`
+  are byte for byte the size they were). Each name stands for a system the engine has
+  anyway; nothing was added to the schedules.
+
+Guide: [The engine's place in the frame: Ordering against the engine](lifecycle/engine.md#ordering-against-the-engine).
 
 ### `small_app`
 

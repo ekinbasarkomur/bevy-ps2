@@ -453,6 +453,9 @@ impl Plugin for Ps2Plugin {
 mod draw_distance;
 pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 
+// The names of the engine's own systems, for a game to order against.
+pub use jobs::Ps2Systems;
+
 // Last in the file, so that turning it off leaves every line number above (which panic
 // messages carry) as it was: a build without it is byte for byte the same.
 #[cfg(any(feature = "frame-log", test))]

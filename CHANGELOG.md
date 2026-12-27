@@ -11,6 +11,37 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
+  own systems had no public names, so a game could not write `.before(..)` or
+  `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or
+  `Last` ran on whichever side of the engine's work Bevy happened to choose. Six names
+  now stand for them: `Ps2Systems::ReadInput` (the controllers are read, in `First`),
+  `EarlyJobs` (`PreUpdate`), `Jobs` (`PostUpdate`, before transforms are passed down),
+  `LateJobs` (`PostUpdate`, after), `Draw` and `Present` (`Last`).
+
+  ```rust
+  app.add_systems(
+      PostUpdate,
+      (
+          // A camera of the game's own: after movement, in the same frame.
+          my_camera.after(Ps2Systems::Jobs).before(TransformSystems::Propagate),
+          // `OverlapStarted` read in the frame the overlap began.
+          hits.after(Ps2Systems::LateJobs),
+      ),
+  );
+  ```
+
+  So the engine's messages no longer have to be read a frame late: a reader in
+  `PostUpdate` after `Ps2Systems::LateJobs` gets `OverlapStarted` and `OverlapEnded` in
+  the frame they are written, and one after `Ps2Systems::Jobs` gets `Landed`, `Jumped`
+  and animation events (a reader in `Update` gets them the next frame, as before).
+  The names are for ordering only: they cannot be joined or given a condition. The
+  order and the cost of the engine's systems are unchanged, and a game that names none
+  has no code for them: `hello`, `quads` and `rally` are byte for byte the size they
+  were, on the web and for the console. `examples/lifecycle` proves each name with a
+  check (35 checks, from 29), a unit test runs one system on each side of every name,
+  and `docs/lifecycle/engine.md` and the reference say where to use them. **Not run on
+  a console yet.**
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
