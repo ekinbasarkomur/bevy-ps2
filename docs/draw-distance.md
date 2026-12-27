@@ -11,8 +11,8 @@ all.
 The example is [`examples/draw-distance`](../examples/draw-distance/src/lib.rs): a
 camera flies across a ground of 512 m with a draw distance of 60 m.
 
-Not run on a console yet: the numbers on this page are from a PC, where the triangle
-counts are the same as a console's and the times are not.
+Run on a console: it draws the same triangles there as on a PC, and the times on this
+page are the console's ([What it costs](#what-it-costs)).
 
 The draw distance is one of three distances that decide what a large world costs:
 [The three distances](distances.md) shows it beside the load radius and the spawn
@@ -120,9 +120,11 @@ What the cutting does and does not do:
   each drop them one by one. Hiding or moving the object still hides or moves them all.
 
 **Choosing the size.** A piece that straddles the distance is drawn whole, so the edge
-of what is drawn is as ragged as the pieces are large. About a quarter to a half of
-the draw distance is a good size: 16 to 32 m for 60 m. Smaller pieces leave more out
-but are more entities to look at each frame. Measured in the example, looking along
+of what is drawn is as ragged as the pieces are large. About a half of the draw
+distance up to the whole of it is a good size: 32 to 64 m for 60 m. Smaller pieces
+leave more out but are more entities to look at each frame, and below 50 triangles or
+so a piece costs more to look at than to draw: on a console 16 m is the slowest of the
+three here ([What it costs](#what-it-costs)). Measured in the example, looking along
 the ground from one end with a draw distance of 60 m (triangles handed to the graphics
 hardware, the crates and the rest of the scene included):
 
@@ -134,7 +136,7 @@ hardware, the crates and the rest of the scene included):
 | 16 m | 1,024 | 8,354 | 510 |
 
 The whole ground costs its 8,192 triangles either way. During the flight with 32 m
-pieces, a frame has 407 to 667 triangles, the same from one end of the ground to the
+pieces, a frame has 407 to 679 triangles, the same from one end of the ground to the
 other.
 
 ## 5. Hide the edge with fog
@@ -241,5 +243,49 @@ A game without a `DrawDistance` and without a `DrawWithin` has none of this code
 With one, each frame every mesh entity is passed over once (and, on its turn, measured:
 one square root and a walk up to its parents), and the renderer looks each mesh up in
 the list of what is left out. What it saves is everything after that for a mesh out of
-range: the test against the view and all of its corners. The cost on a console has not
-been measured; `console-todo/draw-distance.md` says what to measure.
+range: the test against the view and all of its corners.
+
+**Measured on a console** (PAL, 50 Hz, a release build, 27 December 2026; each number
+is the mean of 50 frames). The camera stands at the start of the example's flight and
+looks along the ground of 512 m; only the ground being measured is in the level, and
+"off" is a game that has never had a `DrawDistance`. A frame at 50 Hz has 20,000
+microseconds, at 60 Hz 16,700.
+
+The whole frame's work, in microseconds:
+
+| Ground | Meshes in the level | Off | 40 m | 60 m | 80 m | 120 m |
+|---|---|---|---|---|---|---|
+| Whole | 230 | 27,660 | 22,237 | 22,339 | 22,684 | 23,356 |
+| 64 m | 293 | 18,787 | **7,306** | **7,551** | 9,616 | 10,809 |
+| 32 m | 485 | 18,332 | 8,340 | 8,615 | **9,183** | **10,349** |
+| 16 m | 1,253 | 27,613 | 13,237 | 13,588 | 14,009 | 15,369 |
+
+- **It is worth having.** With pieces of 32 m, 60 m takes 8.6 ms where the whole view
+  takes 18.3.
+- **A ground left whole gains little**: 13.6 ms of its frame is one mesh of 8,192
+  triangles cut at the edge of the view on the main CPU, with a distance or without.
+- **Pieces of 16 m are the slowest**, by 4 to 5 ms, although they draw the fewest
+  triangles: there are 1,253 meshes to look at. 64 m and 32 m are within 1.1 ms of each
+  other. This ground is a bare one: a piece of 32 m has 32 triangles, one of 64 m 128.
+
+**The job itself**, for pieces of 32 m at 60 m: the engine's work before drawing
+(`FrameStats::profile.late_micros`) and the whole frame.
+
+| | Before drawing | Whole frame |
+|---|---|---|
+| Off | 1,006 | 18,332 |
+| `every` 1 (485 things measured a frame) | 3,405 | 8,615 |
+| `every(4)` (121 a frame) | 2,339 | 7,739 |
+| `every(8)` (61 a frame) | 2,128 | 7,530 |
+
+So it costs about 5 microseconds for each mesh in the level: 2.4 ms with 485 meshes,
+6.6 ms with 1,253 (4,409 and 3,793 before drawing with `every` 4 and 8, from 7,637).
+`every(4)` takes off nearly half and lets a thing leave or come back up to four frames
+late: use it when a level has a few hundred meshes or more. The renderer's look-up does not show: listing what
+to draw takes less time with a distance than without (999 against 1,155).
+
+**Fog** that ends at 90 % of the distance, over pieces of 32 m: 0.48 ms more at 60 m
+(643 triangles), 0.53 ms at 120 m (1,439), and 3.5 ms with no draw distance (8,853).
+
+To repeat it: `./x ps2 draw-distance --release --features=measure --test` prints the
+whole table (`examples/draw-distance/src/measure.rs`). A normal build has none of that.

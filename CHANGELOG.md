@@ -7,10 +7,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
-by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
-on a console yet**.
+by distance. Built and checked on a PC and the web, and linked for the console. The draw
+distance, the occluders, the blasts and the city have run on a console and are timed
+there; **the rest has not**, unless its entry says so.
 
 ### Added
+- **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
+  a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
+  line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
+  none of it. What they gave on a console is in the guides, and the table "Starting
+  values" of [The three distances](docs/distances.md#10-starting-values) rests on it.
 - **Blasts: damage over an area that falls off with distance.** `Blast { radius,
   damage, falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life,
   despawn }` on an entity with a `Transform` hits every collider its filter sees
@@ -180,10 +186,10 @@ on a console yet**.
   view, triangles, versions showing, tiles, objects, and cars driving unseen. A tour
   of 310 m with 25 checks on a PC and in a browser: a bin does not exist beyond its
   spawn radius, exists undrawn, is drawn, is gone again; one copy's own values win;
-  the three ways to set a draw distance agree (13,159 looks, none wrong); every
+  the three ways to set a draw distance agree (14,615 looks, none wrong); every
   building shows the version its distance asks for; a car that was too far to draw
-  drove on and came back in its place; with the distance at 80 m, 1,170 of 2,875
-  triangles are drawn at a street corner (41 %), and 1,937, 1,170 and 932 with
+  drove on and came back in its place; with the distance at 80 m, 1,236 of 2,786
+  triangles are drawn at a street corner (44 %), and 1,737, 1,236 and 932 with
   pieces of 64, 32 and 16 m; the example's own count of meshes outside the camera's
   view is the engine's in every frame; tiles load and unload; memory stays within its
   budgets. It also reports, without checking: a billboard off the sides of the screen
@@ -1030,6 +1036,16 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **A mesh's ball holds its farthest corner on a console too.** The ball by which the
+  view, the draw distance and the occluders judge a mesh was a rounding too small there
+  (2 millionths of a metre at 22 m), so a camera exactly over a corner of the ground was
+  "outside" it. Nothing was left out by it: the ball now rounds outwards.
+- **A blast born of a hit gives its target the whole.** Its middle lies on the target's
+  surface, and rounding could leave a ten-millionth of a metre between the two: with no
+  `inner` radius the target took 29.999998 of 30 on a console.
+- **`examples/city` counts its triangles in a view that stands still.** The camera was
+  still gliding when the counts with and without fog were taken, and on a console a mesh
+  went out of range between the two.
 - **A game with property rules and no kinds carried the kinds' code.** Since kinds
   arrived, the first `app.property` brought in what builds a kind (`KindOf`,
   `UnknownKind`), what finds the objects a property names, a remove command for each

@@ -342,6 +342,9 @@ impl Blast {
             }
             let point = nearest(solid, centre);
             let distance = sqrt(point.distance_squared(centre));
+            // (A blast born of a hit has its middle on the target's own surface. Rounding
+            // leaves the two a ten-millionth of a metre apart: that is no distance.)
+            let distance = if distance < TOUCHING { 0.0 } else { distance };
             let Some(share) = self.share_at(distance) else {
                 continue;
             };
@@ -478,6 +481,9 @@ pub struct Blasted {
     /// How many targets it hit.
     pub hit: u16,
 }
+
+/// Nearer than this, in metres, a blast's middle is on its target.
+const TOUCHING: f32 = 1e-4;
 
 /// The late rank of the jobs that set blasts off: after the hit areas and the shots of
 /// the frame (so that a blast born of a hit lands in the same frame), before the job
@@ -1046,6 +1052,22 @@ mod tests {
                 .resource_mut::<Scenes>()
                 .add_collision(Collision::from_triangles(triangles)),
         )
+    }
+
+    /// A blast born of a hit has its middle on its target's surface, give or take a
+    /// rounding: the target takes the whole.
+    #[test]
+    fn a_hair_from_the_surface_is_no_distance() {
+        for (gap, whole) in [(0.0, true), (2e-7, true), (5e-5, true), (0.01, false)] {
+            let mut world = world();
+            let target = dummy(&mut world, Vec3::new(1.0 + gap, 0.0, 0.0), 1.0);
+            world.spawn((Blast::new(3.0, FIRE), Transform::IDENTITY));
+            frame(&mut world, FRAME);
+            let hits = sent::<BlastHit>(&world);
+            assert_eq!(hits.len(), 1, "{gap}");
+            assert_eq!(hits[0].target, target);
+            assert_eq!(hits[0].damage.amount == FIRE.amount, whole, "{gap}");
+        }
     }
 
     #[test]
