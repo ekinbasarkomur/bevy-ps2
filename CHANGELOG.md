@@ -11,6 +11,24 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **A chapter on how a game's code runs, and an example that proves it.**
+  `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
+  end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
+  autoloads to what is written here; startup systems; update systems and their order;
+  states (`OnEnter`, `OnExit`, `OnTransition`, when a change takes effect, cleaning
+  up); sub-states, pausing and computed states; setup and teardown of one object
+  (hooks, `Added`, `RemovedComponents`, observers); messages and observers; commands;
+  the engine's place in the frame (where a game's system goes for each need); time and
+  the fixed frame; levels in the cycle; recipes. Every page has a smallest snippet,
+  code quoted from an example, and a table "Try changing" whose rows were each tried by
+  making the change and running the example. `examples/lifecycle` is a tiny game with
+  states that writes down the order in which its systems, state schedules, hooks,
+  observers and messages run, shows it on screen, and compares chosen frames line by
+  line with what they must be (29 checks on a PC and in a browser).
+  `examples/lifecycle/tests/pages.rs` compiles the pages' small snippets and fails if a
+  Rust snippet in the chapter is neither there nor in an example
+  (`cargo test -p lifecycle --test pages`). No engine code changed. **Not run on a
+  console yet.**
 - **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
   loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
   around the point given to `center_on` each frame, a part at a time within a time
