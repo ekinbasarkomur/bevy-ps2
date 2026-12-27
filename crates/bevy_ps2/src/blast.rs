@@ -50,7 +50,7 @@ use crate::projectile::{ProjectileStopped, StoppedBy};
 use crate::scene::{Collision, Properties, Scenes, Value};
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
-use bevy_ecs::message::MessageMutator;
+use bevy_ecs::message::{MessageCursor, MessageMutator, Messages};
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
@@ -681,7 +681,6 @@ const DEPARTED: usize = 16;
 #[inline]
 fn enlist_on_hit(mut world: DeferredWorld, _: HookContext) {
     messages(&mut world);
-    damage::message::<ProjectileStopped>(&mut world);
     if !world.contains_resource::<Departed>() {
         world.commands().queue(|world: &mut World| {
             if !world.contains_resource::<Departed>() {
@@ -708,7 +707,10 @@ fn keep_on_hit(mut world: DeferredWorld, context: HookContext) {
 
 type OnHits<'w, 's> = (
     MessageMutator<'w, 's, HitLanded>,
-    MessageReader<'w, 's, ProjectileStopped>,
+    // Looked for, not asked for: the first `Projectile` makes the message known, and
+    // a game without one (a burning blade only) has no code for it.
+    Option<Res<'w, Messages<ProjectileStopped>>>,
+    Local<'s, MessageCursor<ProjectileStopped>>,
     Query<'w, 's, (&'static BlastOnHit, Option<&'static InLevel>)>,
     ResMut<'w, Departed>,
     Applying<'w, 's>,
@@ -722,12 +724,14 @@ fn blast_on_hit(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<OnHits>(
         world,
         state,
-        |(mut hits, mut stops, on_hits, mut departed, mut applying, mut kept)| {
+        |(mut hits, stops, mut stops_read, on_hits, mut departed, mut applying, mut kept)| {
             let (landed, stopped) = &mut *kept;
             landed.clear();
             stopped.clear();
             landed.extend(hits.read().map(|hit| *hit));
-            stopped.extend(stops.read().copied());
+            if let Some(stops) = &stops {
+                stopped.extend(stops_read.read(stops).copied());
+            }
             let find = |entity: Entity| {
                 on_hits
                     .get(entity)
@@ -852,12 +856,14 @@ impl BlastOnDeath {
 #[inline]
 fn enlist_on_death(mut world: DeferredWorld, _: HookContext) {
     messages(&mut world);
-    damage::message::<Died>(&mut world);
     jobs::enlist::<BlastOnDeath>(&mut world, blast_on_death);
 }
 
 type OnDeaths<'w, 's> = (
-    MessageReader<'w, 's, Died>,
+    // Looked for, not asked for: the first `Health` makes the message known, and
+    // nothing dies in a game without one.
+    Option<Res<'w, Messages<Died>>>,
+    Local<'s, MessageCursor<Died>>,
     Query<
         'w,
         's,
@@ -879,8 +885,11 @@ fn blast_on_death(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<OnDeaths>(
         world,
         state,
-        |(mut deaths, on_deaths, mut applying, mut hits)| {
-            for died in deaths.read() {
+        |(deaths, mut read, on_deaths, mut applying, mut hits)| {
+            let Some(deaths) = deaths else {
+                return;
+            };
+            for died in read.read(&deaths) {
                 let Ok((on_death, at, own)) = on_deaths.get(died.entity) else {
                     continue;
                 };
@@ -1645,6 +1654,55 @@ mod tests {
         // A barrel does not hurt itself, and the dead one beside it is met and not hurt.
         let died = sent::<Died>(&world);
         assert_eq!((died[1].by, died[2].by), (barrels[0], barrels[1]));
+    }
+
+    /// Not a check: prints what finding a blast's targets costs on this machine.
+    /// `cargo test -p bevy_ps2 --release -- --ignored --nocapture what_a_blast_costs`
+    #[test]
+    #[ignore]
+    fn what_a_blast_costs() {
+        use bevy_ecs::system::SystemState;
+        for count in [20usize, 100, 500] {
+            let mut world = world();
+            let level = wall(&mut world, 1000.0);
+            // A square of dummies two metres apart, the blast in its middle.
+            let side = sqrt(count as f32) as usize + 1;
+            for number in 0..count {
+                let place = Vec3::new((number % side) as f32, 0.0, (number / side) as f32) * 2.0;
+                dummy(
+                    &mut world,
+                    place - Vec3::new(side as f32, 0.0, side as f32),
+                    0.5,
+                );
+            }
+            frame(&mut world, FRAME);
+            let mut state = SystemState::<(Res<Overlaps>, Sides, Res<Scenes>)>::new(&mut world);
+            let (overlaps, sides, scenes) = state.get(&world).unwrap();
+            let mut out = Vec::new();
+            for (blast, name) in [
+                (Blast::new(6.0, FIRE), "walls off"),
+                (Blast::new(6.0, FIRE).blocked_by_walls(), "walls on"),
+            ] {
+                let rounds = 20_000u32;
+                let start = std::time::Instant::now();
+                for _ in 0..rounds {
+                    let level = scenes.collision(level.0);
+                    blast.targets(
+                        Vec3::ZERO,
+                        Entity::PLACEHOLDER,
+                        &overlaps,
+                        &sides,
+                        level,
+                        &mut out,
+                    );
+                }
+                let micros = start.elapsed().as_secs_f64() * 1e6 / rounds as f64;
+                std::println!(
+                    "{count} colliders, {} in a blast of 6 m, {name}: {micros:.2} us",
+                    out.len()
+                );
+            }
+        }
     }
 
     #[test]

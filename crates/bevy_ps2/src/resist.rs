@@ -18,11 +18,11 @@
 //! Every function here is `#[inline]`: see the note at the top of `hits.rs`.
 //!
 //! `docs/blast.md` has the guide, in "Kinds of damage".
-use crate::damage::{self, Damage, HitLanded};
+use crate::damage::{Damage, HitLanded};
 use crate::jobs::{self, State};
 use crate::scene::{Properties, Value};
 use bevy_ecs::lifecycle::HookContext;
-use bevy_ecs::message::MessageMutator;
+use bevy_ecs::message::{MessageCursor, Messages};
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use core::time::Duration;
@@ -102,12 +102,16 @@ const BEFORE_HEALTH: u8 = u8::MAX - 1;
 
 #[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
-    damage::message::<HitLanded>(&mut world);
     jobs::enlist_late_first::<Resistance>(&mut world, BEFORE_HEALTH, resist);
 }
 
+// The hits are looked for, not asked for: whatever sends a hit makes the message
+// known, and a game in which nothing does has nothing to scale. (Making it known from
+// here as well would put Bevy's code for that into the program a second time, 14 KiB
+// on the console.)
 type Resisting<'w, 's> = (
-    MessageMutator<'w, 's, HitLanded>,
+    Option<ResMut<'w, Messages<HitLanded>>>,
+    Local<'s, MessageCursor<HitLanded>>,
     Query<'w, 's, &'static Resistance>,
 );
 
@@ -115,8 +119,11 @@ type Resisting<'w, 's> = (
 /// that has one, where it lies.
 #[inline]
 fn resist(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<Resisting>(world, state, |(mut hits, resistances)| {
-        for hit in hits.read() {
+    jobs::with::<Resisting>(world, state, |(hits, mut read, resistances)| {
+        let Some(mut hits) = hits else {
+            return;
+        };
+        for hit in read.read_mut(&mut hits) {
             if let Ok(resistance) = resistances.get(hit.target) {
                 let share = resistance.share_of(hit.damage.kind);
                 if share != 1.0 {
