@@ -509,26 +509,28 @@ asleep with 16 points on the level; every rope asleep at frame 677; 18 checks pa
 | Change | What you see | What the run prints |
 |---|---|---|
 | `segments: 16` → `4` | Four stiff rods with three joints: it swings like a folding ruler | Exact length (0.2 per cent at worst); all 18 pass. It is also the cheapest: 4 × 8 square roots a frame instead of 16 × 8 |
-| `segments: 16` → `8` | Still smooth enough from this far; let go, it comes to rest with one kink standing 40 cm off the floor | 0.4 per cent long asleep; check 10 fails (the kink) |
+| `segments: 16` → `8` | Still smooth enough from this far; let go, it comes to rest with one kink standing 40 cm off the floor | 0.4 per cent long asleep; "1 points off the floor, the highest 0.402 up"; check 10 fails |
 | `segments: 16` → `24` | A smoother curve, and a little springy | 4.2 per cent long asleep (3.336 m), 12.9 at worst; checks 7, 8 and 11 fail |
-| `segments: 16` → `31`, and the `16` in `drawn(.., 16)` → `31` | Rubber: it hangs 22 cm lower than it should and stretches visibly behind the trolley | 7.0 per cent long asleep (3.424 m), 21.2 at worst; checks 7, 8, 11 and 16 fail |
-| `segments: 16` → `31` only | The same rope, of which only the upper half is drawn: the `Instances` has room for 16 copies and the rope has 31 segments | The same numbers; no check sees it (they read the points, not the picture) |
-| `segments: 31` and `iterations: 16` | The long rope behaves again | 3.5 per cent long asleep, 11.1 at worst: twice the iterations, half the stretch (checks 7, 8 and 11 still fail: their limits are for 16 segments) |
+| `segments: 16` → `31`, and the `16` in `drawn(.., 16)` → `31` | Rubber: it hangs 22 cm lower than it should and stretches visibly behind the trolley. Let go, it lies with one point 13 cm off the floor | 7.0 per cent long asleep (3.424 m), 21.2 at worst; "1 points off the floor, the highest 0.135 up"; checks 7, 8, 10, 11 and 16 fail |
+| `segments: 16` → `31` only | The same rope, of which only the upper half is drawn: the `Instances` has room for 16 copies and the rope has 31 segments | The same numbers and the same five checks fail; none sees what is not drawn (they read the points, not the picture) |
+| `segments: 31` and `iterations: 16` | The long rope behaves better. Let go, it lies with one point 11 cm off the floor | 3.5 per cent long asleep, 11.1 at worst: twice the iterations, half the stretch; "1 points off the floor, the highest 0.113 up". Checks 7, 8, 10 and 11 fail (the limits of 7, 8 and 11 are for 16 segments) |
 | add `iterations: 1,` | A rubber band; it never stops bouncing | 32.7 per cent long at worst; still awake at the gust; 5 checks fail |
 | add `iterations: 2,` | Springy | 7.2 per cent long asleep, 21.7 at worst; 4 checks fail |
 | add `iterations: 4,` | Slightly springy | 3.6 per cent asleep, 11.4 at worst; checks 7, 8 and 11 fail |
-| add `iterations: 16,` | Tauter; hard to tell from 8 by eye. Let go, it happens to rest with a kink 21 cm off the floor | 0.9 per cent asleep, 2.9 at worst; check 10 fails (the kink) |
+| add `iterations: 6,` | Hard to tell from 8 by eye. Let go, it lies with one point 15 cm off the floor | 2.4 per cent asleep, 7.9 at worst; "1 points off the floor, the highest 0.148 up"; check 10 fails |
+| add `iterations: 12,` | Tauter; lies flat when let go | 1.2 per cent asleep, 3.9 at worst; all 18 pass |
+| add `iterations: 16,` | Tauter still. Let go, it happens to rest with a kink 21 cm off the floor | 0.9 per cent asleep, 2.9 at worst; "1 points off the floor, the highest 0.206 up"; check 10 fails |
 | add `iterations: 32,` | No visible difference from 16 | 0.4 per cent asleep, 1.3 at worst; all 18 pass. Four times the square roots of the default |
 | add `damping: 0.0,` | It goes on swinging as hard as the trolley set it: wider, and it does not calm down | Swung 3.23 m; still at 3.25 m/s when let go (1.20 unchanged); 10 per cent long at worst, so check 7 fails |
 | add `damping: 5.0,` | It moves as if under water: a short swing that dies at once; let go, it sinks slowly | Swung 2.62 m; 0.17 m/s when let go; not at rest on the floor by frame 560, so check 10 fails |
 | add `gravity: Vec3::new(0.0, -1.6, 0.0),` | The Moon: slow, wide swings; let go, it drifts down | 0.3 per cent long asleep (less pull, less stretch); not at rest by frame 560, check 10 fails |
 | add `gravity: Vec3::new(4.0, -9.8, 0.0),` | A steady wind from the left: it hangs at an angle, its end 1.3 m to the right of the trolley | Its end at x 6.22 (the trolley is at 4.90); still swinging at the gust; checks 11, 16 and 17 fail |
 | add `start: RopePin::Free,` | Nothing holds it from the first frame: it drops, falls over and lies on the floor under the trolley. ✕ then pins it | "17 points on the level" before the gust (the recording's second ✕ let it go again); checks 6 and 11 fail |
-| add `stiffness: 0.2,` | A bungee cord: it stretches to nearly half as long again and keeps bobbing | 39 per cent long at worst (one segment 63); awake at the gust; 6 checks fail |
+| add `stiffness: 0.2,` | A bungee cord: it stretches to nearly half as long again and keeps bobbing | 39 per cent long at worst (one segment 63); let go, it rests with one point 22 cm off the floor; awake at the gust; checks 7, 9, 10, 11, 16 and 17 fail |
 | `collide: RopeCollide::LEVEL` → `RopeCollide::OFF` | No difference until ✕: then it falls through the floor and is gone | "dropped: never came to rest"; check 10 fails |
 | `length: 3.2` → `6.0` | Longer than the trolley is high (5.15 m): its tail lies on the floor and is dragged along when the trolley moves | "3 points on the level" before the gust, and still awake then; checks 11, 16 and 17 fail |
 | `length: 3.2` → `1.5` | A short rope that is oddly springy | 3.8 per cent long asleep, 14.6 at worst: its 16 segments are only 9 cm each, and gravity moves a point 4 mm a frame whatever the segment's length. Short ropes want fewer segments. Checks 7 and 8 fail |
-| add `lay: Vec3::X,` | No difference at first (it was laid out before you could see). After ✕ ✕ it is laid out sideways from the trolley and swings down | Still awake at the gust; 4 checks fail |
+| add `lay: Vec3::X,` | No difference at first (it was laid out before you could see). Let go, it rests with one point 24 cm off the floor. After the second ✕ it is laid out sideways from the trolley and swings down | "1 points off the floor, the highest 0.236 up"; still awake at the gust; checks 10, 11, 16 and 17 fail |
 
 **The cable** (`CABLE`, and `Rope::between` in `setup`):
 
@@ -558,6 +560,17 @@ change):
 | `"Rope": 3.5` → `2.0` | A shorter bell rope | 2.043 m long, its end at y 2.76 instead of 1.26; check 1 fails (it expects 3.5) |
 | `"Rope": 6.0, "RopeCollide": 1, "RopeSegments": 24` | Longer than the gallows is high: the rope's last metre lies on the floor | "6 points on the level"; check 1 fails |
 | `"Rope"` misspelt (`"Ropee"`) | No bell rope at all: the property is not the one the game registered | Checks 1, 2 and 17 fail |
+
+**The point that rests off the floor.** In eight of the rows above the let-go rope
+comes to rest with exactly one point in the air, between 11 and 40 cm up, and check 10
+fails: it wants every point on the level. The rope has come down folded, and where two
+points that lie on the floor are closer together than the rope between them is long,
+the segments hold the point between them up like the ridge of a tent. Nothing presses
+it down but gravity, 4 mm a frame, and the segments are put right several times a
+frame. Points collide, segments do not, and a rope does not collide with itself, so
+nothing else flattens it. Which settings end this way is chance of the fall (8 and 12
+iterations lie flat, 6 and 16 do not), not a rule. A game that needs a dropped rope
+flat can push the point (`points.push(i, ..)`) or lay the rope out (`points.reset()`).
 
 What the rows add up to:
 
