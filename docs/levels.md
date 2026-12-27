@@ -30,6 +30,10 @@ In this chapter:
 - [Markers and templates](levels/placing.md#markers-and-templates) and
   [the `PropSpawn` property](levels/placing.md#the-propspawn-property): what appears where.
 - [The `levels` example](levels/example.md#the-levels-example), which does all of it with two levels.
+- [Level flow by components](levels/flow.md#level-flow-by-components-and-messages): doors that
+  lead to other levels (the [`LevelExit` property](levels/flow.md#the-levelexit-property)),
+  characters that travel, a fade, a phase and messages, with
+  [the `doors` example](levels/flow.md#the-doors-example).
 
 A *level* here is a [scene](BLENDER.md) exported from Blender: the collection
 `LVL_<Name>` (what you see) with `COL_<Name>` (what you walk on and bump into). How to
@@ -66,12 +70,19 @@ fn setup(
 level's entities under one *root* entity and returns that root. To start such a level
 again, despawn the root and spawn the level once more; nothing needs to be unloaded:
 
-From `examples/hopper/src/lib.rs`, lines 266-267:
+From `examples/hopper/src/lib.rs`, lines 403-407:
 
 ```rust
-    commands.entity(run.level_root).despawn();
-    run.level_root = scenes.spawn(run.level, &mut commands);
+    for level in &levels {
+        commands.entity(level).despawn();
+    }
+    let root = scenes.spawn(run.level, &mut commands);
+    commands.entity(root).insert(Pond);
 ```
+
+`Pond` is a marker the game put on the root when it spawned the level, and `levels` is
+`Query<Entity, With<Pond>>`: the root is found by what it is, and no resource has to
+remember it.
 
 ## Switching and unloading levels
 
@@ -82,15 +93,15 @@ resource, which every game has, does both with one call.
 
 First the game loads what stays for the whole game, then it asks for the first level:
 
-From `examples/levels/src/lib.rs`, lines 203-245:
+From `examples/levels/src/lib.rs`, lines 213-255:
 
 ```rust
     let walker = scenes
         .load("characters/CH_Walker.scn", &mut display, &mut meshes)
         .unwrap_or_else(|error| panic!("could not load the character: {error:?}"));
-    let player = commands.spawn(Transform::IDENTITY).id();
+    let player = commands.spawn((Player, Transform::IDENTITY)).id();
     scenes.spawn_under(walker, player, &mut commands);
-    commands.insert_resource(Kept { walker, player });
+    commands.insert_resource(Kept { walker });
     // ...
     // From here on, what is loaded belongs to a level.
     levels
@@ -98,9 +109,12 @@ From `examples/levels/src/lib.rs`, lines 203-245:
         .with_prop(PLACES[0].template);
 ```
 
+`Player` is a marker component: the character stays for the whole game, and every system
+that needs it finds it with `With<Player>`.
+
 Later, in play, the same call asks for the other level:
 
-From `examples/levels/src/lib.rs`, lines 454-458:
+From `examples/levels/src/lib.rs`, lines 463-467:
 
 ```rust
     if (scripted && tour.frames_here == STAY) || (!scripted && pressed) {
@@ -130,7 +144,7 @@ says which screen is up ([below](#what-the-game-spawned-itself)).
 
 Every system that needs the level asks for it and returns when there is none:
 
-From `examples/gleamway/src/world.rs`, lines 293-295:
+From `examples/gleamway/src/world.rs`, lines 314-316:
 
 ```rust
     let Some(level) = levels.scene() else {
@@ -141,7 +155,7 @@ From `examples/gleamway/src/world.rs`, lines 293-295:
 `levels.unload()` takes the level away without loading another, for the way back to a
 title screen:
 
-From `examples/gleamway/src/lib.rs`, lines 473-475:
+From `examples/gleamway/src/lib.rs`, lines 474-476:
 
 ```rust
     if levels.scene().is_some() || levels.is_loading() {
@@ -153,7 +167,7 @@ If a level cannot be loaded (a missing file, mostly), `levels.error()` says why,
 whatever had been loaded of it is unloaded again, and no level is in play. A game on a
 disc can do little but say so:
 
-From `examples/levels/src/lib.rs`, lines 283-285:
+From `examples/levels/src/lib.rs`, lines 293-295:
 
 ```rust
     if let Some(error) = levels.error() {
@@ -209,7 +223,7 @@ A `SceneId`, `MeshId`, `TextureId` or `FontId` of something that was unloaded is
 whether an id is still good. `examples/levels` keeps stale ids on purpose, on four
 entities that are never despawned, and asks all of these questions at the end:
 
-From `examples/levels/src/lib.rs`, lines 589-599:
+From `examples/levels/src/lib.rs`, lines 598-608:
 
 ```rust
     let gone = |stale: Option<Stale>| {
@@ -281,7 +295,7 @@ visit to show that none are left.
 that is not a level (a boss's own pictures, a cut-scene). `examples/levels` does it
 five times before its first frame, to measure:
 
-From `examples/levels/src/lib.rs`, lines 212-239:
+From `examples/levels/src/lib.rs`, lines 222-249:
 
 ```rust
     let mark = scenes.mark(&display, &meshes);
@@ -307,7 +321,16 @@ earlier mark takes the later one's things with it. A 2D game without scenes has 
 on [`Display`](reference.md#display) alone (`display.mark()`,
 `display.unload_since(mark)`), and `Meshes` has `mark()` and `unload_since` too.
 
-Two levels in memory at once are possible this way, as long as they are unloaded in the
+### Letting the engine make the calls
+
+`switch_to` in a system of the game is the plain way, and a good one to learn from. A game
+whose levels are joined by doors can leave the calls to the engine: a trigger with
+[`LevelExit`](levels/flow.md#the-levelexit-property) set in Blender asks for the next level when
+a character with `Traveller` walks in, `PlaceAtSpawn` puts the character at the right spawn
+point, and messages such as `LevelLoaded` say what happened. Underneath it is this same
+`Levels`: [Level flow by components and messages](levels/flow.md#level-flow-by-components-and-messages).
+
+Two levels in memory at once are possible with marks, as long as they are unloaded in the
 reverse order. The engine's own movers then need to be told which level an entity walks
 on: put a [`WalkOn(level)`](reference.md#walkon) on it (`collision_for` in
 `crates/bevy_ps2/src/level_ref.rs` has the rules). No example does this yet.
@@ -374,8 +397,11 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`doors`](levels/flow.md#the-doors-example) | `Levels` at `examples/doors/src/lib.rs` line 189 | Asks for the first level once; from then on the doors do |
 | [`gleamway`](examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 | A whole game in two levels: switches behind a fade, unloads on the way back to the title |
-| [`levels`](levels/example.md#the-levels-example) | `Levels` at `examples/levels/src/lib.rs` line 200 | Two levels switched back and forth twelve times, with the memory in use compared each time round |
+| [`levels`](levels/example.md#the-levels-example) | `Levels` at `examples/levels/src/lib.rs` line 210 | Two levels switched back and forth twelve times, with the memory in use compared each time round |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Levels` at `examples/lifecycle/tests/pages.rs` line 256 | In a page's snippet, compiled as a test: `switch_to` in `Startup` |
+| [`workflow`](workflow/example.md#the-workflow-example) | `Levels` at `examples/workflow/src/lib.rs` line 210 | Switches to the yard, then reads which level is in play |
 
 ### What it costs
 
@@ -420,7 +446,7 @@ text and rectangles that the game keeps drawing.
 
 The screen is put up when the game enters its loading state:
 
-From `examples/levels/src/lib.rs`, lines 250-274:
+From `examples/levels/src/lib.rs`, lines 260-284:
 
 ```rust
 fn open_loading_screen(mut commands: Commands, mut clear: ResMut<ClearColor>) {
@@ -448,7 +474,7 @@ component to find it by. (The lines left out spawn a darker rectangle behind it 
 frame.) `DespawnOnExit(Game::Loading)` takes all of it away when the state is left.
 Then, every frame of that state:
 
-From `examples/levels/src/lib.rs`, lines 286-298:
+From `examples/levels/src/lib.rs`, lines 296-308:
 
 ```rust
     let Some(done) = levels.progress() else {
@@ -490,7 +516,7 @@ uncover) the fade's sprite stays in front of everything up to `Fade::Z`, which i
 Give the loading screen's text and bar a `z` above it, or they are drawn behind a black
 screen:
 
-From `examples/gleamway/src/lib.rs`, lines 69-711:
+From `examples/gleamway/src/lib.rs`, lines 69-712:
 
 ```rust
 const Z_LOADING: f32 = Fade::Z + 1.0;
@@ -570,8 +596,9 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`doors`](levels/flow.md#the-doors-example) | `Loading` at `examples/doors/src/lib.rs` line 80 | A state of the game's own, `Loading`: the word on screen goes with it |
 | [`gleamway`](examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 | A loading screen in front of a fade: its word and its bar (the engine's `Bar`) at a `z` above `Fade::Z` |
-| [`levels`](levels/example.md#the-levels-example) | `Loading` at `examples/levels/src/lib.rs` line 91 | A word and a rectangle that grows, shown through a Bevy state and removed with `DespawnOnExit` |
+| [`levels`](levels/example.md#the-levels-example) | `Loading` at `examples/levels/src/lib.rs` line 97 | A word and a rectangle that grows, shown through a Bevy state and removed with `DespawnOnExit` |
 
 ### What it costs
 
@@ -581,6 +608,7 @@ the screen up for 10 to 15 frames per level and the bar grow 8 to 10 times.
 
 ## Related chapters
 
+- [Moving between levels](levels/flow.md): doors, travellers, phases and messages.
 - [From Blender to the PS2](BLENDER.md): laying out and exporting a level, the `LVL_`,
   `COL_` and `PROP_` collections.
 - [Properties in Blender, components in the game](blender-properties.md): how any custom

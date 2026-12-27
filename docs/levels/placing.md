@@ -15,20 +15,26 @@ place and uses it.
 
 The shortest way reads the place from the level's file, by name:
 
-From `examples/levels/src/lib.rs`, lines 337-340:
+From `examples/levels/src/lib.rs`, lines 346-349:
 
 ```rust
     let start = scenes.spawn_point(level, "Start");
-    if let (Some(start), Ok(mut player)) = (start, transforms.get_mut(kept.player)) {
+    if let (Some(start), Ok(mut player)) = (start, walkers.single_mut()) {
         *player = start;
     }
 ```
+
+`walkers` is `Query<&mut Transform, With<Player>>`: the character, found by its marker.
 
 `spawn_point` answers an `Option<Transform>`: the place and the direction the empty has
 in Blender, or `None` when the level has no spawn point of that name. The name is the
 object's name, unless the property's value is text: then that text is the name
 (`SpawnPoint` = `north gate`). `scenes.spawn_points(level)` gives all of them as
-(name, `Transform`) pairs, in the order of the file.
+(name, `Transform`) pairs, in the order of the file; a level with one start can take the first
+and need no name, as [`hopper` does](#the-same-from-code).
+
+A character with the component `PlaceAtSpawn` is put at a spawn point by the engine each time a
+level comes in: [Moving between levels](flow.md#level-flow-by-components-and-messages).
 
 The other way waits for the level's entities and asks for the component the property
 became. It needs no name, so it suits a level with one start:
@@ -60,6 +66,7 @@ places in the world.
 | Change | What you see | What the checks report |
 |---|---|---|
 | In `examples/levels`, ask for another name: `scenes.spawn_point(level, "Start")` becomes `"start"` | The character is never moved from the middle of the world, where it was spawned. In the hamlet that is between the hut and the mill, behind the fence, instead of in front of the pond; the pond's start is less than a metre from the middle, so it hardly shows there | 19 passed, 1 failed: "the character is put on the level's spawn point" |
+| In `examples/levels`, delete the marker: `commands.spawn((Player, Transform::IDENTITY))` becomes `commands.spawn(Transform::IDENTITY)` | The same picture as in the row above: `arrive` asks for the entity with `Player` and finds none, so nobody is moved | All 20 checks pass: the check about the spawn point looks for the `Player` too, and has nothing to compare |
 | In Blender, give the hamlet's `Start` the text value `north gate` and leave the code | The character is not moved when the hamlet arrives; it stays where the last level left it. The place is now called `north gate`, and `"Start"` finds nothing in the hamlet | All 20 checks still pass: the check about the spawn point looks at the last visit only, and that is the pond |
 | In Blender, turn the empty `Start` | The character faces the way the empty does: `*player = start;` copies the whole `Transform`, rotation and scale included | Not run: follows from `arrive` in `examples/levels/src/lib.rs` |
 | A second spawn point of the same name in one level | `spawn_point` answers the first in the file | Not run: follows from `Scenes::spawn_point` in `crates/bevy_ps2/src/scene.rs`, which stops at the first match |
@@ -84,11 +91,13 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 311 | Reads the start from its hand-written level's objects by the property's name; a check counts one `SpawnPoint` component |
-| [`gleamway`](../examples/gleamway.md) | `.spawn_point` at `examples/gleamway/src/world.rs` line 300 | Asks each level for `Start` when it arrives, and falls back to the middle of the world |
-| [`hopper`](../examples/hopper.md) | `SpawnPoint` at `examples/hopper/src/lib.rs` line 157 | Reads the start from the level's objects by the property's name, before any entity exists |
-| [`levels`](example.md#the-levels-example) | `.spawn_point` at `examples/levels/src/lib.rs` line 337 | Puts the character on each level's `Start` when the level arrives |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 671 | Reads the start from its hand-written level's objects by the property's name; a check counts one `SpawnPoint` component |
+| [`doors`](flow.md#the-doors-example) | `.spawn_point` at `examples/doors/src/lib.rs` line 294 | For its checks: where the level says the player should have arrived |
+| [`gleamway`](../examples/gleamway.md) | `.spawn_point` at `examples/gleamway/src/world.rs` line 321 | Asks each level for `Start` when it arrives, and falls back to the middle of the world |
+| [`hopper`](../examples/hopper.md) | `SpawnPoint` at `examples/hopper/src/lib.rs` line 203 | Takes the first of `scenes.spawn_points(level)`, before any entity exists, and stops with a message if there is none |
+| [`levels`](example.md#the-levels-example) | `.spawn_point` at `examples/levels/src/lib.rs` line 346 | Puts the character on each level's `Start` when the level arrives |
 | [`scene`](../examples/scene.md) | `SpawnPoint` at `examples/scene/src/lib.rs` line 105 | Finds the one start by a query for the component |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `SpawnPoint` at `examples/workflow/src/lib.rs` line 707 | Named in a check that the described properties list the engine's own too |
 
 ### What it costs
 
@@ -122,8 +131,8 @@ How custom properties travel in general is in
 
 | | |
 |---|---|
-| Value | Anything. A text value names the place (`north gate`); with any other value the place is called by the object's own name |
-| Default | Not there: the object is not a spawn point. `SpawnPoint` = 0 and an unticked checkbox are still one: remove the property to switch it off |
+| Value | On, or a text. A text names the place (`north gate`); with a ticked box or a number the place is called by the object's own name |
+| Default | Not there: the object is not a spawn point. An unticked checkbox, 0 or `off` is the same ([switch](../blender-properties.md#switches-on-and-off)) |
 
 ### What it becomes in the game
 
@@ -148,21 +157,17 @@ so each is called by its object's name, and the game asks for `"Start"`
 
 No example puts the `SpawnPoint` component on an entity of its own: a start made in code
 is simply a place the code already knows. What code does with the property is read it.
-Besides the two ways [above](#spawn-points), a game can look through the level's objects
-before any entity exists, as it would for a property of its own:
+`examples/hopper` takes the level's first spawn point, whatever its name, before any entity
+exists, and stops with a message if the level has none:
 
-From `examples/hopper/src/lib.rs`, lines 151-159:
+From `examples/hopper/src/lib.rs`, lines 201-205:
 
 ```rust
-    let marked = |property: &str| {
-        scenes
-            .objects(level)
-            .find(|(_, _, properties)| properties.has(property))
-            .map(|(_, at, _)| at.translation)
+    // Where the hopper starts: the level's spawn point.
+    let Some((_, start)) = scenes.spawn_points(level).next() else {
+        panic!("the level needs an object with SpawnPoint");
     };
-    let (Some(start), Some(goal)) = (marked("SpawnPoint"), marked("Goal")) else {
-        panic!("the level needs an object with SpawnPoint and one with Goal");
-    };
+    let start = start.translation;
 ```
 
 ### What the converter and the loader do
@@ -171,7 +176,7 @@ From `examples/hopper/src/lib.rs`, lines 151-159:
    the file as that node's `extras`: `"extras": {"SpawnPoint": true}`.
 2. **Build**: `tools/gltf2scene.py`, function `properties_of`, writes every property
    into the scene file (`LVL_Hamlet.scn`) as a name and a number or a text. A checkbox
-   becomes 1 or 0. It does not look at the name `SpawnPoint` and prints nothing for it.
+   becomes 1 or 0. Any value is allowed, so it prints nothing for it.
 3. **Load**: `parse` in `crates/bevy_ps2/src/scene.rs` reads the pairs back into each
    object's list. From then on `Scenes::spawn_points` answers from that list: the name
    is the value if it is text, otherwise the object's name.
@@ -212,12 +217,14 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Start` in its hand-written level; found among `scenes.objects(level)` with `properties.has("SpawnPoint")` |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Start` in its hand-written level; the first of `scenes.spawn_points(level)` |
+| [`doors`](flow.md#the-doors-example) | `"SpawnPoint"` at `examples/doors/make-assets.py` line 105 | Named places, `start` and `from hall` among them, that `SpawnAt` and `PlaceAtSpawn` ask for |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `"SpawnPoint"` in `examples/dusk/assets/levels/LVL_Yard.glb` | Its level has a `Start` with the property; the example's code does not ask for it |
 | [`gleamway`](../examples/gleamway.md) | `"SpawnPoint"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | Each level has a `Start`, asked for with `scenes.spawn_point(level, "Start")` |
-| [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` | Where the hopper starts, and returns to after a splash; found among `scenes.objects(level)` |
+| [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` | Where the hopper starts, and returns to after a splash; the first of `scenes.spawn_points(level)` |
 | [`levels`](example.md#the-levels-example) | `"SpawnPoint"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | Each level has a `Start`; the character is put there when the level arrives |
 | [`scene`](../examples/scene.md) | `"SpawnPoint"` in `examples/scene/assets/levels/LVL_Hamlet.glb` | The empty `Start`; the walker is put there with a query for `With<SpawnPoint>` |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"SpawnPoint"` at `examples/workflow/make-assets.py` line 276 | `start`, where the yard is entered |
 
 ### Limits and messages
 
@@ -239,33 +246,37 @@ every marker: an enemy, a pickup.
 
 One object, by its whole name:
 
-From `examples/gleamway/src/world.rs`, lines 488-496:
+From `examples/surfaces/src/lib.rs`, lines 140-147:
 
 ```rust
-        if let Some(goal) = scenes.marker(level, "Goal") {
-            commands.spawn((
-                WayOn,
-                things(Collider::cuboid(Vec3::new(1.3, 1.5, 1.0))).as_trigger(),
-                SoundEmitter::looped(sounds.hum, HUM_RANGE).with_volume(220),
-                Transform::from_translation(goal.translation),
-                ChildOf(root),
-            ));
-        }
+    let place = |name: &str| {
+        scenes
+            .marker(level, name)
+            .unwrap_or_else(|| panic!("the yard has no object called {name}"))
+            .translation
+    };
+    commands.insert_resource(Yard {
+        wall: place("Wall"),
 ```
 
 `marker` answers where the object is as an `Option<Transform>`, read from the file: no
-entity is needed, and none is searched. Here the game puts a trigger and a hum at the
-object `Goal`.
+entity is needed, and none is searched. `surfaces` keeps the places of eight objects this
+way, to know which pixels its checks have to look at, and stops with a message when the
+level lacks one.
 
 A family of objects, by the start of their names (Blender names copies `Crate`,
 `Crate.001`, `Crate.002`), is `scenes.markers(level, "Crate")`: every object whose name
 starts so, with its place, in the order of the names. It is used
 [below](#templates).
 
+What an object *is* is better said by a property than by its name: `gleamway` finds the end of
+its second level by a component made from the property `Goal`, and the object may be called
+anything ([Properties that become components](../blender-properties.md#properties-that-become-components)).
+
 The *entity* spawned for an object, when the game wants to change it rather than know
 where it is:
 
-From `examples/levels/src/lib.rs`, lines 381-384:
+From `examples/levels/src/lib.rs`, lines 390-393:
 
 ```rust
         let hut = players
@@ -286,7 +297,7 @@ level's root is not moved, so they are places in the world.
 A template is a prop: a collection [`PROP_<Name>`](../blender/names.md#prop_name-collections),
 exported once (`assets/props/PROP_Gem.glb`). `spawn_prop` makes one more copy of it:
 
-From `examples/levels/src/lib.rs`, lines 347-363:
+From `examples/levels/src/lib.rs`, lines 356-372:
 
 ```rust
     let markers: Vec<Transform> = scenes
@@ -321,7 +332,7 @@ hundred bats take the memory of one plus a hundred sets of entities.
 The first `spawn_prop` of a prop that is not loaded reads its file, which stops the
 game for a moment. Load it with the level instead, part by part:
 
-From `examples/levels/src/lib.rs`, lines 243-245:
+From `examples/levels/src/lib.rs`, lines 253-255:
 
 ```rust
     levels
@@ -394,10 +405,10 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `.spawn_prop` at `examples/auto-lod/src/lib.rs` line 123 | Spawns its one model, the prop `Statue`, at the middle of the world |
+| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `.spawn_prop` at `examples/auto-lod/src/lib.rs` line 125 | Spawns its one model, the prop `Statue`, at the middle of the world |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.spawn_prop` at `examples/extras/src/lib.rs` line 286 | Spawns the prop `Rock`, whose three objects become one entity with levels of detail |
 | [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 | Finds the pond's `Goal`: the game puts a trigger and a hum there, and its checks measure the distance to it |
-| [`levels`](example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348; `.spawn_prop` at line 354 | One copy of a prop at every object whose name starts with the level's marker name |
+| [`levels`](example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 603; `.markers` at line 357; `.spawn_prop` at line 363 | One copy of a prop at every object whose name starts with the level's marker name |
 | [`surfaces`](../effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 | Reads where the yard's named objects are, to know which pixels to look at |
 
 ### What it costs
@@ -463,14 +474,17 @@ fn start_props(
 ```
 
 A level's own properties can ride on the same empty. In `examples/hopper` the five
-empties `Gem.1` to `Gem.5` carry `PropSpawn` = `Gem` and the game's own `Pickup`, and
-one query reads both:
+empties `Gem.1` to `Gem.5` carry `PropSpawn` = `Gem` and the game's own `Pickup`, which the
+game has registered as a component. One query finds everything there is to take:
 
-From `examples/hopper/src/lib.rs`, line 211:
+From `examples/hopper/src/lib.rs`, line 303:
 
 ```rust
-    gems: Query<(&GlobalTransform, &Properties), With<PropSpawn>>,
+    gems: Query<(Entity, &GlobalTransform), With<Pickup>>,
 ```
+
+When the hopper reaches one, the marker's entity is despawned, and the gem, its child, goes
+with it.
 
 ### The same from code
 
@@ -479,7 +493,7 @@ spawned when the level is, from the level's file. From code, the same is
 `Scenes::spawn_prop` at the place of a marker, with the copy made a child of the
 level's root, as in [Templates](#templates):
 
-From `examples/levels/src/lib.rs`, lines 353-362:
+From `examples/levels/src/lib.rs`, lines 362-371:
 
 ```rust
         let copy = scenes
@@ -516,7 +530,7 @@ yourself, change the property in `examples/scene/art/Hamlet.blend` and export:
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| A number instead of text: `PropSpawn` = 3 on `Lantern.Hut` (zero and negative numbers are the same) | No lantern on the hut. Nothing is printed: a `PropSpawn` that is not text is not one | 17 passed, 1 failed: "a lantern appears at each PropSpawn" |
+| A number instead of text: `PropSpawn` = 3 on `Lantern.Hut` (zero and negative numbers are the same) | No lantern on the hut. `scene` prints nothing. A game with a [list file](../workflow/checks.md#without-a-list-file) gets a warning in the build: `'PropSpawn' should be text, and is 3` | 17 passed, 1 failed: "a lantern appears at each PropSpawn" |
 | A prop that does not exist: `PropSpawn` = `Lamp` on `Lantern.Hut` | The program stops at once with `could not load the level or the character: Err(File(Error(-1))) Ok(SceneId(1))` | No check line is printed: the test ends as a crash |
 | The prefix in the value: `PropSpawn` = `PROP_Lantern` | The same stop: the file looked for is `props/PROP_PROP_Lantern.scn` | Not run: follows from `Loading::step` in `crates/bevy_ps2/src/scene.rs` |
 | Missing: the property removed from `Flag.Spot` | No flag | 14 passed, 4 failed: "a lantern appears at each PropSpawn", "the flag's cloth hangs on four bones", "the bones bend the cloth", "the cloth keeps moving" |
@@ -542,16 +556,22 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](../city.md#the-city-example) | `"PropSpawn"` in `examples/city/assets/levels/LVL_City_0x0.glb` | Buildings, lamps, cars and bins: every tile is laid out from copies |
+| [`fields`](../tiles/examples.md#the-fields-example) | `"PropSpawn"` in `examples/fields/assets/levels/LVL_Field_10x20.glb` | A post in the first tile and a beacon in a later one |
 | [`gleamway`](../examples/gleamway.md) | `"PropSpawn"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | The same lanterns, flag and gems, loaded and unloaded with their levels |
-| [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` | `PropSpawn` = `Gem` on five empties, which also carry the game's own `Pickup` property |
+| [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` | `PropSpawn` = `Gem` on five empties, which also carry the game's own `Pickup` property (a component by `.property`) |
 | [`levels`](example.md#the-levels-example) | `"PropSpawn"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | Two lanterns and a flag in the hamlet, five gems in the pond, gone and back with each switch |
+| [`lod`](../lod/examples.md#the-lod-example) | `"PropSpawn"` at `examples/lod/make-assets.py` line 34 | The tower, on an empty that also carries `LodHide` |
 | [`rally`](../examples/rally.md) | `"PropSpawn"` in `examples/rally/assets/levels/LVL_Circuit.glb` | 89 empties place the posts, the trees and the sign around the circuit |
 | [`scene`](../examples/scene.md) | `"PropSpawn"` in `examples/scene/assets/levels/LVL_Hamlet.glb` | Two lanterns and a flag appear on three empties |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `"PropSpawn"` at `examples/streaming/make-assets.py` line 48 | A line of crates; one of them has a `SpawnRadius` of its own |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"PropSpawn"` at `examples/workflow/make-assets.py` line 179 | The lamps of the yard |
 
 ### Limits and messages
 
 - Console status: `examples/scene` and `examples/rally` have passed their checks on a
   real PlayStation 2.
 - All copies share the prop's meshes and textures.
-- The converter prints nothing for it. A missing prop shows only when the level is
+- In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about a value that is not text:
+  `'PropSpawn' should be text, and is 3`. A missing prop shows only when the level is
   loaded: the load fails with the file's error.

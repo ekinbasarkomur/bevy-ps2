@@ -1,8 +1,9 @@
 # Two players, an action map, rumble and recorded input
 
 What a game adds once one controller works: a second controller, actions the player can
-rebind, the controller's motors, and input that is recorded and played back so that a
-game can test itself. The `players` example shows them together.
+rebind, those actions as a component on the player's entity, the controller's motors, and
+input that is recorded and played back so that a game can test itself. The `players` example
+shows all but the component together; `actors` has that one.
 
 ## A second controller
 
@@ -107,15 +108,27 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](../characters/intent.md#the-actors-example) | `Port` at `examples/actors/src/lib.rs` line 240 | `PlayerInput(Port::ONE)` on the first character, `Port::TWO` on the second: whose controller fills whose actions |
 | [`aim`](../aim/assist.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `Port` at `examples/bot/src/lib.rs` line 468 | Its recording is played in port 1 |
+| [`bricks`](../examples/bricks.md) | `Port` at `examples/bricks/src/lib.rs` line 218 | `PlayerInput(Port::ONE)` on the bat |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 226 | Tells the cameras whose right stick turns them, and where the recording plays |
+| [`city`](../city.md#the-city-example) | `Port` at `examples/city/src/lib.rs` line 262 | The follow camera takes the right stick of port 1 |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
+| [`doors`](../levels/flow.md#the-doors-example) | `Port` at `examples/doors/src/lib.rs` line 242 | Its recording is played in port 1 |
 | [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
+| [`guards`](../sight/guards.md#the-guards-example) | `Port` at `examples/guards/src/lib.rs` line 555 | Its recording is played in port 1 |
+| [`hopper`](../examples/hopper.md) | `Port` at `examples/hopper/src/lib.rs` line 265 | `PlayerInput(Port::ONE)` on the hopper, once the script is done |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Port` at `examples/lifecycle/src/lib.rs` line 488 | Its recording is played in port 1 |
 | [`menu`](../ui.md#the-menu-example) | `Port` at `examples/menu/src/lib.rs` line 169 | Says where its recording plays: port 1 |
 | [`motor`](../characters/intent.md#the-motor-example) | `Port` at `examples/motor/src/lib.rs` line 336 | Gives the follow camera controller 1's right stick; plays its recording there |
+| [`moves`](../characters/moves.md#the-moves-example) | `Port` at `examples/moves/src/lib.rs` line 440 | Its recording is played in port 1 |
+| [`platformer`](../2d/bodies.md#the-platformer-example) | `Port` at `examples/platformer/src/lib.rs` line 372 | Its recording is played in port 1 |
 | [`players`](#the-players-example) | `Port` at `examples/players/src/lib.rs` line 157 | Two ports: a square, a dead zone, bindings and a recording for each |
+| [`rope`](../rope.md#the-rope-example) | `Port` at `examples/rope/src/lib.rs` line 292 | Its recording is played in port 1 |
 | [`screens`](../ui/screens.md#the-screens-example) | `Port` at `examples/screens/src/lib.rs` line 365 | Says where its recording plays: port 1 |
-| [`walker`](../characters.md#the-walker-example) | `Port` at `examples/walker/src/lib.rs` line 284 | Gives the follow camera controller 1's right stick; plays its recording there |
+| [`states`](../animation/states.md#the-states-example) | `Port` at `examples/states/src/lib.rs` line 477 | Its recording is played in port 1 |
+| [`walker`](../characters.md#the-walker-example) | `Port` at `examples/walker/src/lib.rs` line 290 | Gives the follow camera controller 1's right stick; plays its recording there |
 
 ### What it costs
 
@@ -211,7 +224,7 @@ player's choice (in a [save](../saves.md), say) is the game's.
 A whole game read through actions, `examples/gleamway`, uses two more kinds of binding
 for its camera:
 
-From `examples/gleamway/src/lib.rs`, lines 422-428:
+From `examples/gleamway/src/lib.rs`, lines 423-429:
 
 ```rust
     // L1 and R1 swing the camera too, at a steady speed: on a keyboard they are Q and E,
@@ -292,7 +305,10 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 | A whole game read through four actions: move, jump, pause and swing the camera |
+| [`actors`](../characters/intent.md#the-actors-example) | `Actions` at `examples/actors/src/lib.rs` line 204; `Action` at line 49; `Binding` at line 210 | Move, jump, run and crouch, bound once for both players |
+| [`bricks`](../examples/bricks.md) | `Actions` at `examples/bricks/src/lib.rs` line 174; `Action` at line 77; `Binding` at line 178 | Steer, serve and again: the stick, the d-pad, ✕ and START, bound in `setup` |
+| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 382; `Action` at line 73; `Binding` at line 419 | A whole game read through four actions: move, jump, pause and swing the camera |
+| [`hopper`](../examples/hopper.md) | `Actions` at `examples/hopper/src/lib.rs` line 188; `Action` at line 89; `Binding` at line 190 | Move, hop and again, bound in `setup` |
 | [`players`](#the-players-example) | `Actions` at `examples/players/src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 | Two players read by actions; one swaps a button while playing, for that player only |
 
 ### What it costs
@@ -303,6 +319,305 @@ words looked for are the ones in this sentence):
   action and player (`Actions::MAX_BINDINGS`). It allocates nothing.
 - It is worked out once a frame only in a game that binds something: a game that binds
   nothing has none of its code.
+
+## Input as a component: ActionState
+
+`actions.player(Port::ONE)` asks a *controller*. Most of a game asks about a *character*:
+does this one jump, where does that one want to go. With two components the answer is on
+the entity itself, and the same system serves a player, a second player, a guard the game
+steers and a replay.
+
+- [`PlayerInput(port)`](../reference.md#playerinput) says which controller drives the entity.
+- [`ActionState`](../reference.md#actionstate) is the entity's actions this frame. The
+  engine fills it from that port's part of the action map before `Update`. On an entity
+  without a `PlayerInput` the game writes it.
+
+First bind the actions, as in [An action map](#an-action-map); nothing changes there. Then
+put a `PlayerInput` on what a player drives. In `examples/bricks` that is the bat:
+
+From `examples/bricks/src/lib.rs`, lines 215-225:
+
+```rust
+    // The bat is the player's: its actions are those of the controller in port 1.
+    commands.spawn((
+        Bat,
+        PlayerInput(Port::ONE),
+        Wish::default(),
+        Quad {
+            size: BAT_SIZE,
+            color: BAT,
+        },
+        Transform::from_xyz(0.0, bat_height(half_height), 1.0),
+    ));
+```
+
+The bat never asked for an `ActionState`: `PlayerInput` brings it along. Any system from
+`Update` on reads it. One system of `examples/actors` reads the actions of three characters,
+two of them players and one a robot, and cannot tell which is which:
+
+From `examples/actors/src/lib.rs`, lines 380-389:
+
+```rust
+    for (&who, actions, at) in &everyone {
+        let who = who as usize;
+        if actions.just_pressed(JUMP) {
+            story.pressed[who] += 1;
+        }
+        if actions.just_released(JUMP) {
+            story.released[who] += 1;
+            story.held[who] = actions.held(JUMP);
+        }
+        story.ran[who] |= actions.pressed(RUN);
+```
+
+`everyone` is a `Query<(&Cast, &ActionState, &Transform)>`, and `JUMP` and `RUN` are the
+game's own action numbers. `pressed`, `just_pressed`, `just_released`, `value` and `axis`
+mean what they mean on the [action map](#an-action-map). Three more need a memory, and the
+component has one:
+
+| Call | What it answers or does |
+|---|---|
+| `held(action)` | For how many seconds it has been down: 0 in the frame it goes down, then growing. In the frame it comes up it is how long it was held in all, which is what a charged shot asks; after that 0 |
+| `pressed_within(action, seconds)` | Whether it went down in this frame or in the `seconds` before, and the press has not been used yet: a *buffered* press |
+| `consume(action)` | Uses the press up: `pressed_within` is false until the next press |
+
+A buffered press makes a game feel fair: an attack pressed in the last frames of another
+move still comes. Without it the player must hit the exact frame. Ask
+`pressed_within(ATTACK, 0.2)` when the character can attack again, and `consume(ATTACK)` when
+it does, or the same press attacks once more in the next frame.
+
+### A character that walks by its actions: `MoveFromAction`
+
+[`MoveFromAction`](../reference.md#movefromaction) writes the entity's
+[`MoveIntent`](../characters/intent.md) from its `ActionState` every frame, and the engine
+walks the intent. So a player on foot needs no system at all. In `examples/actors`:
+
+From `examples/actors/src/lib.rs`, lines 233-245:
+
+```rust
+    // What every character does with its actions: the same for all three.
+    let by_actions = MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH);
+
+    // Player one: the controller in port 1, and a jump buffer.
+    let one = commands
+        .spawn((
+            Cast::One,
+            PlayerInput(Port::ONE),
+            by_actions.buffer(BUFFER),
+            FaceMovement::default(),
+            Transform::from_translation(STARTS[0]),
+        ))
+        .id();
+```
+
+| Part | What it is |
+|---|---|
+| `MoveFromAction::new(stick)` | The action whose `axis` is where the character wants to go |
+| `.run(action)`, `.crouch(action)` | Held: run, crouch. Left out: never |
+| `.jump(action)` | Pressed: jump, if the feet are on the ground |
+| `.buffer(seconds)` | A jump pressed in the air up to this long before landing is made on landing. 0 if left out; `actors` uses 0.25 |
+
+It brings the `ActionState` and the `MoveIntent` with it, and that one a `Character`. The
+speeds stay the intent's: add `MoveIntent::default().speeds(3.5, 6.0, 2.0)` beside it for
+your own. It runs after `Update`, so a system of the game's that also writes `wish`, `run`,
+`jump` or `crouch` is overruled. Remove the component while the game drives the intent.
+
+### Written by the game: guards, demos, replays
+
+An entity with an `ActionState` and no `PlayerInput` is driven by whoever writes the state.
+The robot of `actors` walks a square and taps jump on each side:
+
+From `examples/actors/src/lib.rs`, lines 357-361:
+
+```rust
+        actions.set_axis(MOVE, SIDES[(frame / SIDE) as usize % 4]);
+        if frame % SIDE == 10 {
+            actions.tap(JUMP);
+            story.taps += 1;
+        }
+```
+
+| Write | What it asks for |
+|---|---|
+| `press(action)`, `release(action)`, `set_pressed(action, down)` | Down (value 1) until released |
+| `tap(action)` | Down for one frame, then let go by itself |
+| `set_axis(action, Vec2)` | A direction, as a stick: longer than 1 counts as 1, pressed from half way |
+| `set_value(action, f32)` | One number from −1 to 1, as a wheel: pressed from half way |
+| `release_all()` | Everything up |
+
+What is written counts **from the start of the next frame** and stays until it is written
+again. A controller's press arrives the same way, and it is why a press is `just_pressed`
+for exactly one frame for every system, whatever order they run in.
+
+A replay needs nothing new: play a [`Recording`](#recorded-input-for-tests) on a port, and
+whatever has that `PlayerInput` does what was recorded.
+
+### Changing who drives
+
+`PlayerInput` can be added, changed and removed while the game runs. `actors` takes player
+two from its controller, and 40 frames later hands it to the other one:
+
+From `examples/actors/src/lib.rs`, lines 336-340:
+
+```rust
+        if frame == at::TAKEN {
+            commands.entity(entity).remove::<PlayerInput>();
+        } else if frame == at::HANDED {
+            commands.entity(entity).insert(PlayerInput(Port::ONE));
+        }
+```
+
+When it is removed every action is let go, with one `just_released` for what was held. So the
+character stops until something else writes its state. Several entities may have the same
+port: from `HANDED` on, one controller walks two characters.
+
+`PlayerInput` can also come from Blender: a game that says
+`.property::<PlayerInput>("Player")` gets `PlayerInput(Port::ONE)` on every object with
+`Player` = 1, and port 2 for 2
+([Properties that become components](../blender-properties.md#properties-that-become-components)).
+`MoveFromAction` names the game's own actions, so it is added in code.
+
+### Which one to read
+
+| Read | When |
+|---|---|
+| `ActionState` on the entity | Anything a character does: several players, characters the game steers, replays, buffered presses, held times |
+| `actions.player(port)` | What belongs to a player and to no entity: a menu, pausing, an options screen |
+| The `Gamepad` itself | What is about the controller and not about an action: "press any button", choosing a new binding, pressure, rumble, plugging in and out; and a very small game |
+
+The three can be mixed: the state is a copy, and reading the map or the pad beside it
+changes nothing.
+
+### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `PlayerInput(port)` | not there: the game writes the state | The controller that drives the entity |
+| `ActionState::default()` | everything up, no press remembered | Comes with `PlayerInput` and with `MoveFromAction` |
+| `MoveFromAction::new(stick)` | no run, no jump, no crouch, buffer 0 | Which action does what to the `MoveIntent` |
+
+### Try changing
+
+Edits to `examples/actors/src/lib.rs`: `./x pc actors --run` to look (F1 lets it play by
+itself), `./x pc actors --test` for its 16 checks, `git checkout examples/actors` to put the
+file back.
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| No buffer for player one: `by_actions.buffer(BUFFER),` becomes `by_actions,` | A jump pressed just before landing is lost: player one jumps twice in the recording and not three times, as player two always did | 14 passed, 2 failed: "with a jump buffer the early press still jumped; without one it was lost", "player one's states came from its actions, in order" |
+| The robot presses and never lets go: `actions.tap(JUMP);` becomes `actions.press(JUMP);` | It jumps at the first corner and never again: the action stays down, so there is one `just_pressed` and no second | 14 passed, 2 failed: "each tap the game wrote was one just_pressed, one just_released and one jump", "a tap lasts one frame: held on release is one frame's time" |
+| Player two keeps its controller: `commands.entity(entity).remove::<PlayerInput>();` becomes `let _ = &mut commands;` | It walks on where it should have stopped, until it is handed over | 15 passed, 1 failed: "with its PlayerInput removed it stands, though its stick is still pushed" |
+| Handed back to its own controller: in `if frame == at::HANDED`, `PlayerInput(Port::ONE)` becomes `PlayerInput(Port::TWO)` | Player two obeys the second stick again and walks away from player one instead of beside it | 15 passed, 1 failed: "handed to port 1, it walks with player one by the one controller" |
+| The robot as a player too: add `PlayerInput(Port::ONE),` below `Cast::Robot,` | It does what player one does. What the game writes into its `ActionState` is overwritten every frame | 13 passed, 3 failed: "run is held for player one alone", "the robot has no PlayerInput and walked its square by the same component", "each tap the game wrote was one just_pressed, one just_released and one jump" |
+
+### Common mistakes
+
+- **What was written has no effect in the same frame**: it counts from the next one.
+- **The state written by the game is overwritten**: the entity has a `PlayerInput`. Remove it
+  while the game drives.
+- **One press attacks every frame for a while**: `pressed_within` without `consume`.
+- **The character does not move by its `MoveIntent` any more**: a `MoveFromAction` writes over
+  it after `Update`.
+- **`Changed<ActionState>` is always true**: the state is worked out again every frame. Ask
+  `just_pressed`.
+
+### Used in
+
+Every example in which `ActionState`, `PlayerInput` or `MoveFromAction` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`actors`](../characters/intent.md#the-actors-example) | `ActionState` at `examples/actors/src/lib.rs` line 300; `PlayerInput` at line 240; `MoveFromAction` at line 234 | On three characters: two filled by controllers, the third written by the game |
+| [`bricks`](../examples/bricks.md) | `ActionState` at `examples/bricks/src/lib.rs` line 287; `PlayerInput` at line 218 | `PlayerInput` on the bat; `control` reads its `ActionState` and writes the bat's `Wish` |
+| [`hopper`](../examples/hopper.md) | `ActionState` at `examples/hopper/src/lib.rs` line 395; `PlayerInput` at line 264; `MoveFromAction` at line 264 | `PlayerInput` and `MoveFromAction` walk the hopper with no system of the game; `restart` reads START |
+
+### What it costs
+
+- Console status: **built for the console, not run on one yet**
+  (`console-todo/action-state.md`).
+- One `ActionState` is about half a kilobyte (16 actions), and nothing is allocated. Filling
+  one is a copy of the port's 16 actions. A game without the component has none of the code.
+- While the clock stands still (a pause that stops `Time`), presses still arrive and `held`
+  does not grow.
+
+## The `Player` property
+
+### What it does
+
+Says which controller an object of a level obeys: `Player` = 1 is the first, 2 the second.
+
+### Where to put it in Blender
+
+On the character's object, an empty where he starts: Object Properties → Custom Properties
+→ New, type Integer.
+
+### Value and default
+
+| | |
+|---|---|
+| Value | A whole number: 1 for the controller in port 1, 2 for port 2 |
+| Default | Not there: no controller. A guard's own system may write its actions instead |
+
+### What it becomes in the game
+
+A [`PlayerInput`](../reference.md#playerinput) on the object's entity, once the game has
+said `app.property::<PlayerInput>("Player")`. It writes the entity's `ActionState` from
+that controller each frame
+([Input as a component](#input-as-a-component-actionstate)).
+
+### The same from code
+
+`PlayerInput(Port::ONE)` in the character's bundle.
+
+### What the converter and the loader do
+
+The converter writes the number as it is. When the object is spawned,
+`PlayerInput::from_property` in `crates/bevy_ps2/src/action_state.rs` reads it:
+
+From `crates/bevy_ps2/src/action_state.rs`:
+
+```rust
+        match value.number()? {
+            1.0 => Some(PlayerInput(Port::ONE)),
+            2.0 => Some(PlayerInput(Port::TWO)),
+            _ => None,
+        }
+```
+
+### Try changing
+
+Not run: no example sets this property. Each row follows from the code above.
+
+| Change | What happens |
+|---|---|
+| 0, 3 or 1.5 | No component: nobody drives the character. Nothing is printed |
+| Text (`"1"`) | The same |
+| The same number on two characters | One controller drives both |
+
+### Common mistakes
+
+- **Counting from 0**: the first controller is 1.
+- **The character still does not move**: `PlayerInput` only fills the actions. A
+  `MoveFromAction`, or a system of the game, must turn them into a move, and an action map
+  must say which button is which action.
+
+### Used in
+
+Every example in which `"Player"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`city`](../city.md#the-city-example) | `"Player"` at `examples/city/src/lib.rs` line 257 | Not the property: the name of a kind of the game's own, in `spawn_kind` |
+
+### Limits and messages
+
+- Two controllers at most.
+- Not run on a console yet.
+- The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Rumble
 
@@ -559,30 +874,39 @@ play it. One switch, `bevy_ps2::self_play()`, says which it is:
 
 A game of your own that drives itself for its test should ask before starting its
 script. It is one `if`, as in `players` and `menu` above. A script need not be a
-recording either. `examples/hopper` asks the switch in the system that reads the
-controller, and writes the same `Intent` from a few lines of steering instead:
+recording either. The controller's part in `examples/hopper` is to fill the hopper's
+`MoveIntent`, the engine's component for where a character wants to go. Its script asks the
+switch and fills the same component from a few lines of steering instead:
 
-From `examples/hopper/src/lib.rs`, lines 221-241:
+From `examples/hopper/src/lib.rs`, lines 361-384:
 
 ```rust
-    *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
-        // The script: head for the gem with the lowest `Pickup` number, or the goal when
-        // none is left, and jump wherever the floor ahead is not the floor underfoot.
+    };
+    let way = (target - at.translation).with_y(0.0).normalize_or_zero();
+    // `way` is a unit vector already; written as the wish it is (x to the right, y
         // ...
-        let target = next_gem.map_or(run.goal, |(_, place)| place);
-        let way = (target - at.translation).with_y(0.0).normalize_or_zero();
-        intent.walk = Vec2::new(way.x, -way.z);
-        let ahead = collision.ground(at.translation + way * 0.9 + Vec3::Y * 2.0, 0.0);
-        intent.jump = hopper.grounded
-            && stats.frame > 20
-            && ahead.is_none_or(|floor| (floor - at.translation.y).abs() > 0.05);
+        && ahead.is_none_or(|floor| (floor - at.translation.y).abs() > 0.05);
+}
+
+/// The script is over: the hopper stops and is handed to the player.
+#[allow(clippy::type_complexity)]
+fn hand_over(
+    mut commands: Commands,
+    stats: Res<FrameStats>,
+    mut hoppers: Query<(Entity, &mut MoveIntent), (With<Hopper>, Without<PlayerInput>)>,
+) {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         return;
     }
+    for (hopper, mut intent) in &mut hoppers {
+        intent.stop();
+        commands.entity(hopper).insert(by_controller());
 ```
 
-Until frame `CHECK_FRAME` the script walks and jumps; after it, or at once where a
-person plays, the lines quoted in [The controller](../input.md#the-controller) read the real one.
+Until frame `CHECK_FRAME` the script walks and jumps. After it, or at once where a person
+plays, a second system, `hand_over`, puts `PlayerInput` and `MoveFromAction` on the hopper,
+and the engine fills the `MoveIntent` from the controller
+([Input as a component: ActionState](#input-as-a-component-actionstate)).
 A script that steers by looking at the world, like this, still works after the level is
 changed in Blender; a recording of fixed frames would not.
 
@@ -636,7 +960,7 @@ The first rows are in `examples/players/src/lib.rs`, the last two in other examp
 | `controllers.record(Port::ONE, one.frames() as usize);` to `controllers.record(Port::ONE, 5);` | Nothing on screen. The recorder has room for 5 changes and the script makes 10 | "what was recorded is what was played" fails: the recorder stops taking frames after frame 30 |
 | `if bevy_ps2::self_play() {` in `setup` to `if true {` | In the PC's window the squares now move by themselves for the first second (60 frames) before the keys work; no checks run there, because `checks` asks the switch too | all 15 checks still pass: under test the switch is true anyway |
 | `menu`: delete the line `(20, South),` from `presses` in `examples/menu/src/lib.rs` | With F1, the menu's cursor goes down to OPTIONS and is never confirmed, so the later presses no longer land on the screens they were meant for | "the script passed through every screen in order" and "left and right changed the options" fail; the other 4 of `menu`'s 6 checks pass |
-| `hopper`: `&& stats.frame > 20` to `&& false` in `control` of `examples/hopper/src/lib.rs` | With F1, the hopper's script never jumps, and it does not get the gems | "the script jumps" and "the script takes gems, and a taken gem is gone" fail; the other 10 of `hopper`'s 12 checks pass |
+| `hopper`: `&& stats.frame > 20` to `&& false` in `script` of `examples/hopper/src/lib.rs` | With F1, the hopper's script never jumps, and it does not get the gems | "the script jumps" and "the script takes gems, and a taken gem is gone" fail; the other 10 of `hopper`'s 12 checks pass |
 
 ### Common mistakes
 
@@ -659,44 +983,64 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](../characters/intent.md#the-actors-example) | `Recording` at `examples/actors/src/lib.rs` line 96; `self_play` at line 285 | Two recordings, one for each port, play both players in a test |
 | [`aim`](../aim/assist.md#the-aim-example) | `Recording` at `examples/aim/src/lib.rs` line 302; `self_play` at line 281 | A recording presses the buttons while a script sets the view for each test |
 | [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `self_play` at `examples/aim-targets/src/lib.rs` line 221 | A script sets the view for each test; the checks run only then |
-| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `self_play` at `examples/auto-lod/src/lib.rs` line 189 | The camera's ride and the checks run only in self-play |
-| [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 242 | A script serves and keeps the bat under the ball |
-| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 376 | A script walks a path and jumps where the floor ends |
+| [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `self_play` at `examples/auto-lod/src/lib.rs` line 191 | The camera's ride and the checks run only in self-play |
+| [`blast`](../blast/example.md#the-blast-example) | `self_play` at `examples/blast/src/lib.rs` line 376 | The attacks go off at fixed frames when it is true |
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `Recording` at `examples/bot/src/lib.rs` line 407; `self_play` at line 465 | A recording made in code plays the controller in a test, START included |
+| [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 293 | A script serves and keeps the bat under the ball |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 410 | A script walks a path and jumps where the floor ends |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 316; `self_play` at line 313 | A script walks; a recording holds the right stick to turn the camera |
+| [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 114 | The tour of the city drives the player only when it is true |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
+| [`doors`](../levels/flow.md#the-doors-example) | `Recording` at `examples/doors/src/lib.rs` line 238; `self_play` at line 235 | The stick held forward for eight walks: long enough for the doors the checks count |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `self_play` at `examples/draw-distance/src/lib.rs` line 563 | The camera's flight and the checks run only when it is true |
 | [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `self_play` at `examples/echoes/src/lib.rs` line 181 | A script works the volume menu; for a person the music is simply left on |
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |
 | [`feet`](../ik.md#the-feet-example) | `self_play` at `examples/feet/src/lib.rs` line 258 | A script walks the character over the stairs and the slope |
+| [`fields`](../tiles/examples.md#the-fields-example) | `self_play` at `examples/fields/src/lib.rs` line 190 | The runner runs by itself for the first 1,800 frames when it is true |
 | [`fog`](../effects/fog.md#the-fog-example) | `self_play` at `examples/fog/src/lib.rs` line 260 | The checks run only in self-play |
 | [`forage`](../examples/forage.md) | `self_play` at `examples/forage/src/lib.rs` line 309 | A script walks straight to the nearest drop |
 | [`gallery`](../examples/gallery.md) | `self_play` at `examples/gallery/src/lib.rs` line 177 | A script shows the next prop every few frames |
 | [`gleamway`](../examples/gleamway.md) | `Recording` at `examples/gleamway/src/demo.rs` line 61; `self_play` at line 206 | A recording plays the whole game; `self_play_asked` decides against a plugged-in player (quoted above) |
 | [`grabs`](../climbing.md#the-grabs-example) | `self_play` at `examples/grabs/src/lib.rs` line 288 | A script steps the figure from object to object |
-| [`hopper`](../examples/hopper.md) | `self_play` at `examples/hopper/src/lib.rs` line 222 | A script heads for each gem and jumps the gaps (quoted above) |
+| [`guards`](../sight/guards.md#the-guards-example) | `Recording` at `examples/guards/src/lib.rs` line 276; `self_play` at line 554 | A recording made in code plays the controller in a test: it steps behind the guard's back, runs once it is seen, and hides |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `self_play` at `examples/hitboxes/src/lib.rs` line 280 | The slash and the flail come at fixed frames when it is true |
+| [`hopper`](../examples/hopper.md) | `self_play` at `examples/hopper/src/lib.rs` line 229 | A script heads for each gem and jumps the gaps (quoted above) |
 | [`jukebox`](../audio/music.md#the-jukebox-example) | `self_play` at `examples/jukebox/src/lib.rs` line 183 | A script starts each sound at its frame |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `self_play` at `examples/lantern/src/lib.rs` line 418 | The checks run only in self-play |
-| [`layers`](../animation/layers.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 201 | The buttons are ignored until the checks are done |
+| [`layers`](../animation/layers.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 220 | The buttons are ignored until the checks are done |
 | [`ledges`](../climbing.md#the-ledges-example) | `self_play` at `examples/ledges/src/lib.rs` line 288 | A script walks right and presses ✕ whenever there is something to do |
-| [`levels`](../levels/example.md#the-levels-example) | `self_play` at `examples/levels/src/lib.rs` line 450 | A script changes level a few times |
+| [`levels`](../levels/example.md#the-levels-example) | `self_play` at `examples/levels/src/lib.rs` line 459 | A script changes level a few times |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Recording` at `examples/lifecycle/src/lib.rs` line 527; `self_play` at line 487 | A recording made in code plays the controller in a test: START and the buttons that make things happen, each in its frame |
+| [`lod`](../lod/examples.md#the-lod-example) | `self_play` at `examples/lod/src/lib.rs` line 169 | The runner goes to the tower and back by itself when it is true |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `self_play` at `examples/lod-props/src/lib.rs` line 351 | The camera's ride and the checks run only in self-play |
 | [`menu`](../ui.md#the-menu-example) | `Recording` at `examples/menu/src/lib.rs` line 163; `self_play` at line 143 | A recording built from a list of presses walks through every screen (quoted above) |
 | [`mist`](../effects/fog.md#the-mist-example) | `self_play` at `examples/mist/src/lib.rs` line 281 | The checks run only in self-play |
 | [`motor`](../characters/intent.md#the-motor-example) | `Recording` at `examples/motor/src/lib.rs` line 119; `self_play` at line 389 | A recording walks, crouches, runs and jumps the character |
+| [`moves`](../characters/moves.md#the-moves-example) | `Recording` at `examples/moves/src/lib.rs` line 152; `self_play` at line 439 | A recording made in code plays the controller in a test: it walks, dashes, slides, jumps and plunges, each at a frame written beside the line |
+| [`occluders`](../occluders.md#the-occluders-example) | `self_play` at `examples/occluders/src/lib.rs` line 478 | True: the script moves the camera and switches occlusion; false: the controller moves it |
+| [`platformer`](../2d/bodies.md#the-platformer-example) | `Recording` at `examples/platformer/src/lib.rs` line 161; `self_play` at line 371 | A recording made in code plays the controller in a test: jumps early, late and in the air |
 | [`players`](#the-players-example) | `Recording` at `examples/players/src/lib.rs` line 94; `self_play` at line 161 | Two recordings play both controllers; one is recorded back and compared |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `self_play` at `examples/projectiles/src/lib.rs` line 289 | The lanes fire at fixed frames when it is true |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `self_play` at `examples/ragdoll/src/lib.rs` line 459 | The script lets the figure fall, drags it and stands it up when it is true |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `self_play` at `examples/reactions/src/lib.rs` line 503 | The arms swing at fixed frames when it is true |
+| [`rope`](../rope.md#the-rope-example) | `Recording` at `examples/rope/src/lib.rs` line 281; `self_play` at line 279 | The trolley runs, a rope is let go and a gust comes, by a recording |
 | [`screens`](../ui/screens.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
+| [`states`](../animation/states.md#the-states-example) | `Recording` at `examples/states/src/lib.rs` line 268; `self_play` at line 475 | A recording made in code plays the controller in a test, from frame 2 |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 156 | The runner crosses the meadow by itself when it is true |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
 | [`targets`](../aim.md#the-targets-example) | `self_play` at `examples/targets/src/lib.rs` line 353 | A script sets the aim at each test's start and leaves the rest to the assist |
 | [`tiles`](../examples/tiles.md) | `self_play` at `examples/tiles/src/lib.rs` line 405 | A script walks the chick right and back; the clock steps a fixed 20 ms in self-play |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `self_play` at `examples/tweens/src/lib.rs` line 310 | ✕ counts as held until the checks are done |
-| [`walker`](../characters.md#the-walker-example) | `Recording` at `examples/walker/src/lib.rs` line 117; `self_play` at line 315 | A recording walks the character and turns its camera |
+| [`walker`](../characters.md#the-walker-example) | `Recording` at `examples/walker/src/lib.rs` line 123; `self_play` at line 321 | A recording walks the character and turns its camera |
 
 ### What it costs
 
@@ -955,6 +1299,7 @@ What they prove, in groups:
 | [An action map](#an-action-map) | `Actions` at `src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 |
 | [Rumble](#rumble) | `GamepadRumbleRequest` at `src/lib.rs` line 234; `.rumble` at line 208 |
 | [Recorded input and games that play by themselves](#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 94; `self_play` at line 161 |
+| [Messages and observers](../lifecycle/messages.md) | `MessageWriter` at `src/lib.rs` line 234 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 311 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Binding`](../reference.md#binding),

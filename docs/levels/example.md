@@ -2,6 +2,9 @@
 
 The example program of the chapter [Levels and loading](../levels.md), read from top to
 bottom: what it shows, its source in reading order, what its checks prove, and changes to try.
+It makes the calls itself, so that each can be seen and measured. The same job by components
+(a door that is a trigger, a character that travels) is
+[the `doors` example](flow.md#the-doors-example).
 
 ## The `levels` example
 
@@ -58,7 +61,7 @@ the checks look at, and the state `Game` with its two values. `setup` runs once;
 `open_loading_screen` and `arrive` run when their state is entered; `loading_screen`
 and `play` run every frame of their state; `checks` runs first in every frame.
 
-From `examples/levels/src/lib.rs`, lines 166-191:
+From `examples/levels/src/lib.rs`, lines 176-201:
 
 ```rust
     App::new()
@@ -83,7 +86,7 @@ From `examples/levels/src/lib.rs`, lines 166-191:
 **The two places.** Which level, which prop the game puts into it, and the start of the
 names that say where:
 
-From `examples/levels/src/lib.rs`, lines 60-73:
+From `examples/levels/src/lib.rs`, lines 66-79:
 
 ```rust
 const PLACES: [Place; 2] = [
@@ -105,7 +108,8 @@ const PLACES: [Place; 2] = [
 Each level gets the *other* level's prop on purpose: the gem is not among the hamlet's
 own files, so it must be asked for with `with_prop`.
 
-**`setup`** loads the character, which stays
+**`setup`** loads the character, which stays: its scene is kept in the resource `Kept`, its
+entity is found by the marker `Player` wherever it is needed
 ([Switching and unloading levels](../levels.md#switching-and-unloading-levels)), then loads and
 unloads the hamlet five times by hand and notes the memory each time
 ([Doing it by hand](../levels.md#doing-it-by-hand)), then asks for the first level. On the first
@@ -117,11 +121,11 @@ never despawned: these are stale from the first frame on.
 frames it ran and how often the bar grew.
 
 **`arrive`** runs once per visit, when the state becomes `Game::Playing`. It sets the
-sky's colour, puts the character on the spawn point ([Spawn points](placing.md#spawn-points)),
+sky's colour, puts the character (the entity with `Player`) on the spawn point ([Spawn points](placing.md#spawn-points)),
 spawns the copies ([Templates](placing.md#templates)) and notes whether spawning them loaded
 anything:
 
-From `examples/levels/src/lib.rs`, lines 346-365:
+From `examples/levels/src/lib.rs`, lines 355-374:
 
 ```rust
     let before = (meshes.len(), scenes.len(), display.free_texture_kb());
@@ -137,7 +141,7 @@ picture at the top of the screen. They are there to become stale.
 
 **`play`** runs every frame in a level. It measures:
 
-From `examples/levels/src/lib.rs`, lines 429-435:
+From `examples/levels/src/lib.rs`, lines 438-444:
 
 ```rust
     let figures = Figures {
@@ -160,7 +164,7 @@ script stands in for the button
 is one helper: every visit from `first` on must equal the visit of the same level in
 the reference round.
 
-From `examples/levels/src/lib.rs`, lines 528-541:
+From `examples/levels/src/lib.rs`, lines 537-550:
 
 ```rust
     let same_from = |first: usize, what: fn(&Figures) -> usize| {
@@ -238,34 +242,36 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 
 | Feature or property | Where in this example |
 |---|---|
-| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 258 |
-| [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 234; `TextureId` at line 125 |
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 253 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 326 |
-| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 384 |
+| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 268 |
+| [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 244; `TextureId` at line 135 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 263 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 335 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 393 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 177 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 197; `SceneId` at line 98 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 207; `SceneId` at line 104 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
-| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 580 |
+| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 603; `.markers` at line 357 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 589 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 464 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 424; `GamepadButton` at line 453 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 450 |
-| [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/lib.rs` line 200 |
-| [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/lib.rs` line 91 |
-| [Spawn points](placing.md#spawn-points) | `.spawn_point` at `src/lib.rs` line 337 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 473 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 433; `GamepadButton` at line 462 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 459 |
+| [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/lib.rs` line 210 |
+| [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/lib.rs` line 97 |
+| [Spawn points](placing.md#spawn-points) | `.spawn_point` at `src/lib.rs` line 346 |
 | [The `SpawnPoint` property](placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
-| [Markers and templates](placing.md#markers-and-templates) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348; `.spawn_prop` at line 354 |
+| [Markers and templates](placing.md#markers-and-templates) | `.marker` at `src/lib.rs` line 603; `.markers` at line 357; `.spawn_prop` at line 363 |
 | [The `PropSpawn` property](placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 230 |
-| [Materials](../models/materials.md) | `.textured` at `src/lib.rs` line 230 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 493 |
+| [States](../lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 191; `NextState` at line 291; `DespawnOnExit` at line 265 |
+| [Update systems](../lifecycle/update.md) | `run_if` at `src/lib.rs` line 196 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 240 |
+| [Materials](../models/materials.md) | `.textured` at `src/lib.rs` line 240 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 502 |
 
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
