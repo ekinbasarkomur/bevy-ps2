@@ -60,7 +60,7 @@ separate things, and you set each one by itself:
 |---|---|---|---|
 | 1. The attack is data | How strong, which kind, how much push, and when is it on? | A [`Damage`](reference.md#damage) (`amount`, `kind`, `knock`) and a [`HitboxWindow`](reference.md#hitboxwindow) | Numbers: in a table of the game's attacks, or in Blender |
 | 2. Contact says who | Whom did it meet? | A [`Hitbox`](reference.md#hitbox), a [`Projectile`](reference.md#projectile) or a [`Shoot`](reference.md#shoot). Once a swing for each target | A shape on the blade; it does not decide how much |
-| 3. Effects are born | What does the hit set off? | A [`Blast`](reference.md#blast) at the point of contact ([`BlastOnHit`](reference.md#blastonhit)), at a death (the library's [`BlastOnDeath`](reference.md#blastondeath)), or wherever the game spawns one. Also the [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): a sound, sparks, a push | Components beside the contact, or on the target |
+| 3. Effects are born | What does the hit set off? | A [`Blast`](reference.md#blast) at the point of contact ([`BlastOnHit`](reference.md#blastonhit)), at a death (the library's [`BlastOnDeath`](rules-reference.md#blastondeath)), or wherever the game spawns one. Also the [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): a sound, sparks, a push | Components beside the contact, or on the target |
 
 The contact never decides the amount: it only finds the target and the point. The
 amount comes from the attack's `Damage`. What happens round that point is a third
@@ -68,7 +68,7 @@ thing, added or left out without touching the other two. The burning blade in th
 example is the plain blade plus one component.
 
 A target takes each hit through the game's rules: with the library's, its
-[`Resistance`](reference.md#resistance) to the hit's kind, then its `Health`
+[`Resistance`](rules-reference.md#resistance) to the hit's kind, then its `Health`
 ([Kinds of damage](#kinds-of-damage)).
 
 ## The smallest blast: a bomb
@@ -202,7 +202,7 @@ asked). The rules are the ones every other hit follows:
 | Only some layers | `.with_filter(HitFilter::mask(ENEMY \| CRATE))` |
 | It attacks for someone | `.owned_by(player)`: named as the hits' attacker |
 | The owner is not hurt | By default. `.hurting_owner()` turns that off (a grenade at your own feet) |
-| The owner's side is not hurt | Whom the attacker's [`HitGate`](reference.md#hitgate) refuses is never hit, `hurting_owner` or not: with the library's [`Team`](reference.md#team), things of the attacker's team. With no owner the blast's own entity is the attacker: give *it* a `Team` (or a gate) |
+| The owner's side is not hurt | Whom the attacker's [`HitGate`](reference.md#hitgate) refuses is never hit, `hurting_owner` or not: with the library's [`Team`](rules-reference.md#team), things of the attacker's team. With no owner the blast's own entity is the attacker: give *it* a `Team` (or a gate) |
 | One target left out | `.sparing(entity)` |
 | A body made of parts | Colliders with a [`Hurtbox`](reference.md#hurtbox) count for their owner. One target is hit once however many of its parts are in the area: by the **nearest** part, which is named in `HitLanded::collider`. The library's `HurtScale` on that part then scales the hit, as it does a blade's |
 | Each target once | Once for each application. A blast that is applied once hits each target once |
@@ -213,7 +213,7 @@ over a foot nearer by). Now the engine knows no scale: the nearest part counts, 
 the scale of that part is applied afterwards, by the library.
 
 The engine sends the `HitLanded` whatever the target has: a crate without the
-library's `Health` and with its [`KnockOnHit`](reference.md#knockonhit) is pushed
+library's `Health` and with its [`KnockOnHit`](rules-reference.md#knockonhit) is pushed
 although it cannot be hurt. A dead target is met and, by the library's `Health`, not
 hurt: no `Hurt`, no second `Died`.
 
@@ -255,7 +255,7 @@ no change: the engine's `SoundOnHit` sounds and `FlashOnHit` blinks; the library
 `Health` goes down and sends `Hurt` and `Died`, and its `DespawnOnDeath` removes.
 
 **The push.** A hit's `normal` points from the target towards what hit it, and
-the library's [`KnockOnHit`](reference.md#knockonhit) pushes the other way. A blast's `normal`
+the library's [`KnockOnHit`](rules-reference.md#knockonhit) pushes the other way. A blast's `normal`
 points from the target's middle towards the blast's middle, so things fly away from
 the middle, and by less the further they stood. In the example the dummy 5 metres out
 has a `KnockOnHit::new(1.0)`; the bomb's push is 6 metres a second at the middle, a
@@ -445,7 +445,7 @@ The rocket's own `Damage` can be 0: then the contact only finds the place.
 ## Born of a death: a barrel
 
 "When it dies" needs to know what dying is, so this one is the library's:
-[`BlastOnDeath`](reference.md#blastondeath) on something with `Health`, and
+[`BlastOnDeath`](rules-reference.md#blastondeath) on something with `Health`, and
 `BlastOnDeathPlugin` in the game. It bursts when its health reaches zero.
 
 ```rust
@@ -542,7 +542,7 @@ begin (`rules::kind`):
 | `kind::FIRE` | 1 | Fire |
 | `kind::OWN` | 4 | The first number that is your game's to name: `const ICE: u8 = kind::OWN;`, `const POISON: u8 = kind::OWN + 1;` |
 
-A target with the library's [`Resistance`](reference.md#resistance) takes a share of
+A target with the library's [`Resistance`](rules-reference.md#resistance) takes a share of
 each kind, in a game with `ResistancePlugin`:
 
 ```rust
@@ -989,6 +989,6 @@ Reference: [`Blast`](reference.md#blast), [`Falloff`](reference.md#falloff),
 [`BlastWalls`](reference.md#blastwalls), [`BlastOnHit`](reference.md#blastonhit),
 [`BlastHit`](reference.md#blasthit), [`Blasted`](reference.md#blasted),
 [`Blasts`](reference.md#blasts); and the library's
-[`BlastOnDeath`](reference.md#blastondeath) and
-[`Resistance`](reference.md#resistance), taught in [Rules are yours](rules.md). Back to
+[`BlastOnDeath`](rules-reference.md#blastondeath) and
+[`Resistance`](rules-reference.md#resistance), taught in [Rules are yours](rules.md). Back to
 the [index](README.md).

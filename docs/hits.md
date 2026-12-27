@@ -26,10 +26,10 @@ in the browser, and it compiles and links for the console
 | A ball or an arrow that flies | [`Projectile`](reference.md#projectile), or a [`Launch`](reference.md#launch) on the muzzle | `HitLanded`, `ProjectileStopped` |
 | A bullet that arrives at once | [`Shoot`](reference.md#shoot) on the muzzle | `HitLanded`, `Shot` |
 | What is under the crosshair | [`AimProbe`](reference.md#aimprobe) on the camera | the component `Aimed` |
-| A bomb, a burning blade, a rocket, a barrel: damage over an area | [`Blast`](reference.md#blast), or [`BlastOnHit`](reference.md#blastonhit) beside a hit area or projectile, or the library's [`BlastOnDeath`](reference.md#blastondeath) | `HitLanded`, `BlastHit`, `Blasted`: [Blasts](blast.md) |
-| Fire that hurts some things less | the library's [`Resistance`](reference.md#resistance) on the target | nothing to read: [Kinds of damage](blast.md#kinds-of-damage) |
+| A bomb, a burning blade, a rocket, a barrel: damage over an area | [`Blast`](reference.md#blast), or [`BlastOnHit`](reference.md#blastonhit) beside a hit area or projectile, or the library's [`BlastOnDeath`](rules-reference.md#blastondeath) | `HitLanded`, `BlastHit`, `Blasted`: [Blasts](blast.md) |
+| Fire that hurts some things less | the library's [`Resistance`](rules-reference.md#resistance) on the target | nothing to read: [Kinds of damage](blast.md#kinds-of-damage) |
 | A sound, sparks or a blink when it is hit | [`SoundOnHit`](reference.md#soundonhit), [`BurstOnHit`](reference.md#burstonhit), [`FlashOnHit`](reference.md#flashonhit) | nothing to read: [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component) |
-| A push when it is hit; a sound, smoke and gone after it dies | the library's [`KnockOnHit`](reference.md#knockonhit), [`SoundOnDeath`](reference.md#soundondeath), [`BurstOnDeath`](reference.md#burstondeath), [`DespawnOnDeath`](reference.md#despawnondeath) | nothing to read: [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component) |
+| A push when it is hit; a sound, smoke and gone after it dies | the library's [`KnockOnHit`](rules-reference.md#knockonhit), [`SoundOnDeath`](rules-reference.md#soundondeath), [`BurstOnDeath`](rules-reference.md#burstondeath), [`DespawnOnDeath`](rules-reference.md#despawnondeath) | nothing to read: [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component) |
 
 The two examples are `examples/hitboxes` (a figure whose blade hurts only during the cut
 of its attack animation) and `examples/projectiles` (six lanes of balls and shots). Both
@@ -743,10 +743,10 @@ its ball pushes.*
 | [`BurstOnEvent`](reference.md#burstonevent) | the engine's | an event of its animation, by name | particles where it is, or at a foot |
 | [`FlashOnHit`](reference.md#flashonhit) | the engine's | a `HitLanded` on the entity | another colour for a moment |
 | [`DespawnWhenFinished`](reference.md#despawnwhenfinished) | the engine's | a one-shot sound, burst, sprite animation or `Delay` beside it is over | despawned |
-| [`KnockOnHit`](reference.md#knockonhit) | the library's, `KnockPlugin` | a `HitLanded` on the entity | pushed by the damage's `knock` |
-| [`SoundOnDeath`](reference.md#soundondeath) | the library's, `SoundOnDeathPlugin` | its `Died` | plays a sound |
-| [`BurstOnDeath`](reference.md#burstondeath) | the library's, `BurstOnDeathPlugin` | its `Died` | particles where it stands |
-| [`DespawnOnDeath`](reference.md#despawnondeath) | the library's, `DespawnOnDeathPlugin` | its `Died` | despawned some seconds later |
+| [`KnockOnHit`](rules-reference.md#knockonhit) | the library's, `KnockPlugin` | a `HitLanded` on the entity | pushed by the damage's `knock` |
+| [`SoundOnDeath`](rules-reference.md#soundondeath) | the library's, `SoundOnDeathPlugin` | its `Died` | plays a sound |
+| [`BurstOnDeath`](rules-reference.md#burstondeath) | the library's, `BurstOnDeathPlugin` | its `Died` | particles where it stands |
+| [`DespawnOnDeath`](rules-reference.md#despawnondeath) | the library's, `DespawnOnDeathPlugin` | its `Died` | despawned some seconds later |
 
 Each of the engine's kinds is its own job, put on the list when the first such
 component appears. A game that uses `SoundOnHit` and nothing else has the code of

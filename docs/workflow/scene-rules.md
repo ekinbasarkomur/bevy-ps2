@@ -40,11 +40,17 @@ Every engine component that can be made this way, with the line a game writes:
 | `FollowCamera` = an object | `.property_in_scene::<FollowCamera>("FollowCamera")` | `FollowCamera::new(that)`; `CameraDistance`, `CameraHeight` | [Cameras](../camera.md) |
 | `MoveRelativeTo` = an object | `.property_in_scene::<MoveRelativeTo>("MoveRelativeTo")` | `MoveRelativeTo(that)` | [Collision](../collision.md) |
 | `WalkOn` = on | `.property_in_scene::<WalkOn>("WalkOn")` | `WalkOn(the level the object is in)` | [Levels](../levels.md) |
-| `Hurtbox` = an object | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(that)`; `HurtScale` | [Hits](../hits.md) |
+| `Hurtbox` = an object | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(that)` | [Hits](../hits.md) |
 | `Hitbox` with `HitOwner` = an object | `.property_in_scene::<Hitbox>("Hitbox")` in place of `.property` | the same `Hitbox`, `.owned_by(that)` | [Hits](../hits.md) |
-| `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter` = a sound file | `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | the reaction with the sound loaded; a volume beside each, `SoundEvent` for the event | [Hits](../hits.md) |
-| `BurstOnHit`, `BurstOnDeath`, `BurstOnEvent` = the emitter's object | `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | the reaction with the emitter's entity; a count beside each, `BurstEvent` for the event | [Hits](../hits.md) |
+| `SoundOnHit`, `SoundOnEvent`, `SoundOnEnter` = a sound file | `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | the reaction with the sound loaded; a volume beside each, `SoundEvent` for the event | [Hits](../hits.md) |
+| `BurstOnHit`, `BurstOnEvent` = the emitter's object | `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | the reaction with the emitter's entity; a count beside each, `BurstEvent` for the event | [Hits](../hits.md) |
 | `FlashOnHit` = a colour | `.property_in_scene::<FlashOnHit>("FlashOnHit")` | a `FlashOnHit` on every mesh of the object; `FlashSeconds` | [Hits](../hits.md) |
+
+The library of game rules beside the engine has three more, registered by its own
+functions and not by a line of this table: `SoundOnDeath` and `BurstOnDeath`
+(`rules::death::sound_properties(&mut app)`, `rules::death::burst_properties(&mut app)`)
+and `ComeBack` with `ComeBackAt` = an object (`rules::revive::properties(&mut app)`).
+[Rules typed in Blender](../rules.md#step-11-rules-typed-in-blender) shows one at work.
 
 Each is in [the one table of properties](../BLENDER.md#every-property-and-name-in-one-table)
 with its type and default, and in the add-on's **Add a property** list, where an

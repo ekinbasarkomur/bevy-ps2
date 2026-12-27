@@ -123,7 +123,7 @@ run between the first and the second.
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
 | | then | What a hit sets off in its own frame: every [`Blast`](#blast) that is due, and the blasts of [`BlastOnHit`](#blastonhit) |
-| | after the late jobs (not the engine's: systems of the example library `rules`, in a game that adds their plugins) | [`HurtScale`](#hurtscale) and [`Resistance`](#resistance) scale the frame's hits, then [`Health`](#health) takes them, then [`HealOnTouch`](#healontouch) reads the frame's overlaps ([Rules: when the rules run](rules.md#when-the-rules-run)) |
+| | after the late jobs (not the engine's: systems of the example library `rules`, in a game that adds their plugins) | [`HurtScale`](rules-reference.md#hurtscale) and [`Resistance`](rules-reference.md#resistance) scale the frame's hits, then [`Health`](rules-reference.md#health) takes them, then [`HealOnTouch`](rules-reference.md#healontouch) reads the frame's overlaps ([Rules: when the rules run](rules.md#when-the-rules-run)) |
 | | last but one of what is drawn | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
 | | last of what is drawn | An [`Occlusion`](#occlusion) takes out what stands wholly behind an [`Occluder`](#occluder), from where the camera is this frame |
 
@@ -3927,9 +3927,9 @@ Not run on a console yet.
 
 The engine says who was touched; what a hit *means* is the game's. Health, teams, the
 scale of a part, the push, resistance and what a death does are in the example library
-`rules` (`crates/rules`, `use rules::…`), each with a plugin the game adds. Their
-entries are kept below under their old names, each marked as the library's; the guide
-is [Rules are yours: health, damage and death](rules.md).
+`rules` (`crates/rules`), each with a plugin the game adds: its components and messages
+have [a page of their own](rules-reference.md), and the guide is
+[Rules are yours: health, damage and death](rules.md).
 
 #### `Damage`
 
@@ -3940,9 +3940,9 @@ from anyone: that is a rule of the game's.
 
 | Field | Default | |
 |---|---|---|
-| `amount` | | How much. What it is taken from is the game's (with the library: [`Health`](#health)) |
-| `kind: u8` | 0 | Which kind of damage: a bare number the game names. The library's names are `rules::kind::PHYSICAL` (0), `kind::FIRE` (1) and `kind::OWN` (4, the first of a game's own); its [`Resistance`](#resistance) on the target scales by it |
-| `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply (with the library: [`KnockOnHit`](#knockonhit)) |
+| `amount` | | How much. What it is taken from is the game's (with the library: [`Health`](rules-reference.md#health)) |
+| `kind: u8` | 0 | Which kind of damage: a bare number the game names. The library's names are `rules::kind::PHYSICAL` (0), `kind::FIRE` (1) and `kind::OWN` (4, the first of a game's own); its [`Resistance`](rules-reference.md#resistance) on the target scales by it |
+| `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply (with the library: [`KnockOnHit`](rules-reference.md#knockonhit)) |
 
 `Damage::new(amount)`, `.of_kind(kind)`, `.with_knock(knock)`; all `const`.
 
@@ -3975,7 +3975,7 @@ fn foes(mine: u32, theirs: u32) -> bool {
 commands.entity(guard).insert(HitGate { key: 2, sends: foes });
 ```
 
-The library's [`Team`](#team) is this with "the keys differ". Guide:
+The library's [`Team`](rules-reference.md#team) is this with "the keys differ". Guide:
 [Hits: Who can hurt whom](hits.md#2-who-can-hurt-whom).
 
 #### `HitSides`
@@ -4015,77 +4015,15 @@ The code that makes a message known is some 7 KiB for each message, and once mor
 each crate it is compiled in. This function is compiled into the game, like the
 engine's own hooks that do the same, so the game has that code once.
 
-#### `Health`
-
-**In the example library `rules`, not the engine.** `use rules::{Health, HealthPlugin}`; the game adds
-`HealthPlugin`. Guide: [Rules are yours](rules.md) and
-[Hits: Health, from the library](hits.md#health-from-the-library).
-
-Component: something hits wear down. The entity (or a [`Hurtbox`](#hurtbox) naming it)
-needs a [`Collider`](#collider).
-
-| Field | Default | |
-|---|---|---|
-| `now` | `max` | What is left; 0 is dead |
-| `max` | | What it is when whole |
-| `invulnerable` | 0.0 | Seconds without harm after each hit that counts |
-| `safe` | 0.0 | Seconds left without harm; counted down each frame, settable (a dodge) |
-
-| Method | |
-|---|---|
-| `Health::new(max)`, `.invulnerable_for(seconds)` | Whole; the same with a safe time |
-| `take(amount) -> bool` | Takes health as a hit does; `false` while safe or dead |
-| `heal(amount)` | Gives back, never past `max` (the dead too) |
-| `revive(amount) -> bool`, `reset()` | Alive again with that much; whole again, and not safe |
-| `is_dead()`, `fraction()` | Nothing left; what is left from 0 to 1 |
-
-Each [`HitLanded`](#hitlanded) on the entity is taken in the frame it was sent in,
-after the engine's late jobs (`RuleSet::Health`); [`Hurt`](#hurt) and [`Died`](#died)
-follow. The entity is not despawned.
-
-```rust
-commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5).with_layers(ENEMY, 0), Transform::IDENTITY));
-```
-
-From Blender: `rules::health::properties(&mut app)` registers the property `Health` (a number), with `Invulnerable` beside it, and describes both for the add-on.
-
 #### `Hurtbox`
 
 Component, on an entity with a [`Collider`](#collider) that is a part of something: a
 hit on it is a hit on `owner` ([`HitLanded`](#hitlanded)`::target` is the owner,
 `::collider` the part). `Hurtbox::of(owner)`. All parts of one owner are one target in
 a swing. How much a hit on the part is worth is a rule: the library's
-[`HurtScale`](#hurtscale).
+[`HurtScale`](rules-reference.md#hurtscale).
 
 From Blender: `Hurtbox` = the owner's object, with `app.property_in_scene::<Hurtbox>("Hurtbox")` ([Hits](hits.md#11-from-blender)).
-
-#### `HurtScale`
-
-**In the example library `rules`, not the engine.** `use rules::{HurtScale, HurtScalePlugin}`; the game adds
-`HurtScalePlugin`. It replaces the engine's former `Hurtbox::of(owner).scaled(2.0)`.
-
-Component `HurtScale(f32)`, on an entity with a [`Collider`](#collider), usually beside
-a [`Hurtbox`](#hurtbox): the amount of every hit that meets this collider is
-multiplied by the number, before resistance and health (`RuleSet::Parts`).
-
-```rust
-commands.spawn((Hurtbox::of(enemy), HurtScale(2.0), Collider::sphere(0.2).with_layers(ENEMY, 0), ChildOf(head)));
-```
-
-From Blender: `rules::part::properties(&mut app)` registers the property `HurtScale`.
-
-#### `Team`
-
-**In the example library `rules`, not the engine.** `use rules::Team`; no plugin. Guide:
-[Hits: Who can hurt whom](hits.md#2-who-can-hurt-whom).
-
-Component `Team(u8)`: an attacker and a target with the same team do not hit each
-other. Looked for on the attacker (the `owner` of the hitbox, projectile or blast, or
-its own entity) and on the target. It puts the engine's [`HitGate`](#hitgate) beside
-itself (the team as the key, `rules::team::other_team` as the function), and takes it
-away when it is removed.
-
-From Blender: `rules::team::properties(&mut app)` registers the property `Team`, a whole number from 0 to 255.
 
 #### `InLevel`
 
@@ -4099,7 +4037,7 @@ Message: a [`Hitbox`](#hitbox), a [`Projectile`](#projectile), a [`Shoot`](#shoo
 a [`Blast`](#blast) met a target. All the engine says about a hit: it is sent whatever
 else the target has, and nothing is taken from anyone. A game may write one itself
 (ask [`HitSides`](#hitsides) first), and may change one where it lies before its rules
-read it, as the library's [`HurtScale`](#hurtscale) and [`Resistance`](#resistance) do.
+read it, as the library's [`HurtScale`](rules-reference.md#hurtscale) and [`Resistance`](rules-reference.md#resistance) do.
 The engine makes it known with the first component that sends it, or by
 [`expect_hits`](#expect_hits).
 
@@ -4111,20 +4049,6 @@ The engine makes it known with the first component that sends it, or by
 | `collider` | The entity whose collider was met |
 | `damage` | As the attack said it (a blast's: after its falloff). The game's rules may rewrite the amount in the frame it was sent |
 | `point`, `normal` | Where on the target, and the direction from it towards what hit it |
-
-#### `Hurt`
-
-**In the example library `rules`, not the engine.** `use rules::Hurt`; made known by `HealthPlugin`.
-
-Message: a hit lowered a [`Health`](#health). `target`, `attacker`, `damage`, and
-`left` (the health left). Not sent for a hit on a safe or dead target.
-
-#### `Died`
-
-**In the example library `rules`, not the engine.** `use rules::Died`; made known by `HealthPlugin`.
-
-Message: a [`Health`](#health) reached zero. `entity`, and `by` (the last hit's
-attacker). Sent once.
 
 #### `Hitbox`
 
@@ -4309,7 +4233,7 @@ let step = Cue::new(sounds.step).with_volume(170).with_pitch_spread(0.1);
 
 Which hits a reaction answers: the `when` field of [`SoundOnHit`](#soundonhit),
 [`BurstOnHit`](#burstonhit), [`FlashOnHit`](#flashonhit) and the library's
-[`KnockOnHit`](#knockonhit).
+[`KnockOnHit`](rules-reference.md#knockonhit).
 
 | Field | Default | |
 |---|---|---|
@@ -4350,16 +4274,6 @@ From Blender: `SoundOnHit` = a sound file, `HitSoundVolume`, with `app.property_
 commands.entity(enemy).insert(SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.15)));
 commands.entity(blade_hitbox).insert(SoundOnHit::new(sounds.ring).when(HitWhen::ANY.as_attacker()));
 ```
-
-#### `SoundOnDeath`
-
-**In the example library `rules`, not the engine.** `use rules::{SoundOnDeath, SoundOnDeathPlugin}`; the game
-adds `SoundOnDeathPlugin`. Guide: [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component).
-
-Component: plays a sound when the entity's [`Health`](#health) reaches zero
-([`Died`](#died)). Fields `cue`, `of`, `played`. `SoundOnDeath::new(cue)`, `.of(entity)`.
-
-From Blender: `rules::death::sound_properties(&mut app)` registers the property `SoundOnDeath` (a sound file), with `DeathSoundVolume` beside it.
 
 #### `SoundOnEvent`
 
@@ -4419,17 +4333,6 @@ of this name: dust at a foot. Fields `event`, `effect`, `count`, `at: Option<Ent
 (where the burst starts, when not at the entity itself: a foot), `of`, `bursts`.
 `BurstOnEvent::new("Step", effect, count)`, `.at(entity)`, `.of(entity)`.
 
-#### `BurstOnDeath`
-
-**In the example library `rules`, not the engine.** `use rules::{BurstOnDeath, BurstOnDeathPlugin}`; the game
-adds `BurstOnDeathPlugin`.
-
-Component: starts particles where the entity stands when it dies. Fields `effect`,
-`count`, `offset: Vec3`, `of`, `bursts`. `BurstOnDeath::new(effect, count)`,
-`.with_offset(offset)`, `.of(entity)`.
-
-From Blender: `rules::death::burst_properties(&mut app)` registers the property `BurstOnDeath` (the emitter's object), with `DeathBurstCount` beside it.
-
 #### `burst_at`
 
 `burst_at(&mut emitter, count, point, along: Option<Vec3>)`: starts `count` particles
@@ -4458,65 +4361,6 @@ From Blender: `FlashOnHit` = a colour, `FlashSeconds`, with `app.property_in_sce
 commands.spawn((Mesh3d::new(ball, RED), Collider::sphere(0.5), FlashOnHit::new(Color(255, 255, 255), 0.1)));
 ```
 
-#### `KnockOnHit`
-
-**In the example library `rules`, not the engine.** `use rules::{KnockOnHit, KnockPlugin}`; the game adds
-`KnockPlugin`. Guide: [Hits: A push](hits.md#a-push).
-
-Component: pushes the entity away from what hit it, by the hit's `Damage::knock`.
-
-| Field | Default | |
-|---|---|---|
-| `scale` | | What the knock is multiplied by |
-| `drag` | 8.0 | The share of its speed the push loses a second; it carries about speed ÷ drag |
-| `moves` | `true` | Whether the entity's `Transform` is moved (through anything in the way) |
-| `when: HitWhen`, `of` | | Which hits, and whose |
-| `velocity: Vec3` | zero | The push now, metres a second, in the world's directions |
-
-`KnockOnHit::new(scale)`, `.with_drag(drag)`, `.carried()` (not moved: the game adds
-`velocity` to its [`Character::walk`](#character)), `.when(hit_when)`, `.of(entity)`;
-`push_of(&hit)` and `step(seconds)` are what the rule's system calls.
-
-From Blender: `rules::knock::properties(&mut app)` registers the property `KnockOnHit` (the scale), with `KnockDrag`, `HitKind` and `MinDamage` beside it.
-
-#### `DespawnOnDeath`
-
-**In the example library `rules`, not the engine.** `use rules::{DespawnOnDeath, DespawnOnDeathPlugin}`; the
-game adds `DespawnOnDeathPlugin`.
-
-Component: despawns the entity, with its children, `after` seconds after it died
-([`Died`](#died)). With 0: in the frame its death is answered, after its other
-reactions. `DespawnOnDeath::after(seconds)`, `.of(entity)`; `remaining()`.
-
-```rust
-commands.entity(enemy).insert(DespawnOnDeath::after(0.5));
-```
-
-From Blender: `rules::death::despawn_properties(&mut app)` registers the property `DespawnOnDeath`, the seconds. (`rules::death::properties` registers all three of a death's.)
-
-#### `ComeBack`
-
-**In the example library `rules`, not the engine.** `use rules::{ComeBack, ComeBackPlugin, TellRevived, TellRevivedPlugin, Revived}`.
-Guide: [Rules are yours](rules.md); `examples/thicket` uses them.
-
-Component, beside a [`Health`](#health): some seconds after it died it is alive and
-whole again, where it is or at another entity's place. `ComeBack::after(seconds)`,
-`.at(entity)`; `remaining()`. With `TellRevived::default()` beside it (and
-`TellRevivedPlugin`), a message `Revived { entity }` says so.
-
-From Blender: `rules::revive::properties(&mut app)`.
-
-#### `HealOnTouch`
-
-**In the example library `rules`, not the engine.** `use rules::{HealOnTouch, HealOnTouchPlugin}`; the game
-adds `HealOnTouchPlugin`. `examples/thicket` uses it.
-
-Component, on a trigger: what begins to overlap it and has a [`Health`](#health) is
-healed by the amount, and the pickup is despawned. `HealOnTouch::new(amount)`,
-`.staying()` (it is not despawned).
-
-From Blender: `rules::pickup::properties(&mut app)`.
-
 #### `DespawnWhenFinished`
 
 Component `DespawnWhenFinished<T>`: despawns the entity, with its children, once the
@@ -4542,9 +4386,9 @@ for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenf
 Damage over an area that falls off with distance, and what sets one off. The guide is
 [Blasts](blast.md); `examples/blast` uses all of them. A game that uses none has none
 of their code. Not run on a console yet. A blast at a death
-([`BlastOnDeath`](#blastondeath)) and a target's resistance to kinds of damage
-([`Resistance`](#resistance)) are rules, in the example library `rules`; their entries
-are kept here, marked.
+([`BlastOnDeath`](rules-reference.md#blastondeath)) and a target's resistance to kinds of damage
+([`Resistance`](rules-reference.md#resistance)) are rules, in the example library `rules`
+([its page](rules-reference.md)).
 
 #### `Blast`
 
@@ -4562,7 +4406,7 @@ entity is despawned. Each target gets a [`HitLanded`](#hitlanded) and a
 | `inner` | 0.0 | Within this many metres the damage is whole |
 | `edge` | 0.0 | The share left at `radius`, 0 to 1 |
 | `filter: HitFilter` | `ALL` | Which colliders it hits |
-| `owner: Option<Entity>` | `None` | Who attacks; it and whom its [`HitGate`](#hitgate) refuses (with the library's [`Team`](#team): its side) are not hurt. Without: the blast's own entity |
+| `owner: Option<Entity>` | `None` | Who attacks; it and whom its [`HitGate`](#hitgate) refuses (with the library's [`Team`](rules-reference.md#team): its side) are not hurt. Without: the blast's own entity |
 | `hurts_owner` | `false` | Whether the owner is hurt too |
 | `spare: Option<Entity>` | `None` | One target that is not hurt |
 | `walls: BlastWalls` | `OFF` | Whether the level's walls shelter |
@@ -4634,26 +4478,6 @@ commands.entity(blade_edge).insert(BlastOnHit::new(Blast::new(2.5, Damage::new(1
 From Blender: `app.property::<BlastOnHit>("BlastOnHit")` makes one from the property
 `BlastOnHit` (the radius), with the `Blast…` properties and `BlastSpareHit` beside it.
 
-#### `BlastOnDeath`
-
-**In the example library `rules`, not the engine.** `use rules::{BlastOnDeath, BlastOnDeathPlugin}`; the game
-adds `BlastOnDeathPlugin`. Guide: [Blasts: Born of a death](blast.md#born-of-a-death-a-barrel).
-
-Component, on an entity with a [`Health`](#health): when it dies ([`Died`](#died)) it
-sets `blast` off at its place with [`Blasts`](#blasts), in the frame after, before a
-[`DespawnOnDeath`](#despawnondeath) removes it. Without an owner of its own the blast
-attacks for the entity itself: every side is hurt.
-
-`BlastOnDeath::new(blast)`, `.with_offset(offset)` (the blast's middle from the
-entity's place).
-
-```rust
-commands.spawn((Health::new(10.0), Collider::sphere(0.45), BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0))), Transform::from_translation(place)));
-```
-
-From Blender: `rules::blast::properties(&mut app)` registers the property
-`BlastOnDeath` (the radius), with the engine's `Blast…` properties beside it.
-
 #### `Blasts`
 
 System parameter: sets blasts off from a system of the game's. The same search and the
@@ -4717,37 +4541,6 @@ the same hit.
 Message: a [`Blast`](#blast) was applied, also when nothing was in it. `source`,
 `attacker`, `centre`, `radius`, `damage` (at the middle) and `hit` (how many targets).
 The place for the flash, the smoke and the sound.
-
-#### `Resistance`
-
-**In the example library `rules`, not the engine.** `use rules::{Resistance, ResistancePlugin, kind}`; the game
-adds `ResistancePlugin`. Guide: [Blasts: Kinds of damage](blast.md#kinds-of-damage).
-
-Component, on a target: the share it takes of each kind of damage. Each
-[`HitLanded`](#hitlanded) on the entity has its `damage.amount` multiplied by the share
-for its `damage.kind` before [`Health`](#health) takes it; [`Hurt`](#hurt) carries the
-result. The knock is not scaled. Looked for on the hit's `target` (a
-[`Hurtbox`](#hurtbox)'s owner, not the part).
-
-| | |
-|---|---|
-| `shares: [f32; 8]` | The share of each of kinds 0 to 7: 1 as it comes, 0 none, 2 twice. A kind past them is taken as it comes |
-| `Resistance::NONE` | Everything as it comes; the default |
-| `.taking(kind, share)` | The same with that share of that kind (`const`) |
-| `share_of(kind)` | The share taken of a kind |
-| `Resistance::KINDS` | 8 |
-
-The kinds are numbers in [`Damage::kind`](#damage), which the engine does not name.
-The library's names, in `rules::kind`: `kind::PHYSICAL` (0, what a `Damage` is unless
-told otherwise), `kind::FIRE` (1), and a game's own from `kind::OWN` (4) on. They
-replace the engine's former `Damage::PHYSICAL`, `Damage::FIRE` and `Damage::OWN`.
-
-```rust
-commands.entity(salamander).insert(Resistance::NONE.taking(kind::FIRE, 0.5).taking(ICE, 2.0));
-```
-
-From Blender: `rules::resist::properties(&mut app)` registers the property
-`Resistance` (the share), with `ResistanceKind` beside it (1, fire, unless set).
 
 ### `OverlapStarted`
 
