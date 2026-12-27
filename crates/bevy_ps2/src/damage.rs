@@ -26,7 +26,6 @@ use crate::jobs::{self, State};
 use crate::levels::Levels;
 use crate::scene::{Collision, Properties, SceneId, Scenes, Value};
 use bevy_ecs::lifecycle::HookContext;
-use bevy_ecs::message::{MessageRegistry, Messages};
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
@@ -264,15 +263,11 @@ pub struct Died {
 /// A system that reads the message (`MessageReader<M>`) and may run before the first
 /// such component exists needs the message registered already: the game adds
 /// `app.add_message::<M>()`, which does no harm beside this.
+#[inline]
 pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
-    if world.contains_resource::<Messages<M>>() {
-        return;
-    }
-    world.commands().queue(|world: &mut World| {
-        if !world.contains_resource::<Messages<M>>() {
-            MessageRegistry::register_message::<M>(world);
-        }
-    });
+    // (The one function for it, the public one: a game or a library that makes a
+    // message known the same way shares this code.)
+    crate::level_ref::register_message::<M>(world);
 }
 
 /// The late rank of the job that takes hits into [`Health`]: after every other late
@@ -332,35 +327,108 @@ fn take_hits(world: &mut World, state: &mut State, delta: Duration) {
     );
 }
 
-/// What the jobs that send [`HitLanded`]s ask about the two sides.
-pub(crate) type Sides<'w, 's> = (
-    Query<'w, 's, &'static Hurtbox>,
-    Query<'w, 's, &'static Team>,
-);
+/// A rule of the game's about which hits are sent at all, as a number and a function:
+/// the engine carries the number and asks the function, and gives neither a meaning.
+///
+/// When the attacker (a hitbox's or projectile's `owner`, or the entity itself when it
+/// has none) and the target (after [`Hurtbox`]) both have one, the attacker's `sends`
+/// is asked with the two keys before the hit is made. `false`: there is no hit. No
+/// [`HitLanded`] is sent, a projectile flies on through without using up a pierce, and
+/// a swing has not counted the target. Something without a gate hits and is hit by
+/// anything its layers allow.
+///
+/// Sides that do not hit their own, factions, a duel in which only two may hurt each
+/// other: each is a function of two numbers. (The example library's `Team` is this
+/// with "the keys differ".)
+///
+/// ```ignore
+/// fn foes(mine: u32, theirs: u32) -> bool {
+///     mine != theirs
+/// }
+/// commands.entity(guard).insert(HitGate { key: 2, sends: foes });
+/// ```
+///
+/// A game that puts none on anything has no code of its own for it, and the function
+/// is in the program only because the game named it.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct HitGate {
+    /// A number the game gives meaning to: a team, a faction, a phase.
+    pub key: u32,
+    /// Whether a hit by the one with the first key on the one with the second is sent.
+    pub sends: fn(attacker: u32, target: u32) -> bool,
+}
+
+/// What the jobs that send [`HitLanded`]s ask about the two sides: which entity a
+/// collider is a part of ([`Hurtbox`]) and whether the game lets the hit through
+/// ([`HitGate`]). A system parameter, for a system of the game's that sends hits of
+/// its own (a trap, a spell) by the same rules:
+///
+/// ```ignore
+/// fn spikes(sides: HitSides, mut hits: MessageWriter<HitLanded>, /* ... */) {
+///     // `collider` touches the spikes of `trap`.
+///     if let Some(target) = sides.target_of(trap, collider) {
+///         hits.write(HitLanded { attacker: trap, source: trap, target, collider, damage, point, normal });
+///     }
+/// }
+/// ```
+#[derive(bevy_ecs::system::SystemParam)]
+pub struct HitSides<'w, 's> {
+    hurtboxes: Query<'w, 's, &'static Hurtbox>,
+    gates: Query<'w, 's, &'static HitGate>,
+    teams: Query<'w, 's, &'static Team>,
+}
+
+impl HitSides<'_, '_> {
+    /// Who a hit by `attacker` on the collider of `collider` is a hit on: the owner its
+    /// [`Hurtbox`] names, or the collider's own entity. `None` when it is no hit: the
+    /// attacker itself, or one its [`HitGate`] does not send.
+    #[inline]
+    pub fn target_of(&self, attacker: Entity, collider: Entity) -> Option<Entity> {
+        self.scaled(attacker, collider, Damage::default())
+            .map(|(target, _)| target)
+    }
+
+    #[inline]
+    pub(crate) fn scaled(
+        &self,
+        attacker: Entity,
+        collider: Entity,
+        mut damage: Damage,
+    ) -> Option<(Entity, Damage)> {
+        let mut target = collider;
+        if let Ok(part) = self.hurtboxes.get(collider) {
+            target = part.owner;
+            damage.amount *= part.scale;
+        }
+        if target == attacker {
+            return None;
+        }
+        if let (Ok(ours), Ok(theirs)) = (self.gates.get(attacker), self.gates.get(target))
+            && !(ours.sends)(ours.key, theirs.key)
+        {
+            return None;
+        }
+        if let (Ok(ours), Ok(theirs)) = (self.teams.get(attacker), self.teams.get(target))
+            && ours == theirs
+        {
+            return None;
+        }
+        Some((target, damage))
+    }
+}
+
+pub(crate) type Sides<'w, 's> = HitSides<'w, 's>;
 
 /// Who a hit by `attacker` on the collider of `collider` is a hit on, and with what
-/// damage: through the collider's [`Hurtbox`] if it has one. `None` when it is no hit:
-/// the attacker itself, or one of its own [`Team`].
+/// damage: see [`HitSides::target_of`].
+#[inline]
 pub(crate) fn target_of(
-    (hurtboxes, teams): &Sides,
+    sides: &Sides,
     attacker: Entity,
     collider: Entity,
-    mut damage: Damage,
+    damage: Damage,
 ) -> Option<(Entity, Damage)> {
-    let mut target = collider;
-    if let Ok(part) = hurtboxes.get(collider) {
-        target = part.owner;
-        damage.amount *= part.scale;
-    }
-    if target == attacker {
-        return None;
-    }
-    if let (Ok(ours), Ok(theirs)) = (teams.get(attacker), teams.get(target))
-        && ours == theirs
-    {
-        return None;
-    }
-    Some((target, damage))
+    sides.scaled(attacker, collider, damage)
 }
 
 /// The level an entity's shots meet: its own [`InLevel`], or the one in play.
@@ -379,6 +447,7 @@ pub(crate) fn level_of<'a>(
 pub(crate) mod testing {
     use super::*;
     use crate::collide::{OverlapEnded, OverlapStarted, Overlaps};
+    use bevy_ecs::message::{MessageRegistry, Messages};
     use bevy_time::Time;
     use bevy_transform::components::{GlobalTransform, Transform};
 

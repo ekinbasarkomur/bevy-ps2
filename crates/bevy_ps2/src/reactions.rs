@@ -139,6 +139,28 @@ impl Cue {
     }
 }
 
+impl Cue {
+    /// The sound a name stands for, loaded the first time it is asked for: `sounds/hit`
+    /// is the file `sounds/hit.wav` of the game's assets. A file is loaded once, however
+    /// often it is named. `None`, with a printed line the first time, if it cannot be
+    /// loaded.
+    ///
+    /// This is how the engine's own sound properties (`SoundOnHit` and the others) find
+    /// their files; a property of the game's that names a sound asks the same way, and
+    /// shares what is loaded:
+    ///
+    /// ```ignore
+    /// entity.queue(move |mut entity: EntityWorldMut| {
+    ///     if let Some(sound) = entity.world_scope(|world| Cue::named(world, &name)) {
+    ///         entity.insert(MySound(Cue::new(sound)));
+    ///     }
+    /// });
+    /// ```
+    pub fn named(world: &mut World, name: &str) -> Option<SoundId> {
+        sound_named(world, name)
+    }
+}
+
 impl From<SoundId> for Cue {
     fn from(sound: SoundId) -> Cue {
         Cue::new(sound)
