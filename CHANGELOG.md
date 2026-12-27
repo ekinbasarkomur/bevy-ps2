@@ -163,7 +163,7 @@ on a console yet**.
   the example. Pictures are made again by `tools/doc-shots/run.sh` (Blender),
   `tools/doc-shots/city-frames.sh` (the game, by a photo tour behind the example's
   feature `shots`) and `tools/doc-shots/city_rings.py`. No engine code changed.
-  Linked for the console at 3,051 KiB of RAM of 4,096. **Not run on a console yet**
+  Linked for the console at 3,003 KiB of RAM of 4,096. **Not run on a console yet**
   (`console-todo/city.md`).
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
@@ -997,7 +997,7 @@ on a console yet**.
   rule's type, and three queries, one of which named `ChildOf` and with it everything
   a hierarchy needs. On the console `bumps` had grown from 2072 to 2149 KiB, `hopper`
   from 2239 to 2329 and `gleamway` from 3185 to 3249. They are now 2114, 2276 and
-  3230 KiB (`doors` 2647 → 2626, `workflow` 2601 → 2599). The list of rules keeps a
+  3230 KiB (`doors` 2647 → 2626, `workflow` 2601 → 2599, `blast` 2589 → 2566). The list of rules keeps a
   function pointer for kinds and one for references, set by the first use of each;
   the two observers read the world directly; `Ready` is written by a command queued
   last. What a scene gets, and in which order, is unchanged. What remains over the
@@ -1006,6 +1006,11 @@ on a console yet**.
   of a game now costs about 106 KiB on the console and the first kind 15 KiB more
   ([Program size](docs/inside/program-size.md#2-the-fix-features-become-jobs)). Not
   run on a console.
+- **A game with a draw distance had the draw distance's job twice.** The hook that
+  enlists it is named by two components and was marked `#[inline]`, as was the job, so
+  both were compiled in two places: 33 KiB twice. They are compiled once now. On the
+  console `draw-distance` is 2299 KiB (was 2336) and `city` 3003 (was 3045); the
+  city's digest and every check are unchanged. Not run on a console.
 - **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
   A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
   every frame, and one far enough off a side **showed up on the other**: the chip's

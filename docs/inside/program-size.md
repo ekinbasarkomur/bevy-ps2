@@ -184,6 +184,9 @@ a pattern that removes it:
 | `scene` with one rule added | 2007 KiB | 2103 KiB | **2054 KiB** |
 | `scene` with a rule and a kind | | 2103 KiB | **2069 KiB** |
 
+(Measured before occluders and blasts were merged; with them `workflow` is 2605 KiB,
+the others the same, and `blast` went from 2589 to 2566.)
+
 What is left over "before kinds", about 40 KiB, is what kinds gave to plain property
 rules as well, and it cannot be told from the code whether a game's files use it: a
 copy of a prop may set its prop's properties again, which takes a second observer
@@ -195,6 +198,20 @@ is the one rule for switches (`Value::is_on`).
 1948 KiB without a rule, 2054 KiB with one; it was 58 KiB before kinds), and **the
 first kind 15 KiB on top**. A further rule costs little beyond the command that
 inserts its component. None of these programs has been run on a console since.
+
+**A job could be in a program twice.** The draw distance's hook is named by two
+components (`DrawDistance` and `DrawWithin` both say `on_add = enlist`), and the hook
+and the job it enlists were marked `#[inline]` like everything else in the module. A
+function marked so is compiled wherever it is used, and here that was two places, so
+`draw-distance` and `city` each held the whole job twice: `draw_distance::limit`,
+33 KiB, was in the symbol table two times. Without the mark on those two functions
+they are compiled once, in the engine, and the linker still drops them from a game
+that names neither component: `draw-distance` went from 2336 to 2299 KiB and `city`
+from 3045 to 3003, and `hello`, `quads` and `rally` are the same to the byte. (The
+occluders' job was cured the same way before it was merged.) So `#[inline]` keeps
+small functions out of games that do not call them, and a hook shared by several
+components and its job are the exception: look for a name that is listed twice in
+`tools/size-by-crate.py`'s symbols.
 
 **What it costs in time.** Three tests a frame of "is anything on this list", three of
 "has a method asked for its job", and a call through a pointer where a feature draws.
