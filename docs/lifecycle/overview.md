@@ -87,6 +87,7 @@ fn always(
     time: Res<Time>,
     real: Res<Time<Real>>,
     gamepads: Query<&Gamepad>,
+    mut whispers: MessageWriter<Whisper>,
     mut log: ResMut<Log>,
     mut facts: ResMut<Facts>,
 ) {

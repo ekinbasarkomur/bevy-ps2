@@ -141,9 +141,7 @@ jobs, by name:
 
 ```rust
                 // After the engine has found this frame's overlaps.
-                hits_now
-                    .after(Ps2Systems::LateJobs)
-                    .after(after_transforms),
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
 ```
 
 ```rust
@@ -243,9 +241,7 @@ All of the example's uses, as they are added to the app:
                     .after(Ps2Systems::Jobs)
                     .before(TransformSystems::Propagate),
                 // After the engine has found this frame's overlaps.
-                hits_now
-                    .after(Ps2Systems::LateJobs)
-                    .after(after_transforms),
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
             ),
         )
         .add_systems(

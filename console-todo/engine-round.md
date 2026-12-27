@@ -5,7 +5,7 @@ console (no forbidden instructions). **None of it has run on a console.**
 
 ```sh
 ./x ps2 lifecycle --release --test    # 35 passed
-./x ps2 doors --release --test        # 15 passed
+./x ps2 doors --release --test        # 16 passed
 ./x ps2 layers --release --test       # 10 passed
 ./x ps2 motor --release --test        # as before
 ./x ps2 sprites --release --test      # picture 0x8ed348e4

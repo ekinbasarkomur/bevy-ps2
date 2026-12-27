@@ -170,9 +170,9 @@ Each row was tried on `examples/doors` (`./x pc doors --test`).
 
 | Change | What happens |
 |---|---|
-| Take `.after(Ps2Systems::EarlyJobs)` off `follow` | In the run that was tried Bevy ran `follow` before the level flow: every change of state came a frame after its phase (14 frames out of step in the walk), and the check "the state changed in the very frame the phase did" fails. The other 14 pass |
+| Take `.after(Ps2Systems::EarlyJobs)` off `follow` | In the run that was tried Bevy ran `follow` before the level flow: every change of state came a frame after its phase (14 frames out of step in the walk), and the check "the state changed in the very frame the phase did" fails. The others pass |
 | Move `follow` from `PreUpdate` to `Update` | The same 14 frames out of step: in `Update` it reads the change in the same frame, but the state is entered at the start of the next |
-| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` still reads every `LevelLoaded`, a frame later than before: in the first frame of play, so each level has its cart from then on. (The example counts arrivals in `OnEnter(Game::Playing)`, which now runs before `arrive`, so its scripted walk goes one door further before the checks run and 10 of the 15 fail: its bookkeeping, not the level flow.) Before 0.13 the message was gone by then and `arrive` never ran its loop |
+| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` still reads every `LevelLoaded`, a frame later than before: in the first frame of play, so each level has its cart from then on. (The example counts arrivals in `OnEnter(Game::Playing)`, which now runs before `arrive`, so its scripted walk goes one door further before the checks run and most of them fail: its bookkeeping, not the level flow.) Before 0.13 the message was gone by then and `arrive` never ran its loop |
 | Leave `LevelFlowPlugin` out | Nothing changes in this example (15 checks pass): its `PlaceAtSpawn` and `LevelExit` components make the messages when they are first used. A game that reads the messages and uses neither component needs the plugin ([Levels](../levels.md#the-phase-and-the-messages)) |
 
 ## Common mistakes

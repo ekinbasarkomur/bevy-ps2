@@ -960,7 +960,7 @@ Level flow by components: two small levels with a door in each. A character walk
 |---|---|
 | Run | `./x pc doors --run` (a window), `./x web doors --run` (a browser), `./x ps2 doors --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. In a test and on a console a recording holds the stick forward. |
-| Checks | 15 on a PC (`./x pc doors --test`) |
+| Checks | 16 on a PC (`./x pc doors --test`) |
 | Console | Not run on a console yet |
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |

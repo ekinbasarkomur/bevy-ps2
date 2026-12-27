@@ -530,7 +530,7 @@ on a console yet**.
 - **README and docs brought into line with the code.** Check counts as the examples
   run them: `selftest` 28 (it said 25), `vu1test` 20 on a PC and 28 on a console (the
   examples page said 18 and 22), `shades` 1 and `texels` 2 (the README had a dash),
-  `lifecycle` 35, `doors` 15, `layers` 10. Console column: `echoes` and `players` are
+  `lifecycle` 35, `doors` 16, `layers` 10. Console column: `echoes` and `players` are
   "not yet" (they were marked as failed; they have not been run), `bigvram` "not yet"
   (it was empty). The caption under the six pictures no longer says those six have not
   run on a console (their rows say they passed, on 2026-12-18). "Status and limits" names
