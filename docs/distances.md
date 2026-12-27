@@ -620,7 +620,7 @@ On a PC, and the same on the web page except where said.
 | Objects | 173 spawned and 76 despawned on the way; about 100 exist at once |
 | Entities | About 1,000 alive; 165 meshes shown, of which about 32 drawn, 64 too far, 69 out of view |
 | Triangles | 836 to 1,737 a frame with a draw distance, 2,786 without (at the corner) |
-| Memory | Tiles 286 KB of heap (may: 512); 8 prop files, 165 KB of heap (may: 256) and 2 KB of textures; never over a budget |
+| Memory | Tiles 284 KB of heap (may: 512); 8 prop files, 165 KB of heap (may: 256) and 2 KB of textures; never over a budget |
 | Console program | 3,004 KiB of RAM of 4,096; all 25 checks pass there |
 
 On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half

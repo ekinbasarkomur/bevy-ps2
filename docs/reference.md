@@ -3110,6 +3110,7 @@ What streaming did and holds, from `Tiles::stats()`.
 | `props`, `most_props` | Prop versions in memory now, and at most |
 | `stand_ins`, `swaps` | Objects drawing another version than theirs (not in yet); version changes in all |
 | `parts`, `micros`, `most_micros` | Parts loaded in all; loading time this frame and at most |
+| `most_device_micros`, `most_part_micros` | The longest single part so far: one question to the disc, stick or network (a file opened, a piece read); one piece of the engine's own work |
 | `tile_heap`, `prop_heap` | The most heap one tile, one prop version kept (bytes) |
 | `tile_video_kb`, `prop_video_kb` | The most video memory one tile, one prop version used |
 | `waits`, `over_budget`, `errors` | Versions that waited for a slot; slots over their heap budget; files that failed |
@@ -5945,6 +5946,7 @@ Guide: [Saves: The game ID and the title](saves.md#a-save-by-name).
 | Method | |
 |---|---|
 | `store(name, &bytes) -> Result<(), SaveError>` | Writes a save, replacing one of the same name. Looks at the card first: `NoCard`, `NotFormatted` or `CardFull` come back before anything is written. The game stands still meanwhile |
+| `in_two_copies()` | With `Saves::new(..)`: keeps every save in two files, so that a write cut short leaves the save before it. Older plain saves still load. Names of up to 29 letters |
 | `store_in_background(name, bytes) -> Result<(), SaveError>` | The same while the game goes on, moved along once a frame by [`BackgroundSavesPlugin`](#backgroundsavesplugin). Only `BadName` comes back at once; the rest is told in a [`SaveWritten`](#savewritten) |
 | `store_slot_in_background(slot, summary, stamp, &bytes)` | `store_slot` in the background |
 | `writing() -> bool` | Whether a save is on its way in the background: show the notice while it is |
@@ -6157,7 +6159,8 @@ Guide: [Saves: Step 5: an autosave with its notice](saves/slots-settings-autosav
 `SettingsPlugin::<T>::new("settings")` for a resource `T` that is
 [`SaveData`](#savedata) and `Default`: reads it from that save before `Startup` (the
 defaults stay if there is none), and stores it when it has changed and then stayed the
-same for `settle_frames` (25). Insert [`Saves`](#saves-1) as well.
+same for `settle_frames` (25). With `.in_background()` the game goes on while they are
+written, and `SettingsFile::pending` stays true until they are. Insert [`Saves`](#saves-1) as well.
 
 Guide: [Saves](saves.md).
 

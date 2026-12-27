@@ -180,15 +180,17 @@ goes on.
 
 - **Runs on:** main CPU and the I/O processor.
 - **For:** a world that does not fit in 26 MiB, without loading screens.
-- **Our status:** **built, not run on a console.** [`Tiles`](../tiles.md): tiles
+- **Our status:** **built; run on a console with files through the network, not from a
+  disc.** [`Tiles`](../tiles.md): tiles
   around the player loaded a part a frame within a time budget, nearest first, and
   given back in any order from fixed slots (a stretch of video memory each; the heap
   measured per slot against a budget); inside them, objects spawned within a spawn
   radius and prop files loaded within a larger load radius; props in versions by
   distance, only those near their distance in memory. Per-object radii from Blender
-  properties. Measured on a PC: a 128 m tile of 512 triangles keeps 103 KB of heap and
-  2 KB of video memory; loading takes at most 1.3 to 4.4 ms a frame. No reader thread
-  yet: a part's read still stops the frame it is in. Examples `fields`, `streaming`,
+  properties. Measured on the console: a 128 m tile of 512 triangles keeps 59 KB of heap and
+  2 KB of video memory; loading takes at most 6 ms a frame with the files coming through the
+  network ([the times by kind of part](../tiles.md#what-loading-costs-on-the-console)).
+  No reader thread yet: the frame still waits for each answer of the device. Examples `fields`, `streaming`,
   `lod`.
 - **Used in:** Jak and Daxter: "levels could be moved in and out of memory without
   stalling gameplay" ([postmortem](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-)),

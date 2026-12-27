@@ -353,7 +353,7 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
          most at once {} of {} slots; pieces spawned {} despawned {}; prop versions most {}; \
          beacon versions {:?}, swayed with {} changes; post spawned {:?} despawned {:?} given back {:?}; \
          seam ledges {}, block ledges {}; feet off the ground at most {:.3} m, airborne {} frames, stops {}; \
-         loading at most {} us a frame; heap per tile {} B, per prop {} B; video per tile {} KB, per prop {} KB; \
+         loading at most {} us a frame (longest part: device {} us, engine {} us); heap per tile {} B, per prop {} B; video per tile {} KB, per prop {} KB; \
          waits {}, over budget {}, errors {}; work {} us",
         stats.frame,
         story.started,
@@ -378,6 +378,8 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
         story.airborne,
         story.stops,
         s.most_micros,
+        s.most_device_micros,
+        s.most_part_micros,
         s.tile_heap,
         s.prop_heap,
         s.tile_video_kb,

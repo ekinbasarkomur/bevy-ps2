@@ -9,7 +9,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
 by distance. Built and checked on a PC and the web, and linked for the console. The draw
 distance, the occluders, the blasts and the city have run on a console and are timed
-there; **the rest has not**, unless its entry says so.
+there; **the rest has not**, unless its entry says so. Tiles have run there **only with the
+files coming through the network**, not from a disc or a USB stick.
 
 ### Breaking
 - **The rules of a game are no longer in the engine.** Health, death, teams,
@@ -44,6 +45,18 @@ there; **the rest has not**, unless its entry says so.
   `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
+- **Saves that outlive a write cut short.** `Saves::new(..).in_two_copies()` keeps every
+  save in two files; a write goes to the one that is not the newest whole copy, and
+  loading takes the newest whole one (a number and a checksum in each). Switching the
+  console off during a write then costs that write, not the save before it. Opt-in, for
+  every way of saving; saves of released games load as before. A unit test cuts the write
+  at every step and byte, and `examples/slots` has three checks for it (24).
+  ([When the power goes off](docs/saves.md#when-the-power-goes-off).) **Not run on a
+  console yet.**
+- **Settings written in the background**: `SettingsPlugin::new("settings").in_background()`,
+  in `examples/gleamway`. Opt-in. **Not run on a console yet.**
+- Both of these are linked only by a game that asks for them: beside about 0.6 KB for the
+  places they hook into, a console program with saves and neither of them does not grow.
 - **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
   a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
   line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
@@ -346,7 +359,8 @@ there; **the rest has not**, unless its entry says so.
   `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
   slots: every tile and prop slot has its own stretch of video memory taken once, and the
   heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
-  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+  [Large worlds](docs/tiles.md); example `fields`. On a console it has run only with
+  files through the network.
 - **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
   `Tiles::level(name)`), each top-level object is spawned within the spawn radius
   (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
@@ -1144,6 +1158,25 @@ there; **the rest has not**, unless its entry says so.
   unit).
 
 ### Fixed
+- **A tile coming in no longer makes a frame late over the network.** On its first
+  console run `fields` spent 26.3 ms of one frame loading (`streaming` 11.9 ms, the city
+  43.4 ms), against a budget of 4 ms and one part over. Measured: about nine tenths was
+  waiting for the network (opening a file 2.9 ms, asking its length 3.4, reading 3 to
+  12.5, or 36.6 for 64 KB, closing 1.1, all in one part), the rest the engine's own work
+  on whole files. While streaming, each question to the device is now a part of its own,
+  a piece is as long as the device answers in 5 ms (4 KB over the network, up to 64 KB
+  on a quick device), a question that would end too late waits for the next frame, and
+  the engine's own work is cut by the mesh, the triangle, the corner and the pixel (2 ms a
+  part at most in the examples; the longest was 13.9). `fields` now loads for 6.1 ms in its worst
+  frame, `streaming` for 6.0, on the console through the network. The time from a disc or a
+  USB stick has not been measured. What is loaded is the same, a tile's collision takes
+  less heap (`fields`: 60,864 B a tile, was 74,232), and it takes more frames: a
+  175 KB tile about 40 over the network. New in `TileStats`: `most_device_micros` and
+  `most_part_micros`; in `ps2_rt::fs::File`: `seek_end`; in `ps2-image`: `Decoder` and
+  `Indexer`. Games without tiles load as before (`hello` and
+  `quads` are the same size to the byte; `rally` is 128 bytes smaller on the console, 495 larger on the web). The city's tour waits, with the game's clock
+  standing, until the world round its start is in.
+  ([What loading costs](docs/tiles.md#what-loading-costs-on-the-console).)
 - **A mesh's ball holds its farthest corner on a console too.** The ball by which the
   view, the draw distance and the occluders judge a mesh was a rounding too small there
   (2 millionths of a metre at 22 m), so a camera exactly over a corner of the ground was

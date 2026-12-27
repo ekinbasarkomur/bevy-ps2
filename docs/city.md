@@ -192,7 +192,10 @@ In reading order:
 
 A script takes the player 310 m east along the long street at 50 m a second (fast, so
 that the test is short) and stops four times (at the corner until the camera has come to rest, and then with the clock standing still, so that every count is of the same view). On the way a system in `First` notes
-what happened; at the end 25 checks look at the notes.
+what happened; at the end 25 checks look at the notes. Where the files come slowly (a
+console reading through the network), the game's clock stands until the first tile is in,
+and at the first stop until everything round the player is: the cars, which go by the
+clock, are then where they are on a machine that loads fast.
 
 #### The pictures
 
@@ -298,7 +301,7 @@ Three more to make yourself (these were not run for this page):
 
 | Feature or property | Where in this example |
 |---|---|
-| [Sprites](2d.md#sprites) | `Sprite` at `src/tour.rs` line 132; `TextureId` at `src/kinds/lamp.rs` line 28 |
+| [Sprites](2d.md#sprites) | `Sprite` at `src/tour.rs` line 143; `TextureId` at `src/kinds/lamp.rs` line 28 |
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 240 |
 | [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/kinds/pedestrian.rs` line 114; `.animation` at line 118 |
 | [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/kinds/pedestrian.rs` line 118 |
@@ -312,12 +315,12 @@ Three more to make yourself (these were not run for this page):
 | [`PROP_<Name>` collections](blender/names.md#prop_name-collections) | the file `assets/props/PROP_Bin.glb` |
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 276 |
-| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `View` at `src/tour.rs` line 370 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `View` at `src/tour.rs` line 393 |
 | [The character controller](characters.md#the-character-controller) | `Character` at `src/kinds/player.rs` line 44; `CharacterShape` at line 45 |
 | [The `MoveIntent`, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` properties](characters/from-blender.md#the-moveintent-walkspeed-runspeed-and-crouchspeed-properties) | `"RunSpeed"` at `src/kinds/player.rs` line 31 |
-| [Characters moved by intent](characters/intent.md) | `MoveIntent` at `src/tour.rs` line 111; `MoveRelativeTo` at `src/lib.rs` line 283; `FaceMovement` at `src/kinds/player.rs` line 43 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `.collision` at `src/tour.rs` line 787 |
-| [Rays](collision.md#rays) | `.ray` at `src/tour.rs` line 822 |
+| [Characters moved by intent](characters/intent.md) | `MoveIntent` at `src/tour.rs` line 115; `MoveRelativeTo` at `src/lib.rs` line 283; `FaceMovement` at `src/kinds/player.rs` line 43 |
+| [Level collision from Blender](collision.md#level-collision-from-blender) | `.collision` at `src/tour.rs` line 810 |
+| [Rays](collision.md#rays) | `.ray` at `src/tour.rs` line 845 |
 | [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 379 |
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 150 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 151 |
@@ -327,11 +330,11 @@ Three more to make yourself (these were not run for this page):
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 294; `GamepadButton` at line 302 |
 | [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 276 |
 | [The `Player` property](input/more.md#the-player-property) | `"Player"` at `src/lib.rs` line 271 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/tour.rs` line 117 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/tour.rs` line 118 |
 | [The `PropSpawn` property](levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_City_0x0.glb` |
 | [Messages and observers](lifecycle/messages.md) | `add_message` at `src/tour.rs` line 37 |
 | [Setup and teardown of one object](lifecycle/objects.md) | `Added` at `src/kinds/bin.rs` line 49 |
-| [Sub-states and pausing](lifecycle/pause.md) | `Virtual` at `src/tour.rs` line 105 |
+| [Sub-states and pausing](lifecycle/pause.md) | `Virtual` at `src/tour.rs` line 111 |
 | [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 218; `Sun` at line 220 |
 | [A sky](lighting/shadows-and-sky.md#a-sky) | `Sky` at `src/lib.rs` line 217 |
 | [Level of detail by distance](lod.md#level-of-detail-by-distance) | `Lod` at `src/measure.rs` line 183; `lods_from_names` at `src/lib.rs` line 184 |
@@ -344,7 +347,7 @@ Three more to make yourself (these were not run for this page):
 | [The `LodDistances` property](lod/automatic.md#the-loddistances-property) | `"LodDistances"` in `assets/props/PROP_Rotunda.glb` |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 384; `Camera3d` at line 209 |
 | [The `Model` property](models.md#the-model-property) | `Model` at `src/kinds/pedestrian.rs` line 57 |
-| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/tour.rs` line 546 |
+| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/tour.rs` line 569 |
 | [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 386 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/measure.rs` line 255 |
 | [A world in tiles](tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 169; `TileLoaded` at `src/tour.rs` line 37; `TileUnloaded` at line 38 |
@@ -352,7 +355,7 @@ Three more to make yourself (these were not run for this page):
 | [Two radii: loaded, then spawned](tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 172; `.load_radius` at line 171; `PieceSpawned` at `src/tour.rs` line 39; `PieceDespawned` at line 40 |
 | [The `SpawnRadius`, `LoadRadius` and `PropLodDistances` properties](tiles/radii.md#the-spawnradius-loadradius-and-proploddistances-properties) | `"SpawnRadius"` in `assets/levels/LVL_City_0x0.glb`; `"PropLodDistances"` in `assets/levels/LVL_City_2x0.glb` |
 | [Versions by distance](tiles/radii.md#versions-by-distance) | the file `assets/props/PROP_Tower_LOD1.glb` |
-| [Pause](ui/screens.md#pause) | `.pause` at `src/tour.rs` line 178 |
+| [Pause](ui/screens.md#pause) | `.pause` at `src/tour.rs` line 127 |
 | [The `InstanceOf` property](workflow/copies-and-rules.md#the-instanceof-property) | `"InstanceOf"` in `assets/levels/LVL_City_0x0.glb` |
 | [Fields](workflow/fields.md#fields) | `Field` at `src/kinds/bin.rs` line 25; `Fields` at line 28 |
 | [Kinds](workflow/kinds.md#kinds) | `.add_kind` at `src/lib.rs` line 156; `"Kind"` in `assets/levels/LVL_City_0x0.glb` |

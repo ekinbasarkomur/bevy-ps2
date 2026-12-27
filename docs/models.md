@@ -325,7 +325,7 @@ materials is one `Mesh3d` per material; `mesh_named` gives the first.
 
 `Camera3d` has three numbers, and its `Transform` says where it is and where it looks.
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 932-940:
+From `crates/bevy_ps2/src/render3d.rs`, lines 1052-1060:
 
 ```rust
 impl Default for Camera3d {

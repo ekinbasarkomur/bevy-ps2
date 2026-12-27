@@ -315,7 +315,7 @@ fn main() {
         ))
         // `Saves` first: the settings are read from it before `Startup`.
         .insert_resource(Saves::new(GAME_ID, TITLE))
-        .add_plugins(SettingsPlugin::<Settings>::new("settings"))
+        .add_plugins(SettingsPlugin::<Settings>::new("settings").in_background())
         // The notice two frames ahead of a write and a second after it; a write every
         // five seconds at most.
         .insert_resource(Autosave::new(2, 50, 250).in_background())

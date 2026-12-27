@@ -201,7 +201,7 @@ this sentence):
 | [`gleamway`](examples/gleamway.md) | `"SLUS_990` at `examples/gleamway/src/lib.rs` line 51 | `SLUS_990.30`: the constant handed to `Saves::new`, so the folder of its saves has the disc's ID |
 | [`launches`](assets/files.md#the-launches-example) | `"SLUS_990` at `examples/launches/src/lib.rs` line 40 | `SLUS_990.21`: the constant handed to `Saves::new`, under which it keeps its count of launches |
 | [`saves`](saves.md#the-saves-example) | `"SLUS_990` at `examples/saves/src/lib.rs` line 60 | `SLUS_990.11`, written straight into `Saves::new` |
-| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `"SLUS_990` at `examples/slots/src/lib.rs` line 26 | `SLUS_990.12`: the constant handed to `Saves::new` for its three slots |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `"SLUS_990` at `examples/slots/src/lib.rs` line 27 | `SLUS_990.12`: the constant handed to `Saves::new` for its three slots |
 
 These are the examples that name their ID in code, because they save. Each has the same
 ID as `id` in its `Cargo.toml`; [`rally`](examples/rally.md) (`SLUS_990.02`) and

@@ -992,7 +992,7 @@ words looked for are the ones in this sentence):
 | [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 293 | A script serves and keeps the bat under the ball |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 410 | A script walks a path and jumps where the floor ends |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 331; `self_play` at line 328 | A script walks; a recording holds the right stick to turn the camera |
-| [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 117 | The tour of the city drives the player only when it is true |
+| [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 118 | The tour of the city drives the player only when it is true |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
 | [`doors`](../levels/flow.md#the-doors-example) | `Recording` at `examples/doors/src/lib.rs` line 238; `self_play` at line 235 | The stick held forward for eight walks: long enough for the doors the checks count |

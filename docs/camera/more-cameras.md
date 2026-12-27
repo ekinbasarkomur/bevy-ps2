@@ -849,7 +849,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 434; `.screen_to_ray` at line 604; `View` at line 371 | A marker and a name over the character's head; a ray back through the marker; a pick ray onto the ground; "up" on the stick from `view.eye()` |
-| [`city`](../city.md#the-city-example) | `View` at `examples/city/src/tour.rs` line 370 | Works out how large a building is on the screen, for its checks |
+| [`city`](../city.md#the-city-example) | `View` at `examples/city/src/tour.rs` line 393 | Works out how large a building is on the screen, for its checks |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 | In its checks: finds the pixels where debug lines should be drawn |
 | [`display`](../display.md#the-display-example) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 | In its checks: where a cube's corner should be on screen, in each picture shape |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.world_to_screen` at `examples/extras/src/lib.rs` line 397; `View` at line 396 | In its checks: the pixel of the picture at a point of the world (`pixel_at`) |

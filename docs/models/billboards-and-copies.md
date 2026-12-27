@@ -256,7 +256,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `Billboard` at `examples/city/src/tour.rs` line 546 | The lamps' glow |
+| [`city`](../city.md#the-city-example) | `Billboard` at `examples/city/src/tour.rs` line 569 | The lamps' glow |
 | [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Billboard` at `examples/draw-distance/src/lib.rs` line 288 | A bush that goes out of range |
 | [`extras`](#the-extras-example) | `Billboard` at `examples/extras/src/lib.rs` line 241 | Seven: three upright cards, one that faces fully, one hidden inside a box, a soft one, and one that shows a `SpriteAnimation` |
 

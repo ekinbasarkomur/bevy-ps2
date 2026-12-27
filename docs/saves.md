@@ -31,9 +31,12 @@ In this chapter:
   save of their own, written by a plugin.
 - [An autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice): saving at a checkpoint,
   with "do not remove the memory card" on screen first.
-- [The `slots` example](saves/slots-settings-autosave.md#the-slots-example), which checks all of the last four.
+- [The `slots` example](saves/slots-settings-autosave.md#the-slots-example), which checks these
+  and the two copies.
 - [Writing while the game goes on](#writing-while-the-game-goes-on): a card takes the best
   part of a second for the smallest save; how to draw frames meanwhile.
+- [When the power goes off](#when-the-power-goes-off): two copies of every save, so that a
+  write cut short leaves the save before it.
 - [What each platform does](#what-each-platform-does): a table to look things up in.
 
 Two words used all through. A *resource* is one value the whole game shares, which a
@@ -137,7 +140,7 @@ SPACE ON THE MEMORY CARD`, which the built-in font can show as it is.
 it wants before the player starts. `examples/slots` shows the number, or the error in
 its place:
 
-From `examples/slots/src/lib.rs`, lines 482-487:
+From `examples/slots/src/lib.rs`, lines 516-521:
 
 ```rust
             Line::Free if card_changed => {
@@ -157,7 +160,7 @@ You cannot pull a card out of a PC. `pretend_card` makes `store` and `free_space
 answer as if the card were in another state, so that you can see your game's messages
 anyway:
 
-From `examples/slots/src/lib.rs`, lines 376-392:
+From `examples/slots/src/lib.rs`, lines 410-426:
 
 ```rust
     // The card's states, pretended: each is refused before anything is written.
@@ -223,7 +226,7 @@ There is nothing to set but the game's ID and title. The calls:
 
 The rows that begin "In `saves`" are edits to `examples/saves/src/lib.rs` (12 checks),
 the others to
-`examples/slots/src/lib.rs` (21 checks). `./x pc saves --test` or `./x pc slots --test`
+`examples/slots/src/lib.rs` (24 checks). `./x pc saves --test` or `./x pc slots --test`
 prints the checks; `git checkout examples/saves examples/slots` puts the files back.
 
 | Change | What you see | What the checks report |
@@ -232,8 +235,8 @@ prints the checks; `git checkout examples/saves examples/slots` puts the files b
 | In `saves`: the first `store("progress", &first)` becomes `store("my progress", &first)` | Nothing different on screen | 10 passed, 2 failed: "a save is written" (`BadName`: a space is not allowed) and "it reads back byte for byte" |
 | In `saves`: `pattern(300, 7, 251)` becomes `pattern(300_000, 7, 251)`, a save of 300 KB | Nothing different on a PC, where a write takes no time. On a console the picture would stand still for the write: 20,000 bytes take 1.6 seconds | All 12 checks still pass |
 | In `saves`: `"SLUS_990.11"` becomes `"SLUS_990.77"` | The save goes to a new folder, `BASLUS-99077`; the old one is not touched (`Saves::new` in `crates/bevy_ps2/src/saves.rs`) | Not run; nothing in the checks names the folder |
-| In `slots`: `saves.pretend_card(None);` becomes `saves.pretend_card(Some(Err(SaveError::NoCard)));`, so the card stays "missing" | The line of free space reads NO MEMORY CARD IN SLOT 1; the notice still comes and goes, but slot 2 stays EMPTY (the picture below) | 18 passed, 3 failed: "then they are stored, and read back the same" and both checks of autosave writes. The program prints `frame 33: autosave Err(NoCard)` |
-| In `slots`: `let big = [7u8; 3000];` becomes `[7u8; 1000]` | Nothing different on screen | 20 passed, 1 failed: "no card, an unformatted card and a full card each have their error". 1000 bytes are one piece and one for the entry, 2048 bytes: they just fit the card with 2 KB left, so `big` is written |
+| In `slots`: `saves.pretend_card(None);` becomes `saves.pretend_card(Some(Err(SaveError::NoCard)));`, so the card stays "missing" | The line of free space reads NO MEMORY CARD IN SLOT 1; the notice still comes and goes, but slot 2 stays EMPTY (the picture below) | 21 passed, 3 failed: "then they are stored, and read back the same" and both checks of autosave writes. The program prints `frame 33: autosave Err(NoCard)` |
+| In `slots`: `let big = [7u8; 3000];` becomes `[7u8; 1000]` | Nothing different on screen | 23 passed, 1 failed: "no card, an unformatted card and a full card each have their error". 1000 bytes are one piece and one for the entry, 2048 bytes: they just fit the card with 2 KB left, so `big` is written |
 
 ![The slots example with NO MEMORY CARD IN SLOT 1 where the free space was](images/saves/no-card.png)
 *`slots` at frame 36 with "no card" pretended from frame 3 on (the fifth row): the
@@ -267,7 +270,7 @@ the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Saves` at `examples/gleamway/src/demo.rs` line 336; `SaveError` at `examples/gleamway/src/lib.rs` line 143 | The game's one `Saves` resource; a CONTINUE that cannot load is refused with a sound, not a panic |
 | [`launches`](assets/files.md#the-launches-example) | `Saves` at `examples/launches/src/lib.rs` line 114; `SaveError` at line 63 | Reads its count with `load` on frame 3 and takes `NotFound` for a first start |
 | [`saves`](#the-saves-example) | `Saves` at `examples/saves/src/lib.rs` line 60; `SaveError` at line 41 | Stores, loads and replaces one save by name; checks `NotFound` and `BadName` |
-| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Saves` at `examples/slots/src/lib.rs` line 184; `SaveError` at line 69 | Free space, `delete`, `list`, and the card's three pretended states |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Saves` at `examples/slots/src/lib.rs` line 185; `SaveError` at line 70 | Free space, `delete`, `list`, and the card's three pretended states |
 
 ### What it costs
 
@@ -469,7 +472,7 @@ not a whole save of that kind comes back as an error.
 
 Make your type [`SaveData`](reference.md#savedata):
 
-From `examples/slots/src/lib.rs`, lines 48-77:
+From `examples/slots/src/lib.rs`, lines 49-78:
 
 ```rust
 /// What a slot holds: the player's progress.
@@ -541,7 +544,7 @@ Anything else is made of these: an enum is a `u8`, a `Vec3` three `f32`s, a list
 old save still loads: the field is read only from saves that have it. `examples/slots`
 writes a save the way version 1 did and checks it:
 
-From `examples/slots/src/lib.rs`, lines 357-374:
+From `examples/slots/src/lib.rs`, lines 358-375:
 
 ```rust
     // What version 1 of this game wrote: no coins yet.
@@ -619,16 +622,16 @@ type around. If you want it for a large structure, put its bytes into one
 
 ### Try changing
 
-Edits to `examples/slots/src/lib.rs`; `./x pc slots --test` prints the 21 checks,
+Edits to `examples/slots/src/lib.rs`; `./x pc slots --test` prints the 24 checks,
 `git checkout examples/slots` puts the file back.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `const VERSION: u16 = 2;` becomes `1`: a field was added and the version was not raised | Slot 2 ends the run as LEVEL 10 with its coins in the summary, but the save in it has lost them | 19 passed, 2 failed: "a slot loads as the progress that was saved" and the last autosave check. Every save is now marked version 1, so `read` skips the coins and gives 0 |
-| In `read`, the line `coins: if save.version() >= 2 { save.u16()? } else { 0 },` becomes `coins: save.u16()?,` | Nothing different on screen | 20 passed, 1 failed: "a save from an older version still loads". The old save ends before the coins, which is `Damaged` |
-| `SaveWriter::new(Progress::TAG, 1)` becomes `SaveWriter::new(Progress::TAG, 3)`: a save from a newer game | Nothing different on screen | 20 passed, 1 failed: "a save from an older version still loads". A version above the type's own is `Damaged` |
-| The tag of `Settings`, `*b"SETT"`, becomes `*b"PRGS"`, the same as `Progress` | Nothing different on screen | 20 passed, 1 failed: "a save of another kind is refused". The progress save now loads as settings, with its bytes read as volumes |
-| In `write` of `Progress`, swap the lines `.f32(self.health)` and `.str(&self.name)` (and leave `read` alone) | Nothing different on screen, and no panic | 19 passed, 2 failed: "a slot loads as the progress that was saved" and the last autosave check |
+| `const VERSION: u16 = 2;` becomes `1`: a field was added and the version was not raised | Slot 2 ends the run as LEVEL 10 with its coins in the summary, but the save in it has lost them | 20 passed, 4 failed: "a slot loads as the progress that was saved", the first two checks of the two copies, and the last autosave check. Every save is now marked version 1, so `read` skips the coins and gives 0 |
+| In `read`, the line `coins: if save.version() >= 2 { save.u16()? } else { 0 },` becomes `coins: save.u16()?,` | Nothing different on screen | 23 passed, 1 failed: "a save from an older version still loads". The old save ends before the coins, which is `Damaged` |
+| `SaveWriter::new(Progress::TAG, 1)` becomes `SaveWriter::new(Progress::TAG, 3)`: a save from a newer game | Nothing different on screen | 23 passed, 1 failed: "a save from an older version still loads". A version above the type's own is `Damaged` |
+| The tag of `Settings`, `*b"SETT"`, becomes `*b"PRGS"`, the same as `Progress` | Nothing different on screen | 23 passed, 1 failed: "a save of another kind is refused". The progress save now loads as settings, with its bytes read as volumes |
+| In `write` of `Progress`, swap the lines `.f32(self.health)` and `.str(&self.name)` (and leave `read` alone) | Nothing different on screen, and no panic | 20 passed, 4 failed: "a slot loads as the progress that was saved", the first two checks of the two copies, and the last autosave check |
 
 ### Common mistakes
 
@@ -653,7 +656,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`gleamway`](examples/gleamway.md) | `SaveData` at `examples/gleamway/src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 | `Settings` and `Progress` are both `SaveData`, each with a tag of its own |
 | [`launches`](assets/files.md#the-launches-example) | `SaveData` at `examples/launches/src/lib.rs` line 55; `SaveWriter` at line 59; `SaveReader` at line 63 | A typed `Progress` that still reads the eleven bytes it wrote before it had a tag |
-| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `SaveData` at `examples/slots/src/lib.rs` line 58; `SaveWriter` at line 62; `SaveReader` at line 69 | `Progress` at version 2 reads a version 1 save, which is written by hand with `SaveWriter` |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `SaveData` at `examples/slots/src/lib.rs` line 59; `SaveWriter` at line 63; `SaveReader` at line 70 | `Progress` at version 2 reads a version 1 save, which is written by hand with `SaveWriter` |
 
 ### What it costs
 
@@ -731,18 +734,15 @@ in the background: 0 frames, 0 us of work in the worst; written [("large", Ok(()
   you save, or after.
 - **`store` and `delete` wait for everything in the background first**, and the game stands
   still meanwhile. So does a [settings](saves/slots-settings-autosave.md#settings-that-are-kept)
-  write that comes due then.
+  write without `.in_background()`.
 - **Show a notice until the message has come** (`saves.writing()`): the game looks as if
   nothing were going on, and the card must stay in all the same.
 - **Ending the program waits** (`ps2_rt::platform::exit`, a panic too) for the file being
   written to be whole. A reset from outside does not wait: it is like switching off. Saves
   behind it in the line are lost: ask `writing()` first, or `finish()`.
 
-**What it does not protect from:** a save is replaced by emptying the old file and writing
-the new one, in the background as with `store`. If the power goes in that half second, both
-are gone, and `load_data` says `Damaged`. A game that cannot bear that writes to two slots
-in turn and continues from the [newest](saves/slots-settings-autosave.md#save-slots) whole
-one.
+**What it does not protect from:** the power going off during the write. That is
+[the next part](#when-the-power-goes-off).
 
 ### Where the time goes
 
@@ -799,7 +799,7 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](examples/gleamway.md) | `.in_background` at `examples/gleamway/src/lib.rs` line 321 | The game's autosave: the pond and the figure go on while the card is written |
+| [`gleamway`](examples/gleamway.md) | `.in_background` at `examples/gleamway/src/lib.rs` line 318 | The game's autosave: the pond and the figure go on while the card is written |
 | [`saves`](#the-saves-example) | `store_in_background` at `examples/saves/src/lib.rs` line 147; `BackgroundSavesPlugin` at line 58; `SaveWritten` at line 211 | Two saves on one frame, 20,000 bytes and 60, the small one asked for twice, while a square goes on moving; `written` keeps what each message says and when it came |
 
 ### What it costs
@@ -809,6 +809,114 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
   the end of the frame, by the same calls.
 - One question to the card a frame while a save is on its way, and nothing otherwise.
 - The bytes of a save are kept until they are written.
+
+## When the power goes off
+
+A save is replaced by emptying the old file and writing the new one, with `store` and in
+the background alike. That takes the card most of a second. If the console is switched off
+in it, the old save is gone and the new one is not whole: `load_data` says `Damaged`, and
+the player has lost everything.
+
+### The smallest working code
+
+One word keeps the old save until the new one is whole.
+
+From `examples/slots/src/lib.rs`:
+
+```rust
+    let mut twice = Saves::new(GAME_ID, TITLE).in_two_copies();
+```
+
+In a game of your own that is the `Saves` resource, in `main`:
+`.insert_resource(Saves::new("SLUS_990.21", "My Game").in_two_copies())`. Nothing else
+changes: `store`, `load`, the slots, `Autosave` and `SettingsPlugin` are used as before.
+
+### What happens on the card
+
+For a save named `progress`:
+
+1. It has two files, `progress` and `progress.2`. Each is a whole save, behind a number and
+   a checksum.
+2. A write reads both and finds the newest whole one: right checksum, highest number.
+3. It writes to the *other* file, with the next number. The newest whole one is not touched.
+4. If the write is cut short, that file's checksum is wrong, so it does not count. `load`
+   takes the newest whole copy: the save before.
+5. The next write goes to the broken file again, and mends it.
+
+`examples/slots` cuts a write short and goes on. `saves` is the same folder without copies,
+which sees the plain files; the newest copy is the third write, in the first file:
+
+From `examples/slots/src/lib.rs`:
+
+```rust
+    let newest = saves.load("twice").unwrap_or_default();
+    let _ = saves.store("twice", &newest[..newest.len() / 2]);
+    let after_cut = twice.load_data::<Progress>("twice");
+    let again = twice.store_data("twice", &Progress::of(4));
+```
+
+It prints the save before, and the next write works:
+
+```text
+two copies: after a cut Ok(Progress { level: 2, health: 0.5, name: "PLAYER 2", coins: 222 }), then Ok(())
+```
+
+### Things to know
+
+- **Saves from before load as they did.** A plain file `progress`, written by a version of
+  your game without this, counts as older than any copy. The first write leaves it alone and
+  makes `progress.2`; only when that is whole is the plain one replaced.
+- **Keep it once you have shipped it.** A version without `.in_two_copies()` takes the first
+  file for a plain save, and `load_data` says `Damaged`.
+- **`Damaged` can still come**: when the very first write of a save is cut short, there is
+  nothing before it.
+- **The notice stays necessary.** Two copies protect the save's own two files. That a card
+  survives being pulled out while its driver updates the card's table of files is the
+  driver's work, and has not been tried here.
+
+### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Saves::new(..)` | one file a save | A write cut short loses the save |
+| `.in_two_copies()` | off | Two files a save, names of up to 29 letters (instead of 31) |
+
+### Try changing
+
+Edits to `examples/slots/src/lib.rs`, run with `./x pc slots --test` (24 checks).
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| `.in_two_copies()` taken out | The program prints `two copies: after a cut Err(Damaged)`: the save is lost | 23 passed, 1 failed: "a write cut short leaves the save before it, and the next one works" |
+| `&newest[..newest.len() / 2]` becomes `&newest[..newest.len() - 1]`: only the last byte is missing | The same line as before the change: a copy is whole or it does not count | All 24 pass |
+| The line `let _ = saves.store("twice", &Progress::of(1).to_bytes());` taken out: no save from before | After the cut the first new save is there, level 3 or 2, by which file was cut | 22 passed, 2 failed: the first two checks of the two copies, which count on the old save |
+
+### Common mistakes
+
+- **`Damaged` after an update of the game**: the older version kept two copies and the new
+  one does not. Put `.in_two_copies()` back.
+- **`BadName` for a name that worked**: with two copies a name has 29 letters at most,
+  because the second file's name is two longer.
+- **The card is full sooner than counted**: every save takes its room twice.
+
+### Used in
+
+Every example in which `.in_two_copies` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `.in_two_copies` at `examples/slots/src/lib.rs` line 379 | A save from before there were copies, two new ones, the newest cut in half, and what still loads |
+
+### What it costs
+
+- Console status: **not run on a console yet**. A unit test cuts the power at every step of
+  a write and after every byte (`crates/bevy_ps2/src/save_job.rs`), from a plain save, one
+  copy and two: the old save or the whole new one always loads.
+- Twice the room on the card (at least 1 KB more a save), 22 bytes a copy, and two short
+  reads for every `load` and every write.
+- A game that does not ask for it does not have its code.
 
 ## What each platform does
 

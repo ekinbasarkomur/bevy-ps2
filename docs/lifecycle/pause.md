@@ -343,7 +343,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `Virtual` at `examples/city/src/tour.rs` line 105 | The same clock, stopped by the tour while it counts, and started again |
+| [`city`](../city.md#the-city-example) | `Virtual` at `examples/city/src/tour.rs` line 111 | The same clock, stopped by the tour while it counts, and started again |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Virtual` at `examples/debugs/src/script.rs` line 245 | Its checks read the game's clock while it stands |
 | [`gleamway`](../examples/gleamway.md) | `Virtual` at `examples/gleamway/src/lib.rs` line 464 | Its screens stop the clock and start it again |
 | [`lifecycle`](example.md#the-lifecycle-example) | `SubStates` at `examples/lifecycle/src/lib.rs` line 102; `ComputedStates` at line 115; `Virtual` at line 625 | A sub-state for the pause, and a clock that stands |

@@ -347,7 +347,7 @@ the words looked for are the ones in this sentence):
 |---|---|---|
 | [`doors`](../levels/flow.md#the-doors-example) | `Ps2Systems` at `examples/doors/src/lib.rs` line 169 | Follows the level's phase in the frame it changes |
 | [`lifecycle`](example.md#the-lifecycle-example) | `Ps2Systems` at `examples/lifecycle/src/lib.rs` line 389; `TransformSystems` at line 428; `PostUpdate` at line 427 | Marks systems before and after the engine's jobs |
-| [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `PostUpdate` at `examples/slots/src/lib.rs` line 199 | Reads the slots after `Update` |
+| [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `PostUpdate` at `examples/slots/src/lib.rs` line 200 | Reads the slots after `Update` |
 | [`thicket`](../rules/thicket.md#the-thicket-example) | `Ps2Systems` at `examples/thicket/tests/guide.rs` line 59; `PostUpdate` at line 59 | A rule of your own from the guide: `lose_hearts` runs after `Ps2Systems::LateJobs`, when the frame's hits are all there |
 
 In `examples/lifecycle` the checks to read are "the tween moved the square after

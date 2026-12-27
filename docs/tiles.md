@@ -24,10 +24,11 @@ seven of their objects are entities, and one prop file is loaded.*
 ./x pc fields --run       # or: ./x web fields --run, ./x ps2 fields --release --run
 ```
 
-> **Not run on a console yet.** All of this chapter passes its checks on a PC and in a
-> browser (`fields`, `streaming`, `lod`, `city`). The speed of a disc, the time a part
-> of a tile takes to load and the cost of the memory slots are measured only on a PC.
-> What must be measured on a console is listed in
+> **On a console with the files coming through the network only.** All of this chapter passes
+> its checks on a PC and in a browser (`fields`, `streaming`, `lod`, `city`); on a console
+> `fields`, `streaming` and `city` ran with their files read through the network
+> ([what loading costs there](#what-loading-costs-on-the-console)). From a disc or a USB
+> stick nothing has run yet. What is still to be measured is in
 > [console-todo/tiles.md](../console-todo/tiles.md).
 
 In this chapter:
@@ -117,8 +118,9 @@ an early job), in this order:
    ([Two radii](tiles/radii.md#two-radii-loaded-then-spawned));
 3. tiles that should be in memory and are not are read **a part at a time**, nearest
    first, within a time budget (4 ms unless set). A frame never stops for a whole tile.
-   A part is what a [loading screen](levels.md#a-loading-screen) counts: 64 KB of a
-   file, one texture, about 2000 triangles;
+   These parts are smaller than the ones a [loading screen](levels.md#a-loading-screen)
+   counts: one question to the device, or a millisecond or two of the engine's own work
+   ([what a part is](#what-loading-costs-on-the-console));
 4. then prop files, the same way.
 
 The third call is the one that makes many tiles feel like one level:
@@ -285,7 +287,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **not run on a console yet**.
+Console status: run on a console with the files coming through the network
+([the times](#what-loading-costs-on-the-console)); not from a disc or a USB stick.
 
 - **Nothing when unused.** `Tiles` is a resource whose job is put on the engine's list
   when it is inserted (`enlist` in `crates/bevy_ps2/src/tiles.rs`); a game that never
@@ -433,6 +436,7 @@ From `examples/fields/src/lib.rs`, lines 336-341:
 | `props`, `most_props` | prop versions in memory now, and the most at once |
 | `stand_ins`, `swaps` | props drawn in another version than the one for their distance (it was not in yet); version changes so far |
 | `parts`, `micros`, `most_micros` | parts of files loaded this frame, the microseconds that took, and the most in one frame |
+| `most_device_micros`, `most_part_micros` | the longest single question to the device so far, and the longest part of the engine's own work |
 | `tile_heap`, `prop_heap` | the most heap one tile and one prop version have kept, in bytes |
 | `tile_video_kb`, `prop_video_kb` | the most video memory one tile's and one prop's textures took |
 | `waits`, `over_budget` | times something waited for a slot; times a slot's heap budget was exceeded |
@@ -456,12 +460,90 @@ On a PC, with the console's budgets enforced (`TileStats`):
 
 | What | Heap | Video memory |
 |---|---|---|
-| A tile of 128 m, ground on an 8 m grid (512 triangles), rocks, a 32 × 32 texture (`fields`) | 103 KB | 2 KB |
+| A tile of 128 m, ground on an 8 m grid (512 triangles), rocks, a 32 × 32 texture (`fields`) | 65 KB (59 KB on the console) | 2 KB |
 | A level of 10 ground pieces and 6 objects, kept for good (`streaming`) | 24 KB | |
 | A crate prop (12 triangles, 16 × 16 texture) | 0.7 KB | 2 KB |
 | A tower's finest version (about 800 triangles) | 27 KB | 2 KB |
-| The city's tiles (8 of 128 m), the largest | 286 KB | 2 KB |
-| Loading, most in one frame | 1.3 to 4.4 ms on a PC | |
+| The city's tiles (8 of 128 m), the largest | 284 KB | 2 KB |
+
+### What loading costs on the console
+
+A part is one of two things:
+
+- **A question to the device:** open a file, go to its end (how long is it?), go back,
+  read a piece, close. The game stands still until the answer is there. The length of a
+  piece is found while loading: about what the device gives in one and a quarter
+  budgets, from 4 KB to 64 KB. A question that would by the last ones' times end too
+  late (more than half a budget over) waits for the next frame, where it is first.
+- **The engine's own work:** up to 24 KB of a scene file made into meshes, 384 triangles placed
+  for the collision, 192 of them put into its grid, 1024 triangles or corners of a
+  mesh worked out, 4096 pixels of a picture decoded or looked up in its palette, a
+  texture copied to video memory, the scene put together, the tile's ground, its objects.
+
+Measured on a PAL console with the files coming **through the network** (`host:`, as in
+development), in microseconds. "Before" is how it was done until 0.13: a whole
+file, or 64 KB of it, was one part together with everything made from it.
+
+| `fields`: tiles of 27 KB, 512 triangles | Usual | Worst |
+|---|---|---|
+| Open a file | 2,850 | 3,340 |
+| Ask how long it is (three questions before, two now) | 3,360 before, 2,800 now | 4,360 before |
+| Read: up to 526 bytes | 2,900 | 3,900 |
+| Read: 17 KB in one go (before) | 11,200 | 12,530 |
+| Read: a piece of 4 to 6 KB (now) | 3,400 to 5,200 | 5,700 |
+| Close | 1,120 | 1,980 |
+| The engine's longest part before: a tile's collision (read and placed, then its grid 3,610) | 5,500 | 5,520 |
+| The engine's longest part now: 192 triangles into the grid | 770 | 1,140 |
+| **The worst frame before** | | **26,280 to 27,530** |
+| **The worst frame now** | | **5,910 to 6,070** |
+
+In the city (tiles of 175 KB, 2,400 triangles) the engine's longest parts were larger, and a
+read of 64 KB took 36.6 ms:
+
+| `city` | Before | Now |
+|---|---|---|
+| A scene file made into meshes | 5,060 | 660 |
+| Its meshes worked out | 13,880 | 2,010 |
+| A tile's objects found | 1,180 | 1,110 |
+| The worst frame | 43,410 | 7,050 (measured with pieces up to 8 KB; they are up to 6 KB now) |
+
+**Whose time it is.** Of all the time `fields` spent loading, at least 86% was the network's before
+(290 of 335 ms); in the city 87% is now (1,060 of 1,221 ms). The engine's own share was
+split and is now 2 ms a part at most. The network's cannot be made shorter from this
+side: one question takes 1.1 to 3.3 ms however small it is, and each kilobyte about half
+a millisecond more.
+
+**What it costs in return.** Short frames mean more of them: over the network a tile of
+27 KB comes in over about 15 frames, one of 175 KB over 25 to 40, where it was
+a few long ones. A larger `budget_micros` gives longer frames and quicker loading (behind a
+loading screen, say). If a world must be in before the game starts, wait until
+`tiles.busy()` has been false for a few frames, as the city's tour does.
+
+**From a disc or a USB stick nothing has been measured.** Their questions have other
+costs: a disc has to find each file first, which can take far longer than a budget and
+cannot be cut.
+
+`TileStats::most_device_micros` and `most_part_micros` say, in any game, how long the longest
+question and the engine's longest part took.
+
+**What is not cut:** one mesh of a file (one of 3000 triangles would take about 6 ms to
+make out of its file, by the times above), a picture of more than 256 colours on its way to video memory, and a file
+that was loaded before as a plain scene and needs its collision only.
+
+**An example budget.** FFNano's world: tiles of 512 m, `.around(1)` (9 tiles, 12 slots),
+fog from 45 m to 95 m and the camera's far plane at 100 m, so a spawn radius of 100 m
+and a load radius of about 300 m:
+
+```rust
+Tiles::new("Tile_{x:02}x{y:02}", 512.0)
+    .around(1)
+    .spawn_radius(100.0)
+    .prop_radius(300.0)
+    .tile_budget(128, 1536)      // 12 slots x 128 KB = 1.5 MB of video memory
+    .prop_budget(24, 16, 128)
+```
+
+Other games pick other numbers; none of these are built in.
 
 ### An example budget
 
@@ -488,12 +570,12 @@ Edits to `examples/fields/src/lib.rs`, as [above](#try-changing).
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `.tile_budget(16, 512)` → `(16, 64)` | The program prints, for each tile, "tile (0, 0) keeps 76 KB of heap, over its budget of 64 KB". Everything is still drawn | 14 passed, 1 failed: "memory stayed in its budgets" |
+| `.tile_budget(16, 512)` → `(16, 64)` | The program prints, for two of the four tiles, "tile (1, 0) keeps 64 KB of heap, over its budget of 64 KB" (it is a little over; the line rounds down). Everything is still drawn | 14 passed, 1 failed: "memory stayed in its budgets" |
 | `.prop_budget(6, 4, 64)` → `(1, 4, 64)` | One prop file at a time: the beacon is only ever seen in one version, and asking for the others in vain is counted: `waits` 1,223 | 12 passed, 3 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again", "memory stayed in its budgets" |
 
 ### Common mistakes
 
-- **`over budget` in the example's line, and a line `tiles: tile (1, 0) keeps 103 KB of
+- **`over budget` in the example's line, and a line `tiles: tile (1, 0) keeps 64 KB of
   heap, over its budget of 64 KB`**: the tile is larger than `tile_budget` allows. The
   tile is loaded all the same; the count is there to be noticed. Raise the budget or
   make the tile lighter.
@@ -523,7 +605,8 @@ files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **not run on a console yet**. The slots' video memory is taken whether
+Console status: run on a console with the files coming through the network, not from a disc
+or a USB stick. The slots' video memory is taken whether
 tiles are in them or not. Nothing is allocated per frame for the spawn queue (it is
 kept between frames). Loading time on a console, from a disc, is the number still to be
 measured: it decides how much larger than the spawn radius the load radius must be.

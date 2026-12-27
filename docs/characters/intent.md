@@ -411,7 +411,7 @@ sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`actors`](#the-actors-example) | `MoveIntent` at `examples/actors/src/lib.rs` line 265; `CharacterState` at line 150; `FaceMovement` at line 242 | Three characters, written by two controllers and by the game |
-| [`city`](../city.md#the-city-example) | `MoveIntent` at `examples/city/src/tour.rs` line 111; `MoveRelativeTo` at `examples/city/src/lib.rs` line 283; `FaceMovement` at `examples/city/src/kinds/player.rs` line 43 | The player, relative to the camera; the pedestrians turn the way they go |
+| [`city`](../city.md#the-city-example) | `MoveIntent` at `examples/city/src/tour.rs` line 115; `MoveRelativeTo` at `examples/city/src/lib.rs` line 283; `FaceMovement` at `examples/city/src/kinds/player.rs` line 43 | The player, relative to the camera; the pedestrians turn the way they go |
 | [`guards`](../sight/guards.md#the-guards-example) | `MoveIntent` at `examples/guards/src/lib.rs` line 129; `FaceMovement` at line 608 | Guards that patrol, chase and return |
 | [`hopper`](../examples/hopper.md) | `MoveIntent` at `examples/hopper/src/lib.rs` line 223; `FaceMovement` at line 224 | The hopper that crosses the pond: a script writes its intent for the first frames, then the controller does, through a `MoveFromAction` |
 | [`motor`](#the-motor-example) | `MoveIntent` at `examples/motor/src/lib.rs` line 321; `CharacterState` at line 182; `MoveRelativeTo` at line 350; `FaceMovement` at line 322 | Three characters moved by it: the controller, a list of places, a jump every frame |

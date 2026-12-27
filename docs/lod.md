@@ -155,7 +155,7 @@ What happens, in order:
 This is the engine's own code for step 4. It is the best picture of what a `Lod` is,
 because it builds one exactly as you would in your own code.
 
-From `crates/bevy_ps2/src/scene.rs`, lines 1748-1793:
+From `crates/bevy_ps2/src/scene.rs`, lines 1812-1857:
 
 ```rust
             let finest = data.part(&data.meshes[object.meshes.start]);
@@ -627,7 +627,7 @@ From `examples/lod-props/src/lib.rs`, lines 207-207:
 The second argument of `.then`. This is the line of the engine that turns the property
 into it:
 
-From `crates/bevy_ps2/src/scene.rs`, line 1771:
+From `crates/bevy_ps2/src/scene.rs`, lines 1835-1835:
 
 ```rust
                 lod = lod.then(part.mesh, distance);

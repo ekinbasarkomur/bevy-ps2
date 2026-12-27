@@ -258,7 +258,7 @@ From `examples/gleamway/src/lib.rs`, lines 309-373:
         ))
         // `Saves` first: the settings are read from it before `Startup`.
         .insert_resource(Saves::new(GAME_ID, TITLE))
-        .add_plugins(SettingsPlugin::<Settings>::new("settings"))
+        .add_plugins(SettingsPlugin::<Settings>::new("settings").in_background())
         // The notice two frames ahead of a write and a second after it; a write every
         // five seconds at most.
         .insert_resource(Autosave::new(2, 50, 250).in_background())
@@ -1190,7 +1190,7 @@ file back with `git checkout examples/gleamway`.
 | [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 423 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 336; `SaveError` at `src/lib.rs` line 143 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
-| [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 321 |
+| [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 318 |
 | [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
 | [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 318; `SettingsFile` at `src/demo.rs` line 338 |
 | [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 313; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |

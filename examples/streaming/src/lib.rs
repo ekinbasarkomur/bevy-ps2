@@ -263,7 +263,7 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
         "frame {}: ran to x = {:.1}, {} frames, {} stops; spawned {} despawned {} ({} about crates); \
          ground pieces at once at most {}; crate at 300 m: seen {} loaded {} spawned {}; at 80 m spawned {:?}; \
          shy crate at 60 m {:?}, at 20 m {:?}; barrel spawned {:?} despawned {:?} given back {:?}; \
-         props in memory at most {}; loading at most {} us a frame; heap per level {} B, per prop {} B; \
+         props in memory at most {}; loading at most {} us a frame (longest part: device {} us, engine {} us); heap per level {} B, per prop {} B; \
          video per prop {} KB; waits {}, over budget {}, errors {}",
         stats.frame,
         story.last_x,
@@ -284,6 +284,8 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
         story.barrel_unloaded,
         s.most_props,
         s.most_micros,
+        s.most_device_micros,
+        s.most_part_micros,
         s.tile_heap,
         s.prop_heap,
         s.prop_video_kb,

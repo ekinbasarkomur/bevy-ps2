@@ -513,7 +513,7 @@ sentence):
 | [`screens`](ui/screens.md#the-screens-example) | `Checks` at `examples/screens/src/lib.rs` line 907 | 20 `.check(` calls; ends with `report()`, and the game plays on |
 | [`selftest`](#the-selftest-example) | `Checks` at `examples/selftest/src/lib.rs` line 28 | 28 `.check(` calls; ends with `finish()`, which ends the program |
 | [`shades`](measuring/pictures.md#the-shades-example) | `Checks` at `examples/shades/src/lib.rs` line 280 | 1 `.check(` call; ends with `finish()`, which ends the program |
-| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Checks` at `examples/slots/src/lib.rs` line 158 | 21 `.check(` calls; ends with `report()`, and the game plays on |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Checks` at `examples/slots/src/lib.rs` line 159 | 21 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 | 7 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`states`](animation/states.md#the-states-example) | `Checks` at `examples/states/src/lib.rs` line 851 | 20 `.check(` calls; ends with `report()`. It looks at the animation picked for each state, and the cross-fades |

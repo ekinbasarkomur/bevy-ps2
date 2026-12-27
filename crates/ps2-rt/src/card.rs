@@ -167,6 +167,8 @@ enum Stage {
     /// Opening a file to find its size.
     OpenToRead,
     Seek(c_int),
+    /// Its size is known, and [`begin_read`]'s function goes on with it.
+    More(c_int, More),
     /// Opening a file to write it.
     OpenToWrite,
     Write(c_int),
@@ -174,14 +176,23 @@ enum Stage {
     Close(c_int),
 }
 
+/// Goes on with an open file: takes the last call's answer, and sends the next call or
+/// gives the task's result.
+type More = fn(c_int, c_int) -> Option<c_int>;
+
 struct Running {
     stage: Stage,
     /// What is left to be written.
     data: *const u8,
     left: usize,
+    /// What comes after a file's size. A pointer, so that only a program that calls
+    /// [`begin_read`] has the code.
+    more: Option<More>,
 }
 
 static mut RUNNING: Option<Running> = None;
+/// The file of the last [`begin_read`], until somebody takes it.
+static mut READ_IN: Option<ReadIn> = None;
 /// Where the card's service puts what [`Task::Info`] asks for: kind, free room, format.
 static mut INFO: [c_int; 3] = [0; 3];
 /// What was to be done when the program ends, before [`finish_task`] was added to it.
@@ -205,6 +216,7 @@ pub unsafe fn begin(task: Task) {
         stage: Stage::Only,
         data: core::ptr::null(),
         left: 0,
+        more: None,
     };
     let path = match task {
         Task::Info => Ok([0; MAX_PATH + 1]),
@@ -276,7 +288,19 @@ pub fn poll() -> Option<c_int> {
                 continue;
             }
             Stage::Seek(fd) => {
-                close(run, fd, answer);
+                match run.more {
+                    Some(more) if answer > 0 => {
+                        run.stage = Stage::More(fd, more);
+                        more(fd, answer);
+                    }
+                    _ => close(run, fd, answer),
+                }
+                continue;
+            }
+            Stage::More(fd, more) => {
+                if let Some(result) = more(fd, answer) {
+                    close(run, fd, result);
+                }
                 continue;
             }
             Stage::OpenToWrite | Stage::Write(_) => {
@@ -309,6 +333,68 @@ pub fn poll() -> Option<c_int> {
         };
         unsafe { RUNNING = None };
         return Some(result);
+    }
+}
+
+/// A file on its way into memory.
+struct ReadIn {
+    lines: Vec<Line>,
+    size: usize,
+    /// The call for the bytes has been sent.
+    asked: bool,
+}
+
+/// Starts reading a whole file, as [`begin`] starts a task. [`poll`]'s answer is its
+/// size, negative if there is none; the bytes come from [`take_read`].
+pub fn begin_read(path: &str) {
+    // It begins like the question for the size, and goes on from there.
+    unsafe { begin(Task::Size(path)) };
+    #[allow(static_mut_refs)]
+    unsafe {
+        READ_IN = None;
+        if let Some(run) = &mut RUNNING {
+            run.more = Some(read_on);
+        }
+    }
+}
+
+/// The calls of [`begin_read`] once the size is known: back to the start, then the bytes.
+fn read_on(fd: c_int, answer: c_int) -> Option<c_int> {
+    #[allow(static_mut_refs)]
+    let file = unsafe { &mut READ_IN };
+    match file {
+        None => {
+            let size = answer as usize;
+            let mut lines = Vec::new();
+            lines.resize(size.div_ceil(64), Line([0; 64]));
+            *file = Some(ReadIn {
+                lines,
+                size,
+                asked: false,
+            });
+            send(|| unsafe { mc::mcSeek(fd, 0, 0) });
+            None
+        }
+        Some(read) if !read.asked && answer >= 0 => {
+            read.asked = true;
+            let (into, size) = (read.lines.as_mut_ptr(), read.size as c_int);
+            send(|| unsafe { mc::mcRead(fd, into.cast(), size) });
+            None
+        }
+        // All of it, or it has not been read.
+        Some(read) if read.asked && answer == read.size as c_int => Some(answer),
+        Some(_) => {
+            *file = None;
+            Some(-1)
+        }
+    }
+}
+
+/// The bytes of the file that the last [`begin_read`] read. Empty if they have been taken.
+pub fn take_read() -> Vec<u8> {
+    match unsafe { (&raw mut READ_IN).replace(None) } {
+        Some(read) => bytes(&read.lines, read.size).to_vec(),
+        None => Vec::new(),
     }
 }
 

@@ -80,11 +80,19 @@ them in 36, and 2.9 ms of work in the longest frame.
 The console stopped answering before these:
 
 ```sh
-./x ps2 gleamway --release --test   # 33 checks; its autosave is in the background now
-./x ps2 slots --release --test      # 21; reads and writes go through libmc now
+./x ps2 gleamway --release --test   # 33 checks; autosave and settings in the background now
+./x ps2 slots --release --test      # 24; reads and writes go through libmc, three checks of two copies
+./x ps2 saves --release --test      # 12; again, for the last changes (exit, reading)
 ./x ps2 launches --release --test   # 6
 ./x ps2 menu --release --test       # 6
 ```
+
+For the settings in the background, look at gleamway's `frame work, menus: ... at worst`:
+it was 700 to 763 ms because of their write.
+
+For the two copies (`Saves::in_two_copies`), also by hand: a game with it, the console
+switched off while the notice is up, several times; the save before must load every time.
+Not on the owner's card without asking.
 
 Also: compare a save's attributes on the card (`mcGetDir`) between one written by 0.12
 and one written now; both ways end in the same driver call with the same flags.

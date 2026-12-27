@@ -326,7 +326,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `.pause` at `examples/city/src/tour.rs` line 178 | The tour stops the game's clock while it counts the triangles, so that every count is of the same view |
+| [`city`](../city.md#the-city-example) | `.pause` at `examples/city/src/tour.rs` line 127 | The tour stops the game's clock while it counts the triangles, so that every count is of the same view |
 | [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 828 | START (through an action) opens a pause state with RESUME, OPTIONS and TITLE; the clock is paused so tweens and animations stop |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Paused` at `examples/lifecycle/src/lib.rs` line 107; `.pause` at line 627 | The clock stops while the pause is on |
 | [`menu`](../ui.md#the-menu-example) | `Paused` at `examples/menu/src/lib.rs` line 66 | A pause screen as a state only: the game's system is not run, the clock is left alone |

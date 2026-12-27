@@ -199,7 +199,8 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 
 ### What it costs
 
-Console status: **not run on a console yet**. Each frame one distance is worked out
+Console status: run on a console by `streaming` and `fields`, with the files coming through
+the network. Each frame one distance is worked out
 for every top-level object of the loaded tiles, and one for every prop they place;
 then at most `spawns_per_frame` spawns. The queue of pieces to spawn is kept between
 frames, so nothing is allocated for it per frame. Props inside a streamed prop are not
@@ -347,7 +348,7 @@ files; the words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: not run on a console yet.
+- Console status: `streaming` ran on a console, its files coming through the network.
 - The converter and the loader print nothing about them: a value of the wrong type is
   ignored without a word. With the game's list of properties
   (`assets/properties.json`), the converter's [checks](../workflow/checks.md#checks) warn
@@ -489,7 +490,8 @@ this sentence):
 
 ### What it costs
 
-Console status: **not run on a console yet**. A version in memory takes a prop slot
+Console status: run on a console by `fields`, with the files coming through the network;
+`lod` has not run there. A version in memory takes a prop slot
 with its own stretch of video memory
 ([Memory: slots and budgets](../tiles.md#memory-slots-and-budgets)); around a distance
 where versions change, two versions of one prop are in memory at once. Changing a

@@ -794,7 +794,7 @@ words looked for are the ones in this sentence):
 | [`saves`](saves.md#the-saves-example) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 58 | Runs a memory card test with no `Update` system: the card is written and read back by the checks, in `First` |
 | [`scene`](examples/scene.md) | `Ps2Plugin` at `examples/scene/src/lib.rs` line 68 | Runs a walk-around level from Blender; `./x new` starts a game from its level |
 | [`screens`](ui/screens.md#the-screens-example) | `Ps2Plugin` at `examples/screens/src/lib.rs` line 267 | In a tuple with `UiPlugin` and Bevy's `StatesPlugin`: menus, a HUD and fades, with `OnEnter` and `OnExit` |
-| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
+| [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 183 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 | Runs a fountain of a few hundred quads inside the frame budget |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 | Runs textured, tinted and transparent sprites with text |
 | [`states`](animation/states.md#the-states-example) | `Ps2Plugin` at `examples/states/src/lib.rs` line 260 | Runs a figure whose animation follows what the game says it is doing |
