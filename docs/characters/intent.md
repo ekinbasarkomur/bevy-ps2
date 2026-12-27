@@ -46,7 +46,10 @@ That is the whole of the player's movement code. What runs when:
 2. After `Update`, and before the cameras move, the engine goes through every entity
    with a `MoveIntent`: it calls `Character::crouch` and `Character::walk` (the two
    calls of the parts above) on the level's collision and writes the new `Transform`.
-   So a camera follows this frame's step, not last frame's.
+   So a camera follows this frame's step, not last frame's. (This is one of the
+   engine's *jobs*, in the schedule `PostUpdate`; a system of yours can be put before
+   or after them by name, see
+   [Before or after the engine's walk](#before-or-after-the-engines-walk).)
 3. It writes the `CharacterState` if it is different, sets `jump` back to `false`, and
    sends the messages of the frame.
 
@@ -68,6 +71,12 @@ Beside it, each optional:
 | [`MoveRelativeTo(camera)`](../reference.md#moverelativeto) | forwards is −z | "Forwards" is away from that camera |
 | [`FaceMovement { turn_speed }`](../reference.md#facemovement) | it never turns | Turns the entity to where it goes; 10 radians a second by default |
 | [`WalkOn(level)`](../reference.md#walkon) | the one level there is | Which level, when several are loaded |
+| [`MoveOverride`](moves.md#a-velocity-in-place-of-the-wish-moveoverride) | it moves by its wish | A velocity of the game's in place of the wish for a while: a dash, a slide, a plunge |
+| [`MovePush`](moves.md#a-velocity-on-top-movepush) | nothing is added | A velocity added to the move: a knock-back, a conveyor |
+| [`Momentum`](moves.md#speed-that-builds-up-and-runs-out-momentum) | full speed at once | Speed that builds up and runs out |
+
+All of these, and the `MoveIntent` itself, can also come from custom properties on an
+object in Blender: [Characters set up in Blender](from-blender.md).
 
 ## A character of your own
 
@@ -132,6 +141,13 @@ ground. Nearer than 0.3 m, the patrol takes the next place; at the start of each
 also asks for a jump. A guard that chases the player is the same three lines with the
 player's place for `to`. (`go` and `head_for` give directions in the world, so they are
 for entities without a `MoveRelativeTo`.)
+
+The engine can be the writer too. A
+[`MoveFromAction`](../reference.md#movefromaction) on the entity copies its actions
+(move, run, jump, crouch, filled from a controller or by the game) into the intent
+each frame, so that a player on foot needs no system at all. Actions belong to
+[Input](../input.md); [the `actors` example](#the-actors-example) below is three
+characters moved that way.
 
 Because the engine takes `jump` back every frame, "keep hopping" is to ask every frame:
 
@@ -202,6 +218,7 @@ The engine writes a [`CharacterState`](../reference.md#characterstate) on the en
 | `Crouching` | Crouched on the ground, moving or not |
 | `Rising` | In the air and going up |
 | `Falling` | In the air and going down |
+| `Driven` | On the ground and moved by a [`MoveOverride`](moves.md#a-velocity-in-place-of-the-wish-moveoverride), not by its own wish: a dash, a slide, held still. Never seen in a game without a `MoveOverride` |
 
 It is written only when it is different, so Bevy's `Changed<CharacterState>` filter is
 the moment something *began*: the place to start an animation or a sound.
@@ -232,7 +249,9 @@ walk, run or jump clip of an
 [`AnimationPlayer`](../animation.md) on the same entity.
 
 `Walking` and `Running` are what it wants, not what it manages: pushed against a wall
-it is `Walking` still. `state.airborne()` and `state.grounded()` ask for either half.
+it is `Walking` still. `state.airborne()` (`Rising` or `Falling`) and
+`state.grounded()` (the other five) ask for either half. A `match` on the state needs
+an arm for each of the seven, or `_`.
 The numbers are in the `Character`, as before (`grounded`, `rising`, `crouching`,
 `held_at_ledge`).
 
@@ -274,7 +293,8 @@ fn tally(
 
 A game would play a thud or spawn dust where the example adds one; `landing.speed` says
 how hard. The messages are written after `Update`, so a system in `Update` reads them
-the frame after.
+the frame after. To read them in the frame they happen, put the reading system after
+the engine's walk ([below](#before-or-after-the-engines-walk)).
 
 The three messages are made known to Bevy when the first `MoveIntent` is added (so a
 game without one has no code for them). If a system that reads one can run before any
@@ -282,26 +302,66 @@ game without one has no code for them). If a system that reads one can run befor
 game too: `app.add_message::<Landed>()`. Bevy will not run a system whose message is
 unknown.
 
+## Before or after the engine's walk
+
+**Why:** the engine walks after `Update`. Most game code does not care. A camera of
+your own, or anything that must be exactly where the character is *this* frame, does:
+run in `Update`, it sees the place of the frame before.
+
+The engine's work has names a system can be ordered against: the system sets
+[`Ps2Systems`](../reference.md#ps2systems). The walk is one of the jobs of
+`Ps2Systems::Jobs`, in the schedule `PostUpdate`. No example of this chapter needs it;
+`examples/lifecycle` orders a follower against the same jobs (there they move a square
+by a tween, not a character):
+
+From `examples/lifecycle/src/lib.rs`, lines 431-443:
+
+```rust
+.add_systems(
+    PostUpdate,
+    (
+        before_jobs.before(Ps2Systems::Jobs),
+        // Where a camera of the game's own goes: after everything the engine
+        // moves, before transforms are passed down to children.
+        follow_mover
+            .after(Ps2Systems::Jobs)
+            .before(TransformSystems::Propagate),
+        // After the engine has found this frame's overlaps.
+        hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
+    ),
+)
+```
+
+| A system placed | Sees |
+|---|---|
+| in `Update` | The character where last frame's walk left it; `Jumped`, `Landed` and `HeldAtLedge` of the frame before. It is where intents are written |
+| in `PostUpdate`, `.before(Ps2Systems::Jobs)` | The same, after all of `Update`: the last moment to change an intent |
+| in `PostUpdate`, `.after(Ps2Systems::Jobs)` | This frame's `Transform`, `CharacterState` and messages. Add `.before(TransformSystems::Propagate)` if it moves something that has children |
+
+Two things the names do not give. A name has a meaning only in its own schedule:
+`.after(Ps2Systems::Jobs)` on a system in `Update` orders nothing. And a system cannot
+be put *between* two of the engine's jobs (after the walk but before the engine's
+cameras, say): the jobs run as one. [The engine's work, in
+order](../lifecycle/engine.md) has the whole frame, and `examples/lifecycle` checks
+each of these placings.
+
 ## The call, or the component?
 
 Both stay, and one game can use both.
 
 | Use `MoveIntent` when | Call `Character::walk` yourself when |
 |---|---|
-| it walks as characters do: a player, guards, a crowd | the move is not a walk on a stick: knocked back, on rails, carried by a platform, replayed from a recording of places |
-| animations and sounds should hang off a state and messages | you need the result in the same system, this frame (the engine's move is after `Update`) |
-| behaviour should come from data (a property in Blender) | the character walks on something that is not a level known to `Scenes`, or on two collisions in turn |
-| | a test wants one walk with nothing else round it |
+| it walks as characters do: a player, guards, a crowd | the move follows no velocity at all: on rails, carried by a platform, replayed from a recording of places |
+| animations and sounds should hang off a state and messages | you need the result in the same system, this frame, among your other `Update` systems (as `bumps` does for its own camera and watcher) |
+| behaviour should come from data (a [property in Blender](from-blender.md)) | the character walks on something that is not a level known to `Scenes`, or on two collisions in turn |
+| it dashes, slides or is knocked back: add a [`MoveOverride` or a `MovePush`](moves.md) beside the intent | a test wants one walk with nothing else round it |
 
-To take over for a while (a cutscene, a knock-back), remove the `MoveIntent` and move
-the `Transform` or call `walk` yourself; insert it again to hand back. Setting
+To give the character a velocity for a while (a dash, a knock-back, standing still for
+an attack), leave the `MoveIntent` where it is and add a `MoveOverride` or a
+`MovePush`: [Moves that are not a walk](moves.md). To take it away from the engine
+altogether (a cutscene that places it), remove the `MoveIntent` and move the
+`Transform` or call `walk` yourself; insert it again to hand back. Setting
 `character.rising` (a spring pad) works with either.
-
-**From Blender: not yet.** When custom properties map onto components, a `Character`
-property on an empty is planned to make an entity with a `Character` and a
-`MoveIntent`, with `Radius`, `Height`, `Step`, `Jump`, `WalkSpeed`, `RunSpeed`,
-`CrouchSpeed` and `FaceMovement` for the numbers. None of that is read today. Until
-then, spawn them in code at a [spawn point](../levels.md).
 
 ## Try changing
 
@@ -334,8 +394,12 @@ when nothing is changed).
 - **The character slides about without turning**: it has no `FaceMovement`.
 - **A character that is the child of a moving entity ends up in the wrong place**: its
   `Transform` is taken as its place in the world. Give it no parent.
-- **A sound for landing plays a frame late**: messages are read the frame after. If it
-  must be the same frame, call `walk` yourself and compare `grounded` before and after.
+- **A sound for landing plays a frame late**: a system in `Update` reads the messages
+  the frame after. If it must be the same frame, read them in `PostUpdate`,
+  `.after(Ps2Systems::Jobs)` ([above](#before-or-after-the-engines-walk)).
+- **A camera of the game's own trails one frame behind the character**: it runs in
+  `Update`, before the walk. Use the engine's cameras, or put it after
+  `Ps2Systems::Jobs`.
 
 ## Used in
 
@@ -346,7 +410,13 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](#the-actors-example) | `MoveIntent` at `examples/actors/src/lib.rs` line 265; `CharacterState` at line 150; `FaceMovement` at line 242 | Three characters, written by two controllers and by the game |
+| [`city`](../city.md#the-city-example) | `MoveIntent` at `examples/city/src/tour.rs` line 108; `MoveRelativeTo` at `examples/city/src/lib.rs` line 269; `FaceMovement` at `examples/city/src/kinds/player.rs` line 43 | The player, relative to the camera; the pedestrians turn the way they go |
+| [`guards`](../sight/guards.md#the-guards-example) | `MoveIntent` at `examples/guards/src/lib.rs` line 129; `FaceMovement` at line 608 | Guards that patrol, chase and return |
+| [`hopper`](../examples/hopper.md) | `MoveIntent` at `examples/hopper/src/lib.rs` line 223; `FaceMovement` at line 224 | The hopper that crosses the pond: a script writes its intent for the first frames, then the controller does, through a `MoveFromAction` |
 | [`motor`](#the-motor-example) | `MoveIntent` at `examples/motor/src/lib.rs` line 321; `CharacterState` at line 182; `MoveRelativeTo` at line 350; `FaceMovement` at line 322 | Three characters moved by it: the controller, a list of places, a jump every frame |
+| [`moves`](moves.md#the-moves-example) | `MoveIntent` at `examples/moves/src/lib.rs` line 346; `CharacterState` at line 224; `FaceMovement` at line 347 | The walk under its dashes, pushes and slides |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `MoveIntent` at `examples/workflow/src/lib.rs` line 331; `FaceMovement` at `examples/workflow/src/kinds/guard.rs` line 71 | The guards a spawner makes |
 
 ## What it costs
 
@@ -603,3 +673,306 @@ down in `console-todo/motor.md`.
 
 `examples/motor/src/lib.rs` is all of it. [The examples' gallery](../gallery.md) runs it
 in a web page, with its code beside it.
+
+## The `actors` example
+
+### What it shows
+
+The step after `motor`: not even the copying of the controller into the intent is the
+game's. Each of three characters has an `ActionState` (what it is being asked to do:
+move, jump, run, crouch), something fills that, and a
+[`MoveFromAction`](../reference.md#movefromaction) writes the character's `MoveIntent`
+from it each frame. No system of the example reads a controller or writes an intent.
+
+![Two characters, each on a controller of its own, and a robot whose actions the game writes](../images/examples/actors.png)
+
+- **Player one** (yellow) is filled from the controller in port 1, and has a *jump
+  buffer*: ✕ pressed a moment before it lands still jumps.
+- **Player two** (blue) is filled from the controller in port 2, with no jump buffer:
+  the same early press is lost.
+- **The robot** (green) has no controller. A system of the game writes its actions (a
+  direction, a tap on jump), and the same `MoveFromAction` walks it round a square.
+
+Then the recording takes player two from its controller (it stops, though its stick is
+still pushed) and hands it to port 1: one controller walks two characters.
+
+Actions, bindings and `PlayerInput` are explained in [Input](../input.md). This
+section reads the example for what it says about characters.
+
+ACTORS-PICTURE
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc actors --run` |
+| In a browser | `./x web actors --run` |
+| On a console | `./x ps2 actors --release --run` |
+| Its checks | `./x pc actors --test`, `./x web actors --test`, `./x ps2 actors --release --test` |
+
+### Controls
+
+| On the controller | On a PC keyboard and mouse | What it does |
+|---|---|---|
+| Left stick or d-pad | W A S D or the arrow keys | Walk. Up is the world's −z, away from the camera, which stands still |
+| R1, held | E | Run |
+| ✕ (Cross) | Space | Jump |
+| ○ (Circle), held | V | Crouch |
+
+The keyboard and mouse are the controller in port 1. Player two needs a second gamepad.
+The robot always moves by itself. In a window on a PC and in a browser the players are
+yours from the start, and no checks run; F1 (or "Play by itself" on the web page) puts
+everyone back and starts the recordings. In a test and on a console two recorded
+controllers play the first 390 frames, then the checks run.
+
+### Its assets
+
+None: everything is made in code. The level is one box to see and two triangles to
+stand on.
+
+### A tour of the source
+
+One file, `examples/actors/src/lib.rs`, in reading order.
+
+**The `App`.** Compare with [`motor`](#a-tour-of-the-source): `control`, `patrol` and
+`hop` are gone. `hand_over` and `robot` are the only systems that change anything, and
+neither names a `MoveIntent`.
+
+From `examples/actors/src/lib.rs`, lines 166-175:
+
+```rust
+.add_plugins(Ps2Plugin)
+.insert_resource(ClearColor(SKY))
+.init_resource::<Story>()
+.add_systems(Startup, setup)
+.add_systems(
+    Update,
+    (start_scripts, hand_over, robot, tally, watch, hud).chain(),
+)
+.add_systems(First, checks)
+.run();
+```
+
+**The actions** are four numbers, and `setup` says once which buttons mean them:
+
+From `examples/actors/src/lib.rs`, lines 209-214:
+
+```rust
+// The actions, for both players. From here on nothing names a button.
+actions.bind(MOVE, Binding::LeftStick);
+actions.bind(MOVE, Binding::Dpad);
+actions.bind(JUMP, Binding::Button(GamepadButton::South));
+actions.bind(RUN, Binding::Button(GamepadButton::RightTrigger));
+actions.bind(CROUCH, Binding::Button(GamepadButton::East));
+```
+
+**The cast.** One value says what every character does with its actions, and each
+spawn adds who fills them:
+
+From `examples/actors/src/lib.rs`, lines 233-245:
+
+```rust
+// What every character does with its actions: the same for all three.
+let by_actions = MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH);
+
+// Player one: the controller in port 1, and a jump buffer.
+let one = commands
+    .spawn((
+        Cast::One,
+        PlayerInput(Port::ONE),
+        by_actions.buffer(BUFFER),
+        FaceMovement::default(),
+        Transform::from_translation(STARTS[0]),
+    ))
+    .id();
+```
+
+There is no `MoveIntent` in that spawn. `MoveFromAction` brings one (and an
+`ActionState`), and the `MoveIntent` brings the `Character` and the `CharacterState`:
+four lines make a player on foot. `.buffer(BUFFER)` is the jump buffer: a jump pressed
+in the air up to a quarter of a second before landing is made on landing.
+
+The robot shows that the components of this chapter are still there to set. It has a
+`MoveIntent` of its own for its speeds, and no `PlayerInput`:
+
+From `examples/actors/src/lib.rs`, lines 261-269:
+
+```rust
+let machine = commands
+    .spawn((
+        Cast::Robot,
+        by_actions,
+        MoveIntent::default().speeds(2.5, 5.0, 1.5),
+        FaceMovement { turn_speed: 6.0 },
+        Transform::from_translation(STARTS[2]),
+    ))
+    .id();
+```
+
+`MoveFromAction` writes `wish`, `run`, `crouch` and, when one is due, `jump`; the
+speeds are left alone. It writes after the game's `Update` systems and before the
+engine walks, so the walk of a frame goes by that frame's actions.
+
+**`robot`** writes actions as a player's hands would:
+
+From `examples/actors/src/lib.rs`, lines 357-361:
+
+```rust
+actions.set_axis(MOVE, SIDES[(frame / SIDE) as usize % 4]);
+if frame % SIDE == 10 {
+    actions.tap(JUMP);
+    story.taps += 1;
+}
+```
+
+Compare [the patrol of `motor`](#anyone-can-write-it), which writes the intent itself
+with `head_for`. Both are fine. Writing actions is worth it when the same downstream
+code (here `watch`, which counts presses) should not be able to tell a machine from a
+player.
+
+**`hand_over`** is the whole of "who controls this character":
+
+From `examples/actors/src/lib.rs`, lines 336-340:
+
+```rust
+if frame == at::TAKEN {
+    commands.entity(entity).remove::<PlayerInput>();
+} else if frame == at::HANDED {
+    commands.entity(entity).insert(PlayerInput(Port::ONE));
+}
+```
+
+The character, its intent and its body are not touched. Without a `PlayerInput` nothing
+fills its actions, so its intent wishes nothing and it stands.
+
+**`tally` and `watch`** read `Jumped` and `Changed<CharacterState>` exactly as in
+`motor`: what the engine reports does not depend on who wrote the intent.
+
+**The part that plays by itself** is two
+[`Recording`](../input/more.md#recorded-input-and-games-that-play-by-themselves)s, one
+for each port (`scripts()`), and **`checks`** notes a result at the frame each part
+ends, as in `motor`. Player one's states are compared in one go:
+
+From `examples/actors/src/lib.rs`, lines 561-568:
+
+```rust
+t.check(
+    "player one's states came from its actions, in order",
+    story.states
+        == [
+            Idle, Walking, Running, Crouching, Idle, Rising, Falling, Idle, Rising, Falling,
+            Idle, Rising, Falling, Idle, Walking, Idle,
+        ],
+);
+```
+
+### What it checks
+
+16 checks in a run on a PC (`./x pc actors --test`); the program prints each with `ok` or
+`FAIL`:
+
+- the controller in port 1 walks player one, and player two has not moved
+- run is held for player one alone
+- crouch held on port 1 crouches it, with no system of the game's
+- jump held for ten frames was just_pressed in one frame and just_released in one
+- held says how long it was down: ten frames' time
+- both pressed again in the air just before landing: the same presses were seen
+- with a jump buffer the early press still jumped; without one it was lost
+- the controller in port 2 walks player two, and player one has not moved
+- with its PlayerInput removed it stands, though its stick is still pushed
+- handed to port 1, it walks with player one by the one controller
+- every part was checked
+- the robot has no PlayerInput and walked its square by the same component
+- each tap the game wrote was one just_pressed, one just_released and one jump
+- a tap lasts one frame: held on release is one frame's time
+- player one's states came from its actions, in order
+- something was drawn
+
+The source has 7 `.check(` calls: most results are noted during the run and reported by
+one of them in a loop.
+
+What they prove, for characters:
+
+- The first three, the two about port 2 and port 1 walking, and "player one's states
+  ..." prove that **a character walks, runs, crouches and jumps by its actions** with
+  no system of the game's between the controller and the `MoveIntent`, and that each
+  controller moves only its own character.
+- "With a jump buffer ..." proves **the buffer**: of two identical early presses, the
+  one with a buffer jumped a third time and the one without did not.
+- "With its PlayerInput removed ..." and "handed to port 1 ..." prove that **who fills
+  the actions can change while the character stays as it is**.
+- The robot's three prove that **the game can be the one who fills them**: each tap was
+  one press, one release and one jump.
+- The four that speak of `just_pressed`, `just_released` and `held` are about the
+  actions themselves: see [Input](../input.md).
+
+### Ideas to change
+
+| Change | What happens |
+|---|---|
+| `BUFFER` 0.25 → 0.0 | The jump player one presses a moment before landing is lost, as player two's is anyway. 2 checks fail |
+| Player two: `by_actions,` → `by_actions.buffer(BUFFER),` | Its early press now jumps too. 1 check fails |
+| The robot's `.speeds(2.5, 5.0, 1.5)` → `.speeds(0.5, 5.0, 1.5)` | It is still on the first side of its square when it should turn. 1 check fails |
+| `SIDE` 60 → 20 | The robot walks a square a third as wide. 2 checks fail |
+| The hand-over: `PlayerInput(Port::ONE)` → `PlayerInput(Port::TWO)` | The second character stays on the second controller. 1 check fails |
+
+### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 282 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 166 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 202 |
+| [Characters moved by intent](intent.md) | `MoveIntent` at `src/lib.rs` line 265; `CharacterState` at line 150; `FaceMovement` at line 242 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 231 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 297 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 162 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 163 |
+| [The controller](../input.md#the-controller) | `GamepadButton` at `src/lib.rs` line 212 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 240 |
+| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 204; `Action` at line 49; `Binding` at line 210 |
+| [Input as a component: ActionState](../input/more.md#input-as-a-component-actionstate) | `ActionState` at `src/lib.rs` line 300; `PlayerInput` at line 240; `MoveFromAction` at line 234 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 96; `self_play` at line 285 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 186; `Camera3d` at line 273 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 527 |
+
+- **Engine types:** [`Action`](../reference.md#action),
+  [`ActionState`](../reference.md#actionstate), [`Actions`](../reference.md#actions),
+  [`Binding`](../reference.md#binding), [`Camera3d`](../reference.md#camera3d),
+  [`CharacterState`](../reference.md#characterstate),
+  [`ClearColor`](../reference.md#clearcolor), [`Clock`](../reference.md#clock),
+  [`Collision`](../reference.md#collision), [`Color`](../reference.md#color),
+  [`Controllers`](../reference.md#controllers), [`Display`](../reference.md#display),
+  [`DisplaySettings`](../reference.md#displaysettings),
+  [`FaceMovement`](../reference.md#facemovement),
+  [`FrameStats`](../reference.md#framestats), [`Jumped`](../reference.md#jumped),
+  [`Mesh`](../reference.md#mesh), [`Mesh3d`](../reference.md#mesh3d),
+  [`Meshes`](../reference.md#meshes),
+  [`MoveFromAction`](../reference.md#movefromaction),
+  [`MoveIntent`](../reference.md#moveintent),
+  [`PlayerInput`](../reference.md#playerinput), [`Port`](../reference.md#port),
+  [`Ps2Plugin`](../reference.md#ps2plugin), [`Recording`](../reference.md#recording),
+  [`Scenes`](../reference.md#scenes), [`Text`](../reference.md#text). Crates under them:
+  `ps2-rt`.
+- **Assets:** none: everything is made in code.
+
+### Console status
+
+Built for the console, not run on one yet. What to look at when it is run is written
+down in `console-todo/action-state.md`.
+
+### Files
+
+`examples/actors/src/lib.rs` is all of it. [The examples' gallery](../gallery.md) runs it
+in a web page, with its code beside it.
+
+## Related pages
+
+- [A character that walks and jumps](../characters.md): the body, the capsule,
+  crouching and the ledge guard.
+- [Moves that are not a walk](moves.md): a dash, a slide, a push, momentum.
+- [Characters set up in Blender](from-blender.md): the same components from custom
+  properties.
+- [Input](../input.md): the controller, actions and `PlayerInput`.
+- [The engine's work, in order](../lifecycle/engine.md): the whole frame, and
+  `Ps2Systems`.

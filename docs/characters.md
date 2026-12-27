@@ -15,7 +15,8 @@ There are two ways to use it, and this chapter teaches both:
 - **the engine calls it**: you put a [`MoveIntent`](reference.md#moveintent) on the
   entity and write into it what the character *wants* (a direction, run, jump, crouch).
   The engine walks it, tells you what it is doing, and sends a message when it jumps or
-  lands.
+  lands. A dash, a slide or a knock-back is one more component beside it, and all of
+  it can be set up on an object in Blender.
 
 ![A yellow box figure stands in front of a brown beam; grey stairs lead up to a platform behind it](images/characters/walker-standing.png)
 *The `walker` example: the figure has walked into a beam at head height and stopped.
@@ -41,6 +42,13 @@ means are yours.
   relative to a camera, turning to face the way it goes, a state to read and messages.
 - [The `motor` example](characters/intent.md#the-motor-example): a player, a patrol and a hopper, and no
   call to `walk` anywhere in the game.
+- [The `actors` example](characters/intent.md#the-actors-example): two players and a
+  robot whose intents are written by the engine too, from their actions.
+- [Moves that are not a walk](characters/moves.md): `MoveOverride` (a dash, a slide, a
+  plunge, held still), `MovePush` (a knock-back that walls stop) and `Momentum`, with
+  [the `moves` example](characters/moves.md#the-moves-example).
+- [Characters set up in Blender](characters/from-blender.md): the custom properties
+  that make a `Character`, a `MoveIntent` and their settings on an object.
 - [Related chapters](#related-chapters).
 
 ## The character controller
@@ -106,28 +114,42 @@ Line by line:
 - Over a hole it falls for ever. What a fall means is the game's business: here the
   player goes back to the start, and `rising = 0.0` stops the fall.
 
-### A bigger use: a jump, a fall into water
+### A bigger use: a jump, and a fall
 
-`examples/hopper` crosses a pond on stepping stones. Its walk passes the jump button on
-and treats the water as "back to the start":
+`examples/bumps` walks a yard with a kerb, a ramp and a gap to jump. Its walk passes the
+jump button on, and treats a fall off the yard as "back to the middle":
 
-From `examples/hopper/src/lib.rs`, lines 303-310:
+From `examples/bumps/src/lib.rs`, lines 456-470:
 
 ```rust
-let mut feet = hopper.walk(collision, at.translation, velocity, intent.jump, dt);
-if feet.y < DROWNED {
-    audio.play(sounds.splash, 255);
-    run.splashes += 1;
-    feet = run.start;
-    hopper.rising = 0.0;
+// The stick's "up" is away from the camera, which looks along −z.
+let velocity = Vec3::new(intent.walk.x, 0.0, -intent.walk.y) * SPEED;
+let jumps = intent.jump && character.grounded;
+at.translation = character.walk(
+    &yard.collision,
+    at.translation,
+    velocity,
+    intent.jump,
+    time.delta_secs(),
+);
+// Fallen off the yard: back to the middle of it.
+if at.translation.y < -10.0 {
+    at.translation = Vec3::new(0.0, 0.5, 3.0);
+    character.rising = 0.0;
 }
-at.translation = feet;
 ```
 
-`intent.jump` is `gamepad.just_pressed(GamepadButton::South)`: true on the one frame ✕
-goes down. A jump asked for in the air is ignored, so there is no double jump unless the
-game sets `rising` itself. Setting `character.rising` is also how a spring pad throws a
-character up.
+`intent` here is the example's own resource, filled from the controller one system
+earlier; `intent.jump` is `gamepad.just_pressed(GamepadButton::South)`: true on the one
+frame ✕ goes down. A jump asked for in the air is ignored (`jumps`, which the example
+keeps for its checks, says when one is really made), so there is no double jump unless
+the game sets `rising` itself. Setting `character.rising` is also how a spring pad
+throws a character up.
+
+`bumps` walks by hand on purpose: its own camera and its watcher are chained after
+`walk` in `Update`, so they see where the player is in the same frame. A character
+moved by a `MoveIntent` is walked by the engine after `Update`
+([what runs when](characters/intent.md#the-smallest-working-code)).
 
 The velocity is the game's to make. "Up on the stick is away from the camera" is three
 lines, explained in
@@ -162,7 +184,7 @@ That is cheap, and enough for many games, but build levels around it:
   `walk`, push the character's waist out of that one too, as `examples/gleamway` does
   for its gate:
 
-From `examples/gleamway/src/world.rs`, lines 636-642:
+From `examples/gleamway/src/world.rs`, lines 652-658:
 
 ```rust
 let mut feet = character.walk(collision, at.translation, velocity, jump, seconds);
@@ -243,13 +265,20 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 317 | The default ball: walks a yard, climbs a kerb and a ramp, jumps a gap |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `Character` at `examples/bot/tests/guide.rs` line 554 | Only in the old code its guide test keeps |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 351 | The default ball: walks a yard, climbs a kerb and a ramp, jumps a gap |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211 | The default ball, never jumping: something for three kinds of camera to follow |
-| [`gleamway`](examples/gleamway.md) | `Character` at `examples/gleamway/src/world.rs` line 290 | The game's player; after `walk` it is pushed out of a second `Collision`, the gate |
-| [`hopper`](examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 93 | A small ball (`height` 1.0, `waist` 0.5) that jumps from stone to stone |
+| [`city`](city.md#the-city-example) | `Character` at `examples/city/src/kinds/player.rs` line 44; `CharacterShape` at line 45 | The player's kind: a capsule |
+| [`doors`](levels/flow.md#the-doors-example) | `Character` at `examples/doors/src/lib.rs` line 201 | The one who walks through the doors |
+| [`fields`](tiles/examples.md#the-fields-example) | `Character` at `examples/fields/src/lib.rs` line 71 | A runner, walked by hand across the seams of the tiles |
+| [`gleamway`](examples/gleamway.md) | `Character` at `examples/gleamway/src/world.rs` line 311 | The game's player; after `walk` it is pushed out of a second `Collision`, the gate |
+| [`hopper`](examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 135 | A small ball (`height` 1.0, `waist` 0.5) that jumps from stone to stone, walked by the engine through a `MoveIntent` |
+| [`lod`](lod/examples.md#the-lod-example) | `Character` at `examples/lod/src/lib.rs` line 55 | A runner, walked by hand |
 | [`motor`](characters/intent.md#the-motor-example) | `Character` at `examples/motor/src/lib.rs` line 323; `CharacterShape` at line 324 | A capsule with a ledge guard for the player, walked by the engine; a `Character` alone (the statue) that nothing moves |
+| [`moves`](characters/moves.md#the-moves-example) | `Character` at `examples/moves/src/lib.rs` line 348; `CharacterShape` at line 349 | Three characters shaped as capsules |
 | [`scene`](examples/scene.md) | `Character` at `examples/scene/src/lib.rs` line 124 | A narrower ball under an animated model from Blender; no jump |
-| [`walker`](#the-walker-example) | `Character` at `examples/walker/src/lib.rs` line 260; `CharacterShape` at line 261 | A capsule that crouches and has a ledge guard, walked by the game's own system |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `Character` at `examples/streaming/src/lib.rs` line 54 | A runner, walked by hand |
+| [`walker`](#the-walker-example) | `Character` at `examples/walker/src/lib.rs` line 266; `CharacterShape` at line 267 | A capsule that crouches and has a ledge guard, walked by the game's own system |
 
 The starter that `./x new` makes moves its player the same way.
 
@@ -291,7 +320,7 @@ as above moves exactly as before.
 
 ### The smallest working code
 
-From `examples/walker/src/lib.rs`, lines 260-265:
+From `examples/walker/src/lib.rs`, lines 266-271:
 
 ```rust
 let character = Character {
@@ -312,7 +341,7 @@ let character = Character {
 
 The per-frame code gains one call, `crouch`, before `walk`:
 
-From `examples/walker/src/lib.rs`, lines 379-390:
+From `examples/walker/src/lib.rs`, lines 385-396:
 
 ```rust
 // ○ held: down. Let go: up, if there is room above.
@@ -500,7 +529,7 @@ One file, `examples/walker/src/lib.rs`, in reading order.
 before left behind. `Clock::Frame` makes every frame count as one television frame, so
 a run is the same on every machine ([Display](display.md)).
 
-From `examples/walker/src/lib.rs`, lines 174-193:
+From `examples/walker/src/lib.rs`, lines 180-199:
 
 ```rust
 fn main() {
@@ -529,7 +558,7 @@ fn main() {
 (`block`). All the triangles together become one `Collision`, handed to `Scenes` so
 that the camera can be told about it too.
 
-From `examples/walker/src/lib.rs`, lines 245-255:
+From `examples/walker/src/lib.rs`, lines 251-261:
 
 ```rust
 let mut triangles = Vec::new();
@@ -556,7 +585,7 @@ children of the entity, so they follow its `Transform` and are hidden with it.
 **`control`** copies the controller into a resource, `Intent`, each frame. The d-pad
 stands in for a stick that rests near the middle.
 
-From `examples/walker/src/lib.rs`, lines 346-353:
+From `examples/walker/src/lib.rs`, lines 352-359:
 
 ```rust
 let mut stick = gamepad.left_stick();
@@ -573,7 +602,7 @@ intent.crouch = gamepad.pressed(GamepadButton::East);
 then crouches and walks (the code quoted [above](#the-smallest-working-code-1)), then
 turns the figure to face the way it goes:
 
-From `examples/walker/src/lib.rs`, lines 391-395:
+From `examples/walker/src/lib.rs`, lines 397-401:
 
 ```rust
 // Face the way it walks.
@@ -584,8 +613,11 @@ if velocity.length_squared() > 0.01 {
 ```
 
 All of `control` and `walk` is what [`MoveIntent`](characters/intent.md#characters-moved-by-intent) does
-for you; the [`motor` example](characters/intent.md#the-motor-example) is this example with those two
-systems taken out.
+for you. This example walks by hand on purpose, so that each call and what goes into it
+is in sight; the [`motor` example](characters/intent.md#the-motor-example) is the same
+kind of level with those two systems taken out, and
+[`actors`](characters/intent.md#the-actors-example) takes the reading of the controller
+out as well.
 
 **`aim`, `hide` and `hud`** set the camera's `aim` from L2, put
 [`Hidden`](reference.md#hidden) on the character while the camera is nearer than 0.8 m
@@ -595,7 +627,7 @@ to its head, and write the words CROUCHED, LEDGE, AIM and HIDDEN.
 [`Recording`](input/more.md#recorded-input-and-games-that-play-by-themselves): a list of
 "hold this for so many frames". The comments give the frame each line starts on.
 
-From `examples/walker/src/lib.rs`, lines 120-127:
+From `examples/walker/src/lib.rs`, lines 126-133:
 
 ```rust
 Recording::new()
@@ -611,7 +643,7 @@ Recording::new()
 **`checks`** looks at the character at the frame each part ends (the constants of
 `mod at`) and notes one result. For example, at frame 355:
 
-From `examples/walker/src/lib.rs`, lines 528-535:
+From `examples/walker/src/lib.rs`, lines 534-541:
 
 ```rust
 at::EDGE => note(
@@ -681,22 +713,23 @@ more, in the same file:
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 312 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
-| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
-| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 282 |
-| [The character controller](#the-character-controller) | `Character` at `src/lib.rs` line 260; `CharacterShape` at line 261 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 254; `.collision` at line 370 |
-| [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_ball` at `src/lib.rs` line 479 |
-| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 323 |
-| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 178 |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 179 |
-| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 341; `GamepadButton` at line 351 |
-| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 284 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 117; `self_play` at line 315 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 293 |
-| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 307 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 570 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 318 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 188 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 243; `SceneId` at line 147 |
+| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 288 |
+| [The character controller](#the-character-controller) | `Character` at `src/lib.rs` line 266; `CharacterShape` at line 267 |
+| [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 260; `.collision` at line 376 |
+| [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_ball` at `src/lib.rs` line 485 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 329 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 184 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 185 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 347; `GamepadButton` at line 357 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 290 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 123; `self_play` at line 321 |
+| [Commands, and when changes apply](lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 519 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 256; `Camera3d` at line 299 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 313 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 576 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),
   [`Character`](reference.md#character),
   [`CharacterShape`](reference.md#charactershape),
@@ -730,6 +763,9 @@ in a web page, with its code beside it.
   [walking away from it](camera.md#walking-away-from-the-camera) by hand.
 - [Ledges, grabbing and climbing](climbing.md): what a character can do with a wall
   instead of stopping at it.
+- [Moves that are not a walk](characters/moves.md) and
+  [Characters set up in Blender](characters/from-blender.md): the two other pages of
+  this chapter.
 - [The controller](input.md): sticks, buttons, and the fixed keys of a PC.
 - [Animation](animation.md): clips to play when the `CharacterState` changes.
 - [Levels](levels.md): spawn points, where a character starts.
