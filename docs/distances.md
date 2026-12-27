@@ -145,7 +145,7 @@ within 30 m without saying so.
 In the script that builds the city (`examples/city/make-city.py`) this is one line:
 
 ```python
-put(bin_shape().make("Bin", bin, painted), Kind="Bin", DrawDistance=BIN_DRAW)
+put(bin_shape().make("Bin", bin_, painted), Kind="Bin", DrawDistance=BIN_DRAW)
 ```
 
 and one line in the game makes the property a component, for every kind at once:
