@@ -11,6 +11,43 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **Occluders: what stands behind a large solid thing is not drawn.** `Occluder` on an
+  entity is a box, in the entity's own space, that nothing can be seen through from any
+  side: the box of the entity's mesh (`Occluder::from_mesh()`, with `.margin(metres)`
+  for parts that stick out and `.only()` for a box that is never drawn itself) or one
+  given by its half sizes (`Occluder::new`). With the resource `Occlusion { max_occluders,
+  min_screen_size, every, from }` in the game, each frame the few occluders that cover
+  most of the picture are taken (eight unless told otherwise, sixteen at most), and
+  every mesh in view whose ball is wholly behind one of them is left out before any of
+  its corners are worked on: inside a plane through the camera and each edge of the
+  box's outline, and wholly past one of the box's far sides. It stays spawned and goes
+  on moving, animating and colliding, and carries the marker `Occluded` for the game to
+  read; `OcclusionStats` counts what was used, tested and left out. Covered: every
+  `Mesh3d` (a skinned one by the ball of its pose) and each copy of an `Instances`; not
+  billboards, shadows or particles. An occluder that is not drawn itself (the game's
+  `Hidden`, out of the draw distance), or that the camera is inside or nearer to than
+  its near plane, hides nothing. One occluder at a time: two never work together. No
+  hysteresis: a thing is drawn the frame any of its ball shows. From Blender: the
+  custom property `Occluder`, with `OccluderMargin` and `OccluderOnly`
+  (`app.property::<Occluder>("Occluder")`). `OccluderBox` and `HiddenVolume` are the
+  box in the world and what it hides from a place, for a game's own questions.
+  `Mesh::corner_box()` gives a mesh's box. With the `debug` feature,
+  `draw_occluders` draws each box and a line from everything left out to what hides
+  it. Two jobs, enlisted by the first `Occlusion` or `Occluder`: a game with neither
+  has none of this code (`hello`, `quads` and `rally` are the same size to the byte,
+  for the web and for the console). The draw distance's job now runs one place before
+  the last, so that the occluders' job reads what it left out. (`docs/occluders.md`.)
+  **Not run on a console yet.**
+- **`examples/occluders`.** A street between two rows of six tall blocks, each an
+  occluder by a property in the level, with 588 crates, 90 copies of a bollard, two
+  sliding crates and a swaying reed in the yards behind them: 22 checks. On a walk of
+  185 m everything left out is looked at from the camera (more than 50,000 things) and
+  none could be seen. At eleven places the same view is drawn with occlusion on and
+  off and the two pictures have the same checksum, among them: past a roof that sticks
+  out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
+  with a block the game has hidden, with a draw distance, from a roof and from 400 m
+  above. Over the six street-level places 2,944 triangles are drawn instead of 15,532
+  (82 % fewer). Linked for the console: 2,402 KiB of RAM. **Not run on a console yet.**
 <<<<<<< HEAD
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an

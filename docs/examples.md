@@ -70,6 +70,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
 | [`motor`](#motor) | One feature | Characters moved by intent: a player and a scripted walker share one component | [Moving by intent](collision.md#moving-by-intent-components) |
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
+| [`occluders`](#occluders) | One feature | What stands behind a block of a street is not drawn; the picture is the same with it on and off | [Occluders](occluders.md) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
 | [`platformer`](#platformer) | One feature | Bodies on a tile map: a hero with a forgiving jump, an enemy, things that fall | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
@@ -1096,6 +1097,19 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Console | Not run on a console yet |
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
+
+### `occluders`
+
+Occluders: a street between two rows of tall blocks, with two yards of crates behind them. Each block is an `Occluder` by a custom property in the level; what stands wholly behind one is not drawn, and goes on moving and animating. The camera walks the street, then stops at eleven places where the same view is drawn with occlusion on and off: the two pictures are the same to the pixel, and at street level 82 % fewer triangles are drawn (2,944 instead of 15,532 over six places).
+
+| | |
+|---|---|
+| Run | `./x pc occluders --run` (a window), `./x web occluders --run` (a browser), `./x ps2 occluders --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Right stick: look. Cross: occlusion off and on. Triangle: up above the street and down. Square: the occluders as lines, and a line from everything left out to what hides it. R1 held: run. In a test and on a console the camera walks by itself. |
+| Checks | 22 on a PC (`./x pc occluders --test`) |
+| Console | Not run on a console yet |
+| Guide | [Occluders](occluders.md) |
+| Files | `examples/occluders/src/lib.rs`; `assets/` holds the street and the reed, made by `make-assets.py` |
 
 ## Measuring and diagnosing
 

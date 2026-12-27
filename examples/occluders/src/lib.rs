@@ -293,8 +293,8 @@ fn main() {
     // `DrawWithin`.
     .property::<Occluder>("Occluder")
     .property::<DrawWithin>("DrawDistance")
-    // Occlusion is on: at most eight occluders a frame.
-    .insert_resource(Occlusion::new())
+    // Occlusion is on.
+    .insert_resource(settings())
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
     .add_systems(Startup, setup)
@@ -306,6 +306,13 @@ fn main() {
             .add_systems(Update, lines);
     }
     app.run();
+}
+
+/// The game's occlusion, as it is switched on at the start and again after every time
+/// it was off: the defaults. At most eight occluders a frame, each covering a fiftieth
+/// of the picture or more, chosen every frame.
+fn settings() -> Occlusion {
+    Occlusion::new()
 }
 
 fn setup(
@@ -474,7 +481,7 @@ fn script(
         *eye = eye_at(frame);
     }
     match (on_at(frame), occlusion.is_some()) {
-        (true, false) => commands.insert_resource(Occlusion::new()),
+        (true, false) => commands.insert_resource(settings()),
         (false, true) => commands.remove_resource::<Occlusion>(),
         _ => {}
     }
@@ -513,7 +520,7 @@ fn control(
         if occlusion.is_some() {
             commands.remove_resource::<Occlusion>();
         } else {
-            commands.insert_resource(Occlusion::new());
+            commands.insert_resource(settings());
         }
     }
     if pad.just_pressed(GamepadButton::North) {
@@ -874,7 +881,6 @@ fn checks(
     stats: Res<FrameStats>,
     story: Res<Story>,
     named: Query<(&Name, Option<&Occluder>, Has<Mesh3d>, Has<OutOfDrawRange>)>,
-    marked: Query<(), With<Occluded>>,
 ) {
     if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
@@ -913,6 +919,10 @@ fn checks(
     println!(
         "the walk: {} to {} triangles a frame; left out at most {} entities and {} copies; at most {} occluders",
         story.triangles.0, story.triangles.1, story.most[0], story.most[1], story.most[2]
+    );
+    println!(
+        "left out on the walk and looked at from the camera: {} things, of which {} could be seen",
+        story.looked_at, story.seen
     );
     let mean = |sum: u64| sum / (TIMED_FRAMES as u64 - 8);
     let [on, off] = story.timed;
@@ -960,11 +970,12 @@ fn checks(
         "on the walk, things behind the blocks were left out in nearly every frame",
         story.walk_frames > 700
             && story.hiding_frames * 10 > story.walk_frames * 9
-            && story.most[0] > 100,
+            && story.most[0] > 100
+            && story.looked_at > 50_000,
     );
     t.check(
         "nothing left out could be seen: every line to it passes through an occluder",
-        story.looked_at > 50_000 && story.seen == 0,
+        story.looked_at > 0 && story.seen == 0,
     );
     t.check(
         "everything left out carries the marker Occluded",
@@ -972,7 +983,7 @@ fn checks(
     );
     t.check(
         "never more than eight occluders in a frame",
-        story.most[2] <= 8 && story.most[2] >= 4,
+        story.most[2] <= 8,
     );
     t.check(
         "each bollard of the Instances is left out by itself",

@@ -26,7 +26,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) · [`TileBody`](#tilebody) · [`Move2d`](#move2d) · [`TileKinds`](#tilekinds) · [`TileContact`](#tilecontact) · [`TileSide`](#tileside) · [`TileJumped`](#tilejumped) · [`TileLanded`](#tilelanded) · [`TileBumped`](#tilebumped) · [`sweep_tiles`](#sweep_tiles) · [`TileSweep`](#tilesweep) · [`TileHit`](#tilehit) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`Occlusion`](#occlusion) · [`Occluder`](#occluder) · [`Occluded`](#occluded) · [`OcclusionStats`](#occlusionstats) · [`OccluderBox`](#occluderbox) · [`HiddenVolume`](#hiddenvolume) · [`MAX_OCCLUDERS`](#max_occluders) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) · [`SpringFollow`](#springfollow) · [`spring_toward`](#spring_toward) · [`Follow2d`](#follow2d) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
@@ -113,7 +113,8 @@ run between the first and the second.
 | | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik); and [`Rope`](#rope)s, whose pins are then where this frame put them |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
-| | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
+| | last but one | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
+| | last | An [`Occlusion`](#occlusion) takes out what stands wholly behind an [`Occluder`](#occluder), from where the camera is this frame |
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
@@ -1444,6 +1445,125 @@ the last frame.
 
 `stats.undrawn()` is the list of those entities, in the order of their numbers.
 
+### `Occlusion`
+
+Resource: what stands wholly behind an [`Occluder`](#occluder), as the camera sees it,
+is not drawn. It stays spawned and goes on moving, animating and colliding; only its
+drawing stops, before any of its corners are worked on. Insert it to switch occlusion
+on, insert it again to change it, remove it to switch it off (everything is drawn
+again in the same frame). Nothing happens without an `Occluder`. A game that uses
+neither has none of its code. **Not run on a console yet.** Guide:
+[Occluders](occluders.md).
+
+| Field | Default | |
+|---|---|---|
+| `max_occluders: u8` | 8 | How many occluders a frame uses at most: those that cover most of the picture. Every mesh in view is tested against each. At most [`MAX_OCCLUDERS`](#max_occluders) |
+| `min_screen_size: f32` | 0.02 | The share of the picture (0 to 1) an occluder must cover to be used at all |
+| `every: u8` | 1 | The occluders are chosen once in this many frames; in between the same ones are used from where they and the camera are now |
+| `from: DrawFrom` | `Camera` | Where things are hidden from: see [`DrawFrom`](#drawfrom). Anything but the camera leaves out what the camera can see: it is for looking, from a second camera, at what the game's own would leave out |
+
+`Occlusion::new()` has the defaults; `.max_occluders(count)`, `.min_screen_size(share)`,
+`.every(frames)` and `.from(DrawFrom)` set one field each.
+
+It covers every [`Mesh3d`](#mesh3d) (a skinned one by the ball of its pose this frame)
+and every copy of an [`Instances`](#instances) by itself; not billboards, shadows,
+particles or lights. The game's own [`Hidden`](#hidden) and the draw distance's
+[`OutOfDrawRange`](#outofdrawrange) are left alone. A thing is left out only when its
+whole ball is behind **one** occluder: two occluders never work together.
+
+```rust
+commands.insert_resource(Occlusion::new());
+```
+
+### `Occluder`
+
+Component: a box, in the entity's own space, that nothing can be seen through from any
+side. It moves, turns and grows with the entity. From Blender: the custom property
+`Occluder` (any number but 0: the box of the object's mesh) with `OccluderMargin` and
+`OccluderOnly` beside it, once the game has registered it with
+`app.property::<Occluder>("Occluder")`. Guide:
+[Occluders](occluders.md#3-what-makes-a-good-occluder).
+
+| Field | |
+|---|---|
+| `half: Vec3` | Half the box's size along the entity's own x, y and z, before the entity's scale |
+| `centre: Vec3` | The middle of the box, in the entity's own space |
+| `margin: f32` | Metres taken off each side of the box, in the world: so that thin parts that stick out (eaves, a sign) hide nothing |
+
+| Method | |
+|---|---|
+| `Occluder::new(half)` | A box of these half sizes around the entity's origin |
+| `Occluder::from_mesh()` | The box that holds every corner of the entity's own mesh, measured once, the first time the engine looks at it (it hides nothing in its first frame) |
+| `.at(centre)`, `.margin(metres)` | Set one of the fields |
+| `.only()` | For `from_mesh`: once measured, the [`Mesh3d`](#mesh3d) is taken off the entity, so it is never drawn. For a plain box modelled inside something that is not a box |
+| `.measured()` | Whether the box is known yet |
+| `.in_world(&global_transform)` | The box where it is in the world, margin taken off: an [`OccluderBox`](#occluderbox) |
+
+An occluder is not used while its own entity is not drawn: with [`Hidden`](#hidden) on
+it or above it, with [`OutOfDrawRange`](#outofdrawrange), or while the camera is inside
+it or nearer to it than the corners of the camera's near plane.
+
+```rust
+commands.spawn((Mesh3d::new(tower, GREY), place, Occluder::from_mesh()));
+commands.spawn((Transform::from_xyz(0.0, 4.0, -60.0), Occluder::new(Vec3::new(30.0, 4.0, 12.0))));
+```
+
+### `Occluded`
+
+Component, a marker: on an entity with a [`Mesh3d`](#mesh3d) that is not drawn because
+it is wholly behind an [`Occluder`](#occluder). The engine puts it on and takes it off;
+the game reads it (`Without<Occluded>`, `Added<Occluded>`). It is looked at again every
+frame the entity is in view and in range; out of view or out of the draw distance the
+entity is not tested and keeps the marker it had. Guide:
+[Occluders](occluders.md#5-what-the-game-can-read).
+
+### `OcclusionStats`
+
+Resource, inserted by the engine the first time a game uses an
+[`Occlusion`](#occlusion) or an [`Occluder`](#occluder): what the last frame did.
+
+| Field | |
+|---|---|
+| `used: u32` | Occluders used |
+| `known: u32` | Occluders looked at the last time they were chosen from |
+| `tested: u32` | Meshes and copies tested: those in view and in range |
+| `hidden: u32` | Entities left out |
+| `copies: u32` | Copies of [`Instances`](#instances) left out |
+
+`stats.occluders()` is the list of the occluders used, the one that covers most of the
+picture first; `stats.volumes()` what each of them hid, in the same order
+([`HiddenVolume`](#hiddenvolume)); `stats.undrawn()` the entities left out, in the
+order of their numbers.
+
+### `OccluderBox`
+
+An [`Occluder`](#occluder)'s box where it is in the world, from
+`occluder.in_world(&global_transform)`: `centre: Vec3A`, and `half: [Vec3A; 3]`, from
+the middle to the middle of the sides at +x, +y and +z of the entity. `corners()` is
+its eight corners. `hidden_from(eye, clearance)` is what it hides from a place, a
+[`HiddenVolume`](#hiddenvolume), or `None` when it hides nothing: the eye is inside the
+box, or nearer to it than `clearance` metres.
+
+### `HiddenVolume`
+
+What a box hides from one place: the part of the world wholly behind it. It is a set
+of planes, one through the eye and each edge of the box's outline, and the box's far
+sides. `volume.hides(centre, radius)` says whether a ball is wholly in it. The engine
+uses it for every mesh; a game can ask it anything else ("can the player see this
+point?" for one large wall, without a ray).
+
+```rust
+let wall = Occluder::new(Vec3::new(5.0, 3.0, 0.5)).in_world(&GlobalTransform::IDENTITY);
+let volume = wall.hidden_from(Vec3::new(0.0, 1.0, 10.0), 0.1).unwrap();
+assert!(volume.hides(Vec3::new(0.0, 1.0, -10.0), 1.0));   // behind the wall
+assert!(!volume.hides(Vec3::new(0.0, 1.0, 5.0), 1.0));    // in front of it
+```
+
+### `MAX_OCCLUDERS`
+
+A constant, 16: the most occluders a frame can use, whatever
+`Occlusion::max_occluders` says.
+
 ### `UvScroll`
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
@@ -1511,7 +1631,7 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `.with_corner_colors(Vec<Color>)` | A colour per position (vertex painting), multiplied in too |
 | `.with_bone_weights(Vec<[u8; 3]>)` | For a mesh bent by bones; scenes set this up themselves |
 
-`mesh.triangle_count()` says how many triangles it has. `mesh.ball()` is the ball that holds every corner (its centre in the mesh's own space, and its radius): what the view and the [draw distance](#drawdistance) measure a mesh by.
+`mesh.triangle_count()` says how many triangles it has. `mesh.ball()` is the ball that holds every corner (its centre in the mesh's own space, and its radius): what the view and the [draw distance](#drawdistance) measure a mesh by. `mesh.corner_box()` is the lowest and the highest corner of the box that holds every corner (worked out each time it is asked for): what an [`Occluder`](#occluder) made from its mesh is measured by.
 
 ### `Meshes`
 
@@ -5900,6 +6020,18 @@ and grey while off, and every [`Projectile`](#projectile) in flight.
 
 ```rust
 app.add_systems(Update, bevy_ps2::draw_hit_areas);
+```
+
+#### `draw_occluders`
+
+A system (with the `debug` feature): draws every [`Occluder`](#occluder)'s box, green
+while it is one of those in use and grey while it is not, and for every mesh left out
+a red cross and a line to the occluder that hides it. A red cross on something you can
+see means that box is not solid there. `debug.occluder(&occluder.in_world(&at), color)`
+draws one box. Guide: [Occluders](occluders.md#6-seeing-what-it-does).
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_occluders);
 ```
 
 ### `DebugOverlay`
