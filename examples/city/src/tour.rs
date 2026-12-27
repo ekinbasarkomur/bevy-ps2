@@ -54,6 +54,9 @@ enum Stop {
     Pass,
     /// Stands for so many seconds.
     Look(f32),
+    /// The same, and until the world round the player is in: over a slow device (a
+    /// console that reads through the network) that takes longer.
+    Load(f32),
     /// Counts the triangles with each of [`MEASURES`].
     Measure,
     /// Waits for a car that was lost from sight to come back.
@@ -62,7 +65,7 @@ enum Stop {
 
 /// Where to (x and z), and what happens there.
 const ROUTE: [(f32, f32, Stop); 7] = [
-    (START.x, START.z, Stop::Look(0.6)),
+    (START.x, START.z, Stop::Load(0.6)),
     (88.0, 5.0, Stop::Pass),
     (96.0, 18.0, Stop::Look(0.4)),
     (106.0, 5.0, Stop::Pass),
@@ -102,6 +105,7 @@ fn tour(
     time: Res<Time>,
     stats: Res<FrameStats>,
     counts: Res<Counts>,
+    tiles: Res<Tiles>,
     glow: Res<GlowTexture>,
     mut story: ResMut<Story>,
     mut settings: ResMut<Settings>,
@@ -136,6 +140,7 @@ fn tour(
             Transform::from_xyz(2000.0, 0.0, 0.0),
         ));
     }
+    story.quiet = if tiles.busy() { 0 } else { story.quiet + 1 };
     let Some((x, z, stop)) = ROUTE.get(story.stop) else {
         // Over: the player is the controller's again.
         story.done = Some(stats.frame);
@@ -164,6 +169,8 @@ fn tour(
     let over = match stop {
         Stop::Pass => true,
         Stop::Look(seconds) => waited >= *seconds,
+        // (A tile that has just come in asks for its props a frame later.)
+        Stop::Load(seconds) => waited >= *seconds && story.quiet >= 5,
         Stop::Measure => measure(&mut story, &mut settings, &counts),
         Stop::Car => story.car_back.is_some() || waited >= 5.0,
     };
@@ -283,6 +290,8 @@ pub(crate) struct Story {
     tiles_out: u32,
     spawned: u32,
     despawned: u32,
+    /// Frames in a row without anything being loaded.
+    quiet: u32,
     noted_start: bool,
     far_tile_at_start: bool,
     first_tile_at_end: Option<bool>,

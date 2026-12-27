@@ -39,6 +39,8 @@ const MOST: usize = 64 * 1024;
 pub(crate) enum Ask {
     Open,
     Seek,
+    /// Of a sector or less: all of a small file, or the end of a large one.
+    ReadShort,
     Read,
     Close,
 }
@@ -47,15 +49,15 @@ pub(crate) enum Ask {
 /// how much to read in one go so that the answer is there when the frame needs it.
 pub(crate) struct Link {
     /// Microseconds each kind of question takes: the last time's, or a little less than
-    /// the worst of the times just before it.
-    expected: [u32; 4],
+    /// the worst of the times just before it. 0: none has been put yet.
+    expected: [u32; 5],
     piece: usize,
 }
 
 impl Default for Link {
     fn default() -> Link {
         Link {
-            expected: [0; 4],
+            expected: [0; 5],
             piece: FIRST,
         }
     }
@@ -64,24 +66,27 @@ impl Default for Link {
 impl Link {
     /// Whether a question begun `spent` microseconds into a frame's loading would, by the
     /// last ones, be answered early enough: at most five eighths of the budget over it.
-    /// (The rest up to twice the budget is for an answer later than the last ones.)
+    /// (The rest up to twice the budget is for an answer later than the last ones.) Of a
+    /// kind that has not been put yet, nothing is known: it does not fit.
     pub fn fits(&self, ask: Ask, spent: u32, budget: u32) -> bool {
-        let most = budget as u64 * 13 / 8;
-        spent as u64 + self.expected[ask as usize] as u64 <= most
+        let (most, expected) = (budget as u64 * 13 / 8, self.expected[ask as usize]);
+        expected > 0 && spent as u64 + expected as u64 <= most
     }
 
     /// Notes how long a question took; `whole` for a read of a whole piece, which sets
     /// the length of the next: what would have taken one and a half times the budget,
     /// at least half and at most twice as much, in whole sectors of a disc.
     fn took(&mut self, ask: Ask, micros: u32, whole: bool, budget: u32) {
+        let mut micros = micros.max(1);
+        if whole {
+            let (piece, aim) = (self.piece as u64, budget as u64 * 3 / 2);
+            let fits = (piece * aim / micros as u64).clamp(piece / 2, piece * 2) as usize;
+            self.piece = ((fits + SECTOR / 2) / SECTOR * SECTOR).clamp(2 * SECTOR, MOST);
+            // (At most: a question has a part that does not depend on the length.)
+            micros = (micros as u64 * self.piece as u64 / piece) as u32;
+        }
         let expected = &mut self.expected[ask as usize];
         *expected = micros.max(*expected - *expected / 8);
-        if whole {
-            let aim = budget as u64 * 3 / 2;
-            let fits = self.piece as u64 * aim / micros.max(1) as u64;
-            let fits = fits.clamp(self.piece as u64 / 2, self.piece as u64 * 2) as usize;
-            self.piece = ((fits + SECTOR / 2) / SECTOR * SECTOR).clamp(SECTOR, MOST);
-        }
     }
 }
 
@@ -248,6 +253,7 @@ impl Arriving {
         match self.next {
             Next::Open(_) => Some(Ask::Open),
             Next::End(_) | Next::Back(_) => Some(Ask::Seek),
+            Next::Read(_) if self.size - self.data.len() <= SECTOR => Some(Ask::ReadShort),
             Next::Read(_) => Some(Ask::Read),
             Next::Close(_) => Some(Ask::Close),
             _ => None,
@@ -601,7 +607,7 @@ mod tests {
         // A network: about 1.4 ms a question and 0.5 ms a kilobyte.
         let network = |bytes: usize| 1400 + bytes as u32 / 2;
         let mut link = Link::default();
-        assert!(link.fits(Ask::Read, 6000, 4000));
+        assert!(!link.fits(Ask::Read, 1, 4000));
         for _ in 0..20 {
             let micros = network(link.piece);
             assert!(micros <= 6500);
@@ -618,6 +624,9 @@ mod tests {
         }
         assert_eq!(link.piece, 8 * 1024);
         assert!(link.fits(Ask::Read, 900, 4000));
+        // The other questions have times of their own.
+        link.took(Ask::Seek, 1200, false, 4000);
+        assert!(link.fits(Ask::Seek, 5000, 4000) && !link.fits(Ask::Open, 0, 4000));
         // A quick device: up to 64 KB, but the short end of a file says nothing.
         let mut link = Link::default();
         link.took(Ask::Read, 5, false, 4000);
