@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="724" viewBox="0 0 760 724" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1a1a1a">
   <title>One frame of a game, from start to end</title>
-  <desc>Only in the first frame, before anything else: OnEnter of the first state, then PreStartup, Startup and PostStartup. Then every frame, in this order: First (the engine moves the clock and reads the controller), PreUpdate (the engine loads a part of a level and works out the action map; the game reads input that must change a state in this frame), the state changes (OnExit, OnTransition, OnEnter, only after a state was asked for), FixedUpdate (none, one or several times), Update (the game's systems), PostUpdate (the engine's jobs move things, transforms are passed down to children, then overlaps and the lists for drawing are made), Last (the engine draws, plays sound and waits for the TV). Then the next frame begins.</desc>
+  <desc>Only in the first frame, before anything else: OnEnter of the first state, then PreStartup, Startup and PostStartup. Then every frame, in this order: First (the engine moves the clock and reads the controller), PreUpdate (the engine loads a part of a level, runs the level flow and works out the action map; the game reads input that must change a state in this frame), the state changes (OnExit, OnTransition, OnEnter, only after a state was asked for), FixedUpdate (none, one or several times), Update (the game's systems), PostUpdate (the engine's jobs move things, transforms are passed down to children, then overlaps and the lists for drawing are made), Last (the engine draws, plays sound and waits for the TV). Then the next frame begins.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
@@ -36,8 +36,8 @@
   <text x="96" y="258" text-anchor="middle" font-weight="bold">PreUpdate</text>
   <rect x="186" y="222" width="264" height="62" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
   <rect x="464" y="222" width="276" height="62" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
-  <text x="318" y="249" text-anchor="middle" font-size="12.5">Levels load a part; the action map is</text>
-  <text x="318" y="267" text-anchor="middle" font-size="12.5">worked out.</text>
+  <text x="318" y="249" text-anchor="middle" font-size="12.5">Levels load a part, the level flow runs;</text>
+  <text x="318" y="267" text-anchor="middle" font-size="12.5">the action map is worked out.</text>
   <text x="602" y="249" text-anchor="middle" font-size="12.5">Input that must change a state in this</text>
   <text x="602" y="267" text-anchor="middle" font-size="12.5">frame.</text>
   <line x1="96" y1="284" x2="96" y2="296" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>

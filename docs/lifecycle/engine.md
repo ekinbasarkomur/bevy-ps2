@@ -17,7 +17,8 @@ Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
 | Move anything else by hand | `Update`: change its `Transform` | It is drawn where you put it, in this frame |
 | Start a tween, an animation, a timer | `Update` or a state's `OnEnter` | The engine moves them on after `Update` |
 | React to a hit, an overlap, a trigger | `Update`, reading `OverlapStarted` | The engine writes it after `Update`: you read it in the next frame |
-| React to "landed", "jumped", an animation's event, "level loaded" | `Update`, reading the message | The same: next frame |
+| React to "landed", "jumped", an animation's event | `Update`, reading the message | The same: next frame |
+| React to "level loaded", a phase of the level flow, a menu's choice | `Update`, reading the message | The engine writes these **before** `Update` (in `PreUpdate`): you read them in the same frame |
 | Place a camera after movement | Use the engine's cameras (`FollowCamera` and the others): they run after the characters have moved | For a camera of your own, see [below](#a-camera-of-your-own) |
 | See where things are **after** the engine moved them this frame | `PostUpdate`, `.after(TransformSystems::Propagate)` | Every `Transform` and `GlobalTransform` is this frame's there |
 | Draw something | Nothing to call: spawn an entity with a `Quad`, `Sprite`, `Text`, `Mesh3d` | The engine draws every such entity in `Last` |
@@ -31,11 +32,11 @@ marked ✔.
 | Schedule | The engine | Checked |
 |---|---|---|
 | `First` | Moves `Time` on by the frame. Reads both controller ports; makes the `Gamepad` entities the first time. Drops messages older than a frame | ✔ no `Gamepad` in `Startup`, one in the first `Update`; ✔ a button is "just pressed" for exactly one frame |
-| `PreUpdate` | *Early jobs*: `Levels` unloads and loads a part of a level; the action map is worked out. With `UiPlugin`: menus, the fade and the text box move on | |
+| `PreUpdate` | *Early jobs*: `Levels` unloads and loads a part of a level; `Tiles` loads and gives back tiles; the action map is worked out; and after all of those the level flow: doors taken, the phase, things put on spawn points, `LevelLoaded` and its other messages. With `UiPlugin`: menus, the fade and the text box move on | ✔ in `examples/doors`: `LevelLoaded` is read in `Update` of the frame the level appears, with the traveller on its spawn point |
 | *(state changes, `FixedUpdate`, `Update`: the game's)* | Nothing | |
-| `PostUpdate`, first | *Jobs*, in this order: **1.** animations pose objects (`AnimationPlayer`) · **2.** `Rotate` turns them · **3.** characters with a `MoveIntent` walk · **4.** everything else, in the order the game first used each: tweens, `Delay`, `Cooldown`, sprite animations, animation blends and layers, bone attachments, the level flow, the cameras · **5.** what corrects a finished pose: `FootIk`, `HandIk` | ✔ a tween moves after `Update`; ✔ `Rotate` runs before a tween although the tween came to the game first |
+| `PostUpdate`, first | *Jobs*, in this order: **1.** animations pose objects (`AnimationPlayer`) · **2.** `Rotate` turns them · **3.** characters with a `MoveIntent` walk · **4.** everything else, in the order the game first used each: tweens, `Delay`, `Cooldown`, sprite animations, animation blends and layers, bone attachments, the cameras · **5.** what corrects a finished pose: `FootIk`, `HandIk` | ✔ a tween moves after `Update`; ✔ `Rotate` runs before a tween although the tween came to the game first |
 | `PostUpdate`, then | Transforms are passed down from parents to children: every `GlobalTransform` is set | ✔ after it, the `GlobalTransform` is this frame's |
-| `PostUpdate`, last | *Late jobs*: meshes are bent to their bones (`Skin`), then collider overlaps are found and their messages written, sounds in the world are placed, and the lists for drawing are made (billboards, copies, `Lod`, tile maps, text, particles, shadows, lights, fog, sky), the cameras' shake and blends | ✔ `OverlapStarted` is read in `Update` the frame after |
+| `PostUpdate`, last | *Late jobs*: first, meshes are bent to their bones (`Skin`) and, in a game with a draw distance, the list of what is not drawn is emptied; then collider overlaps are found and their messages written, sounds in the world are placed, and the lists for drawing are made (billboards, copies, `Lod`, tile maps, text, particles, shadows, lights, fog, sky), the cameras' shake and blends; after all of them a `DrawDistance` or `DrawWithin` takes out of this frame's drawing what is too far away (it stays spawned, and moves and collides as before) | ✔ `OverlapStarted` is read in `Update` the frame after |
 | `Last` | Draws the frame, plays its sound, waits for the TV, shows the picture; drives the controllers' motors | ✔ what `Update` or `OnEnter` spawned is drawn in the same frame |
 
 A job is on the engine's list only in a game that uses its component: a game with no
@@ -151,12 +152,13 @@ system chained after that one.
 
 The engine's own systems and job lists have no public names, so a game cannot write
 `.before(..)` or `.after(..)` against them. What you can name is Bevy's
-`TransformSystems::Propagate`. That leaves three places where the order is **open**:
+`TransformSystems::Propagate`. That leaves four places where the order is **open**:
 
 | Where | What is not promised |
 |---|---|
 | A game system in `PostUpdate` with no order, or `.before(TransformSystems::Propagate)` | Whether it runs before or after the engine's jobs (tweens, movers, cameras) |
 | A game system in `PostUpdate`, `.after(TransformSystems::Propagate)` | Whether it runs before or after the late jobs (overlaps, lists for drawing). Places are this frame's either way |
+| A game system in `PreUpdate` | Whether it runs before or after the engine's early jobs. A reader of the level flow's messages there gets them in the same frame or the next (measured in `examples/doors`: the next) |
 | A game system in `First` or `Last` | Whether it runs before or after the controller is read, or the frame is drawn |
 
 So: **`Update` for nearly everything; `PostUpdate` after `Propagate` only to read this

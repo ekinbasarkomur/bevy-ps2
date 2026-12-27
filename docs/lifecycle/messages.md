@@ -139,8 +139,8 @@ component (the score itself), which stays until someone changes it again.
 
 ## The engine's messages come a frame later
 
-The engine writes its own messages (`OverlapStarted`, `LevelLoaded`, `Landed`,
-`AnimationEvent`, `MenuChosen`). Most are written by its jobs, which run **after**
+The engine writes its own messages (`OverlapStarted`, `Landed`, `AnimationEvent`,
+`LevelLoaded`, `MenuChosen`). Most are written by its jobs, which run **after**
 `Update`, so a system in `Update` reads them in the **next** frame. In the example the
 star appears in frame 20, the engine finds that it overlaps the catcher late in frame
 20, and `hits` reads the message in frame 21:
@@ -161,8 +161,11 @@ despawned by the state change at the start of frame 61, and its `OverlapStarted`
 read later in frame 61. **A message can name an entity that is gone.** Look entities
 up with `query.get(entity)` and skip the ones that are not there.
 
-(The engine's menus, fade and text box are the exception: they run in `PreUpdate`, so
-their messages are read in the same frame's `Update`. See [Menus](../ui.md).)
+The exceptions are what the engine does **before** `Update`, in `PreUpdate`: its
+menus, fade and text box ([Menus](../ui.md)), and the level flow. `LevelLoaded`,
+`LevelUnloaded`, `LevelExitTaken` and `LevelPhaseChanged` are read by a system in
+`Update` in the same frame; in `examples/doors`, `LevelLoaded` is read in the frame
+the level appears ([Levels in the cycle](levels.md#runs-when)).
 
 ## Observers: at once
 

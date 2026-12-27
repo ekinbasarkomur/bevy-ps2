@@ -110,6 +110,7 @@ run between the first and the second.
 | | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik) |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
+| | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the

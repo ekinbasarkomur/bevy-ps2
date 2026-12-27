@@ -34,7 +34,7 @@ fn arrive(mut loaded: MessageReader<LevelLoaded>, mut commands: Commands) {
 
 `switch_to` only notes the wish. The engine does the work at the start of the following
 frames, before the game's `Update`, a part each frame, so that a loading screen can
-move meanwhile.
+move meanwhile. `arrive` runs in the same frame the level appears.
 
 ## Runs when
 
@@ -43,22 +43,25 @@ The columns are what a system in `Update` saw in that frame:
 
 | Frame | `levels.scene()` | `LevelPhase` | The game's state | What happened |
 |---|---|---|---|---|
-| 0 | `None` | `Idle` | `Loading` | `setup` asked for the level in `Startup` |
+| 0 | `None` | `Loading` | `Loading` | `setup` asked for the level in `Startup`; the level flow saw it in `PreUpdate` |
 | 1 to 3 | `None` | `Loading` | `Loading` | The level is read a part a frame, in `PreUpdate` |
-| 4 | **the level** | `Loading` | `Loading` | The level was spawned before `Update`; `levels.just_loaded()` is true in this one frame. After `Update` the engine puts things on their spawn points and writes `LevelLoaded` |
-| 5 | the level | `FadingIn` | `Arriving` | **`arrive` reads `LevelLoaded`** |
+| 4 | **the level** | `FadingIn` | `Loading` | All in `PreUpdate`: the level was spawned, things were put on their spawn points, `LevelLoaded` was written. `levels.just_loaded()` is true in this one frame, and **`arrive` reads `LevelLoaded` in it** |
+| 5 | the level | `Idle` | `Arriving` | (The example's first level comes in without a fade, so `FadingIn` lasted one frame) |
 | 6 | the level | `Idle` | `Playing` | `OnEnter(Game::Playing)` ran before `Update` |
 
 Three things to take from it:
 
-- **`LevelLoaded` is read one frame after the level's entities appear**, because the
-  level flow is one of the engine's jobs after `Update`
-  ([The engine's place in the frame](engine.md)). When it is read, things with a
-  `PlaceAtSpawn` are already on their spawn points.
-- **In frame 4 the level is there and nothing is placed yet.** A system that moves the
-  player must not run then. Gate it by the phase or by a state (below), not by
-  `levels.scene().is_some()`.
-- **The phase changes between frames, never inside one.**
+- **`LevelLoaded` is read in the very frame the level's entities appear.** The level
+  flow is one of the engine's early jobs: it runs in `PreUpdate`, after `Levels` has
+  done its part of the frame ([The engine's place in the frame](engine.md)). When the
+  message is read, things with a `PlaceAtSpawn` are already on their spawn points:
+  there is no frame in which the level is there and nothing is placed.
+- **The phase never changes in the middle of `Update`.** It changes in `PreUpdate`.
+- **The game's state was one frame behind the phase** in this run (`FadingIn` and
+  still `Loading` in frame 4; `Idle` and `Arriving` in frame 5). The state follows by a
+  message, and a state asked for is entered at the start of the next frame unless the
+  asking system ran after the level flow in the same `PreUpdate`. That order is not
+  promised: see `follow` below.
 
 Leaving through a door runs the same in reverse first: `Idle` → `FadingOut` (the fade)
 → `Loading` → `FadingIn` → `Idle`, with `LevelExitTaken` and `LevelUnloaded` written on
@@ -118,22 +121,27 @@ fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextSt
 
 Line by line:
 
-- `follow` is in `PreUpdate`: states change between `PreUpdate` and `Update`, so the
-  state is right in the very frame the message is read
-  ([States: when does the change happen](states.md#when-does-the-change-happen)).
+- `follow` is in `PreUpdate`, where the level flow also runs. States change between
+  `PreUpdate` and `Update`
+  ([States: when does the change happen](states.md#when-does-the-change-happen)), so
+  if `follow` runs after the level flow the state changes in the same frame as the
+  phase, and if it runs before, one frame later. A game cannot say which
+  ([what a game cannot order against](engine.md#what-a-game-cannot-order-against)).
+  In the run measured above it ran before: `follow` read "to `FadingIn`" in frame 5,
+  one frame after the phase changed.
 - `loading_word` spawns the word LOADING with `DespawnOnExit(Game::Loading)`: the
   loading screen builds and clears itself.
 - `walk` and `roll` run only in `Game::Playing`: nobody moves while a level is on its
-  way, and never in the frame where nothing is placed yet.
+  way.
 - `arrive` has **no** condition. It must read its message whatever the state is.
 
 ## Where does "once per level" go?
 
 | Place | Runs | Good for |
 |---|---|---|
-| A reader of `LevelLoaded` in `Update` | Once for each level, while the screen is still covered | Spawning what the level needs (as children of `level.root`), counting, starting music |
+| A reader of `LevelLoaded` in `Update` | Once for each level, in the frame the level appears, while the screen is still covered | Spawning what the level needs (as children of `level.root`), counting, starting music |
 | `OnEnter(Game::Playing)` (a state that follows the phase) | Each time play begins: after every level change, when the screen is clear | Showing the level's name, starting a timer, giving control back |
-| `if levels.just_loaded()` in an `Update` system | In the one frame the level appeared, **before** things are on their spawn points | Reading the level's markers; not for anything that needs the player's place |
+| `if levels.just_loaded()` in an `Update` system | In the same frame as the message, without a message to register: things are on their spawn points already | A game that calls `switch_to` itself and does not use the level flow (`examples/levels`) |
 | `Startup` | Once for the game | What outlives every level: the player, the camera, the HUD |
 
 What a level's own file spawns goes with the level by itself. What the game spawns for
@@ -146,8 +154,8 @@ Each row was tried on `examples/doors` (`./x pc doors --test`).
 
 | Change | What happens |
 |---|---|
-| Move `follow` from `PreUpdate` to `Update` | The state is a frame behind the phase all the way: in frame 5 the phase is `FadingIn` and the state still `Loading`; in frame 6 the phase is `Idle` and the state `Arriving`; play begins in frame 7 instead of 6. The example's 13 checks still pass: nothing breaks, the player just waits a frame longer |
-| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` never reads a single `LevelLoaded`: the message is written after `Update` of frame 4, play begins in frame 6, and by then it is gone. No cart is spawned in any level, and 10 of the 13 checks fail |
+| Move `follow` from `PreUpdate` to `Update` | Nothing changed in the run that was tried: the state is `Arriving` in frame 5 and `Playing` in frame 6 either way, and the 13 checks pass. In `PreUpdate` it happened to run before the level flow and read each change a frame later; in `Update` it reads the change in the same frame and the state is entered at the start of the next. `PreUpdate` can be a frame earlier, never later |
+| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` never reads a single `LevelLoaded`: the message is written in frame 4, play begins in frame 6, and by then it is gone. No cart is spawned in any level, and 10 of the 13 checks fail |
 | Leave `LevelFlowPlugin` out | Nothing changes in this example (13 checks pass): its `PlaceAtSpawn` and `LevelExit` components register the messages when they are first used. A game that reads the messages and uses neither component needs the plugin ([Levels](../levels.md#the-phase-and-the-messages)) |
 
 ## Common mistakes

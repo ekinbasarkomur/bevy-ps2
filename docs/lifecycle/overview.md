@@ -34,7 +34,7 @@ and in a browser.
 | `OnEnter(first state)` | once, **before** `Startup` | | What the first screen needs. See [the trap](startup.md#what-is-not-there-yet) |
 | `PreStartup`, `Startup`, `PostStartup` | once, in the first frame | | Setting up: [Startup systems](startup.md) |
 | `First` | every frame | Moves `Time` on, reads the controller, drops old messages | Nothing, as a rule |
-| `PreUpdate` | every frame | Loads a part of a level, works out the action map | Input that must change a [state](states.md) in this same frame |
+| `PreUpdate` | every frame | Loads a part of a level and runs the level flow (doors, spawn points, `LevelLoaded`), works out the action map | Input that must change a [state](states.md) in this same frame |
 | State changes | in the frame after a state was asked for | | `OnExit`, `OnTransition`, `OnEnter`: [States](states.md) |
 | `FixedUpdate` | once for each step of the fixed clock: none, one or several times | | Rules that need a fixed step: [Time and the fixed frame](fixed-frame.md) |
 | `Update` | every frame | Nothing | **The game: nearly every system.** [Update systems](update.md) |
