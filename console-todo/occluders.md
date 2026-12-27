@@ -1,7 +1,7 @@
 # Occluders (`Occluder`, `Occlusion`, `Occluded`)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
-instructions, 2,402 KiB of RAM with its level and the debug lines); never run on one.
+instructions, 2,425 KiB of RAM with its level and the debug lines); never run on one.
 The guide is `docs/occluders.md`.
 
 ## Run

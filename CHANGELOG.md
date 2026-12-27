@@ -47,7 +47,7 @@ on a console yet**.
   out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
   with a block the game has hidden, with a draw distance, from a roof and from 400 m
   above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
-  (82 % fewer). Linked for the console: 2,402 KiB of RAM. **Not run on a console yet.**
+  (82 % fewer). Linked for the console: 2,425 KiB of RAM. **Not run on a console yet.**
 - **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
   own systems had no public names, so a game could not write `.before(..)` or
   `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or

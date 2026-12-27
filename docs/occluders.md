@@ -60,7 +60,12 @@ whole of it in the game's code is one line where the app is built and one functi
 with the settings:
 
 ```rust
+    .add_plugins(Ps2Plugin)
+    // The custom property `Occluder` of an object in Blender becomes its `Occluder`
+    // (with `OccluderMargin` and `OccluderOnly` beside it), `DrawDistance` its
+    // `DrawWithin`.
     .property::<Occluder>("Occluder")
+    .property::<DrawWithin>("DrawDistance")
     // Occlusion is on.
     .insert_resource(settings())
 ```
