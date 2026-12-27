@@ -401,7 +401,7 @@ Messages from `./x` and the tools it runs, before any game starts.
 | `linking abicalls files with non-abicalls files` | Harmless, and hidden by `./x`: see [Architecture](ARCHITECTURE.md#known-harmless-warning) |
 | `r5900-fixup: N instruction(s) the PS2 cannot run in …` | The program contains an instruction the console's CPU lacks (64-bit multiply or divide, double-precision FPU, `ll`/`sc`). The lines above name each one and its address. It should not happen with ordinary Rust code: please report it with the program |
 | `elf-size: the program is larger than the PS2 memory budget allows` | Code and data are over 4 MiB. Build with `--release`; take large `include_bytes!` data out of the program and load it as an asset |
-| `error[E0433]: failed to resolve: use of undeclared crate or module 'std'` | There is no `std` on the console. Use `core::…` and `alloc::…` (`extern crate alloc;`) |
+| `error[E0433]: cannot find module or crate 'std' in this scope` (older compilers: `failed to resolve: use of undeclared crate or module 'std'`) | There is no `std` on the console. Use `core::…` and `alloc::…` (`extern crate alloc;`) |
 | `error: cannot find macro 'println'` / `format` / `vec` | `use ps2_rt::println;` for printing; `use alloc::{format, vec};` for the others |
 | A Bevy crate fails to build for the console | Depend on the individual `bevy_*` crates with `default-features = false`, as the examples' `Cargo.toml` files do. Features that need `std` cannot be used |
 | `make-iso: a and b get the same disc name; rename one of them` | Two asset paths have the same checksum. Rename either |
