@@ -185,9 +185,10 @@ fn script() -> Recording {
     script.tap(DPadDown).tap(South).wait(55);
     // Pause, and TITLE.
     script.tap(Start).taps(DPadDown, 2).tap(South).wait(45);
-    // The options once more: the music back up, for the next run.
+    // The options once more: the music back up, for the next run. Then long enough for the
+    // settings to settle (25 frames) and for a memory card to be written beside the game.
     script.taps(DPadDown, 2).tap(South);
-    script.taps(DPadRight, 5).tap(North).wait(45);
+    script.taps(DPadRight, 5).tap(North).wait(200);
     core::mem::take(&mut script.recording)
 }
 

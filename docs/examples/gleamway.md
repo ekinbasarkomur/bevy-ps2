@@ -926,7 +926,7 @@ to `Game` after the story, to the title (behind the curtain) after the end.
 `demo.rs` holds no game. It holds a second player. `attract` decides once, on the
 title screen:
 
-From `examples/gleamway/src/demo.rs`, lines 204-218:
+From `examples/gleamway/src/demo.rs`, lines 205-219:
 
 ```rust
     demo.waited += 1;
@@ -986,7 +986,7 @@ the picture and the sound of the frame before are complete, listens (`audio.peak
 and looks (`Snapshot`), and when the recording is over it judges everything at once.
 One example of noting and judging:
 
-From `examples/gleamway/src/demo.rs`, lines 434-444:
+From `examples/gleamway/src/demo.rs`, lines 435-445:
 
 ```rust
     if let Some(works) = run.works.and_then(|works| scenes.collision(works)) {

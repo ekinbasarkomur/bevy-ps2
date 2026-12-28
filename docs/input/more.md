@@ -923,7 +923,7 @@ the controller to a player it sees plugged in, as `examples/gleamway` does: in t
 window and on the page the keyboard always counts as plugged in, and a player who asked
 to watch should still get the show.
 
-From `examples/gleamway/src/demo.rs`, lines 205-218:
+From `examples/gleamway/src/demo.rs`, lines 206-219:
 
 ```rust
     let asked = bevy_ps2::self_play_asked();

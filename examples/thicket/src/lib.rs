@@ -759,9 +759,13 @@ fn checks(
 
     // -- The dewdrop ---------------------------------------------------------------------
     let dew = who("Dew.A");
+    // The bar's values are divided here as the game divides them, while it runs: a console
+    // cuts the last bit off (3 / 5 is 0.59999996 there), and the compiler would round it.
+    let full = core::hint::black_box(5.0_f32);
+    let [one, three, four] = [1.0, 3.0, 4.0].map(|now: f32| now / full);
     t.check(
         "the dewdrop gave 2 and was gone: the bar went from a fifth to three fifths",
-        gone(dew).is_some() && story.bar.windows(2).any(|pair| pair == [0.2, 0.6]),
+        gone(dew).is_some() && story.bar.windows(2).any(|pair| pair == [one, three]),
     );
 
     // -- The scarecrow and the deathcap ---------------------------------------------------
@@ -843,7 +847,8 @@ fn checks(
     println!("the bar showed {:?}", story.bar);
     t.check(
         "the bar showed every step: 0.8, 0.6, 0.2, 0.6, 0 and 1",
-        story.bar == [0.8, 0.6, 0.2, 0.6, 0.0, 1.0] && bars.iter().all(|(_, bar)| bar.value == 1.0),
+        story.bar == [four, three, one, three, 0.0, 1.0]
+            && bars.iter().all(|(_, bar)| bar.value == 1.0),
     );
     // (The kit draws a bar as two rectangles, its children: the back, and the filled part.)
     let drawn: Vec<f32> = quads
