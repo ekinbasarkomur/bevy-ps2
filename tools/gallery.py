@@ -177,6 +177,9 @@ class Markdown:
             if not line.strip():
                 at += 1
                 continue
+            if re.match(r"\s*<!--.*-->\s*$", line):    # a mark for a tool: not for the reader
+                at += 1
+                continue
             fence = re.match(r"(\s*)```\s*([\w-]*)", line)
             if fence:
                 indent, body = len(fence.group(1)), []

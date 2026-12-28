@@ -1,0 +1,436 @@
+# How large every example's console program was, version by version: bytes of RAM, as
+# tools/elf-size.py counts them. Written by `tools/size-history.py add`; the tables of
+# docs/program-sizes.md are made from it by `tools/size-history.py write`.
+#
+#   version <version> <date> [the column's heading]
+#   first <example> <the first version that had the example>
+#   <version> <example> <bytes> <how it is known: ci, built or written>
+version 0.7.0 2026-12-17
+version 0.8.0 2026-12-17
+version 0.9.0 2026-12-17
+version 0.10.0 2026-12-18
+version 0.10.1 2026-12-18
+version 0.11.0 2026-12-20
+version 0.12.0 2026-12-20
+version develop 2026-12-28 0.13 (not released)
+first actors develop
+first aim develop
+first aim-targets develop
+first assets 0.8.0
+first auto-lod develop
+first beep 0.8.0
+first bigvram 0.11.0
+first bilin 0.11.0
+first blast develop
+first blends 0.11.0
+first bot develop
+first bricks 0.10.0
+first bumps 0.11.0
+first cameras 0.11.0
+first city develop
+first climb 0.12.0
+first cubes 0.7.0
+first debugs 0.11.0
+first display 0.11.0
+first doors develop
+first draw-distance develop
+first dusk 0.10.1
+first echoes 0.11.0
+first ecs-bench 0.3.0
+first embers 0.11.0
+first extras 0.11.0
+first feet 0.12.0
+first fields develop
+first files 0.2.0
+first fog develop
+first forage 0.10.0
+first fullcolour develop
+first gallery 0.10.0
+first gamepad 0.2.0
+first gleamway 0.11.0
+first grabs develop
+first guards develop
+first hello 0.1.0
+first hitboxes develop
+first hopper 0.10.0
+first jukebox 0.10.0
+first lantern 0.11.0
+first launches 0.10.0
+first layers develop
+first ledges 0.12.0
+first levels 0.11.0
+first lifecycle develop
+first lod develop
+first lod-props develop
+first menu 0.10.0
+first mist 0.11.0
+first mixes 0.11.0
+first models 0.8.0
+first motor develop
+first moves develop
+first music 0.9.0
+first occluders develop
+first oops 0.10.0
+first pictures 0.7.0
+first platformer develop
+first players 0.11.0
+first playground develop
+first projectiles develop
+first puppet 0.10.0
+first quads 0.4.0
+first ragdoll develop
+first rally 0.8.0
+first reactions develop
+first rope develop
+first saves 0.9.0
+first scene 0.9.0
+first screens 0.11.0
+first selftest 0.1.0
+first shades 0.10.0
+first slots 0.11.0
+first sparks 0.10.0
+first spin 0.8.0
+first sprites 0.6.0
+first states develop
+first streaming develop
+first stress 0.10.0
+first surfaces develop
+first sweeps 0.12.0
+first targets 0.12.0
+first texels 0.10.1
+first thicket develop
+first threads 0.8.0
+first tiles 0.11.0
+first trial-bullet 0.11.0
+first trial-own 0.11.0
+first triangle 0.1.0
+first tweens 0.11.0
+first vu1test 0.8.0
+first walker 0.12.0
+first workflow develop
+0.7.0 cubes 1843793 built
+0.7.0 ecs-bench 864941 built
+0.7.0 files 198697 built
+0.7.0 gamepad 211241 built
+0.7.0 hello 184224 built
+0.7.0 pictures 1826769 built
+0.7.0 quads 1857105 built
+0.7.0 selftest 223409 built
+0.7.0 sprites 1853265 built
+0.7.0 triangle 203689 built
+0.8.0 assets 1928465 built
+0.8.0 beep 1879057 built
+0.8.0 cubes 1898385 built
+0.8.0 ecs-bench 864941 built
+0.8.0 files 198825 built
+0.8.0 gamepad 211369 built
+0.8.0 hello 184352 built
+0.8.0 models 1914641 built
+0.8.0 pictures 1883409 built
+0.8.0 quads 1909905 built
+0.8.0 rally 2029585 built
+0.8.0 selftest 223409 built
+0.8.0 spin 180896 built
+0.8.0 sprites 1906193 built
+0.8.0 threads 186912 built
+0.8.0 triangle 203945 built
+0.8.0 vu1test 210217 built
+0.9.0 assets 2243481 built
+0.9.0 beep 2183185 built
+0.9.0 cubes 2208145 built
+0.9.0 ecs-bench 864941 built
+0.9.0 files 198185 built
+0.9.0 gamepad 212649 built
+0.9.0 hello 184352 built
+0.9.0 models 2225169 built
+0.9.0 music 2182041 built
+0.9.0 pictures 2194961 built
+0.9.0 quads 2215313 built
+0.9.0 rally 2334993 built
+0.9.0 saves 2180373 built
+0.9.0 scene 2297753 built
+0.9.0 selftest 223409 built
+0.9.0 spin 180896 built
+0.9.0 sprites 2212497 built
+0.9.0 threads 186912 built
+0.9.0 triangle 204073 built
+0.9.0 vu1test 218793 built
+0.10.0 assets 2360513 ci
+0.10.0 beep 2298553 ci
+0.10.0 bricks 2389817 ci
+0.10.0 cubes 2323897 ci
+0.10.0 ecs-bench 933337 ci
+0.10.0 files 216793 ci
+0.10.0 forage 2397881 ci
+0.10.0 gallery 2505025 ci
+0.10.0 gamepad 231257 ci
+0.10.0 hello 210505 ci
+0.10.0 hopper 2595649 ci
+0.10.0 jukebox 2381505 ci
+0.10.0 launches 2346809 ci
+0.10.0 menu 2681017 ci
+0.10.0 models 2341049 ci
+0.10.0 music 2298049 ci
+0.10.0 oops 236769 ci
+0.10.0 pictures 2307513 ci
+0.10.0 puppet 2500929 ci
+0.10.0 quads 2328761 ci
+0.10.0 rally 2654657 ci
+0.10.0 saves 2293305 ci
+0.10.0 scene 2581057 ci
+0.10.0 selftest 242009 ci
+0.10.0 shades 232537 ci
+0.10.0 sparks 2346809 ci
+0.10.0 spin 210761 ci
+0.10.0 sprites 2329145 ci
+0.10.0 stress 2372665 ci
+0.10.0 threads 211785 ci
+0.10.0 triangle 222169 ci
+0.10.0 vu1test 242009 ci
+0.10.1 assets 2406721 ci
+0.10.1 beep 2343865 ci
+0.10.1 bricks 2439353 ci
+0.10.1 cubes 2370105 ci
+0.10.1 dusk 2577985 ci
+0.10.1 ecs-bench 933337 ci
+0.10.1 files 216793 ci
+0.10.1 forage 2444729 ci
+0.10.1 gallery 2561089 ci
+0.10.1 gamepad 231257 ci
+0.10.1 hello 210505 ci
+0.10.1 hopper 2646081 ci
+0.10.1 jukebox 2427073 ci
+0.10.1 launches 2392633 ci
+0.10.1 menu 2729913 ci
+0.10.1 models 2386489 ci
+0.10.1 music 2343873 ci
+0.10.1 oops 236769 ci
+0.10.1 pictures 2353849 ci
+0.10.1 puppet 2553793 ci
+0.10.1 quads 2371641 ci
+0.10.1 rally 2710849 ci
+0.10.1 saves 2338489 ci
+0.10.1 scene 2633921 ci
+0.10.1 selftest 242009 ci
+0.10.1 shades 232537 ci
+0.10.1 sparks 2392121 ci
+0.10.1 spin 210761 ci
+0.10.1 sprites 2374585 ci
+0.10.1 stress 2417593 ci
+0.10.1 texels 237785 ci
+0.10.1 threads 211785 ci
+0.10.1 triangle 222169 ci
+0.10.1 vu1test 251609 ci
+0.11.0 assets 1686469 ci
+0.11.0 beep 1619517 ci
+0.11.0 bigvram 1644221 ci
+0.11.0 bilin 253145 ci
+0.11.0 blends 232921 ci
+0.11.0 bricks 1716669 ci
+0.11.0 bumps 2196933 ci
+0.11.0 cameras 1975869 ci
+0.11.0 cubes 1650877 ci
+0.11.0 debugs 1956925 ci
+0.11.0 display 1709757 ci
+0.11.0 dusk 2083013 ci
+0.11.0 echoes 1787077 ci
+0.11.0 ecs-bench 931289 ci
+0.11.0 embers 1824061 ci
+0.11.0 extras 2311877 ci
+0.11.0 files 216665 ci
+0.11.0 forage 1766845 ci
+0.11.0 gallery 2002757 ci
+0.11.0 gamepad 233689 ci
+0.11.0 gleamway 3489813 ci
+0.11.0 hello 210377 ci
+0.11.0 hopper 2130885 ci
+0.11.0 jukebox 1724357 ci
+0.11.0 lantern 1825597 ci
+0.11.0 launches 1725949 ci
+0.11.0 levels 2320709 ci
+0.11.0 menu 2356157 ci
+0.11.0 mist 1752765 ci
+0.11.0 mixes 1677757 ci
+0.11.0 models 1667389 ci
+0.11.0 music 1644997 ci
+0.11.0 oops 236385 ci
+0.11.0 pictures 1633597 ci
+0.11.0 players 1742269 ci
+0.11.0 puppet 2017349 ci
+0.11.0 quads 1675581 ci
+0.11.0 rally 2164165 ci
+0.11.0 saves 1626365 ci
+0.11.0 scene 2099013 ci
+0.11.0 screens 2562877 ci
+0.11.0 selftest 281049 ci
+0.11.0 shades 232281 ci
+0.11.0 slots 1804925 ci
+0.11.0 sparks 1670589 ci
+0.11.0 spin 210633 ci
+0.11.0 sprites 1650493 ci
+0.11.0 stress 1701821 ci
+0.11.0 texels 237273 ci
+0.11.0 threads 211785 ci
+0.11.0 tiles 1892029 ci
+0.11.0 trial-bullet 2474173 ci
+0.11.0 trial-own 1794493 ci
+0.11.0 triangle 222169 ci
+0.11.0 tweens 1981245 ci
+0.11.0 vu1test 260057 ci
+0.12.0 assets 1691973 ci
+0.12.0 beep 1621181 ci
+0.12.0 bigvram 1646269 ci
+0.12.0 bilin 253145 ci
+0.12.0 blends 232921 ci
+0.12.0 bricks 1716285 ci
+0.12.0 bumps 2227781 ci
+0.12.0 cameras 2010813 ci
+0.12.0 climb 2195141 ci
+0.12.0 cubes 1651901 ci
+0.12.0 debugs 1960253 ci
+0.12.0 display 1712445 ci
+0.12.0 dusk 2082245 ci
+0.12.0 echoes 1788229 ci
+0.12.0 ecs-bench 931289 ci
+0.12.0 embers 1824573 ci
+0.12.0 extras 2313797 ci
+0.12.0 feet 2083653 ci
+0.12.0 files 216665 ci
+0.12.0 forage 1766461 ci
+0.12.0 gallery 2004421 ci
+0.12.0 gamepad 233689 ci
+0.12.0 gleamway 3531797 ci
+0.12.0 hello 210377 ci
+0.12.0 hopper 2168901 ci
+0.12.0 jukebox 1725253 ci
+0.12.0 lantern 1821629 ci
+0.12.0 launches 1725053 ci
+0.12.0 ledges 2038077 ci
+0.12.0 levels 2325189 ci
+0.12.0 menu 2366141 ci
+0.12.0 mist 1751741 ci
+0.12.0 mixes 1677757 ci
+0.12.0 models 1669181 ci
+0.12.0 music 1644485 ci
+0.12.0 oops 236385 ci
+0.12.0 pictures 1633981 ci
+0.12.0 players 1742269 ci
+0.12.0 puppet 2017989 ci
+0.12.0 quads 1677245 ci
+0.12.0 rally 2163909 ci
+0.12.0 saves 1626877 ci
+0.12.0 scene 2154565 ci
+0.12.0 screens 2570173 ci
+0.12.0 selftest 281049 ci
+0.12.0 shades 232281 ci
+0.12.0 slots 1804029 ci
+0.12.0 sparks 1673533 ci
+0.12.0 spin 210633 ci
+0.12.0 sprites 1651517 ci
+0.12.0 stress 1701309 ci
+0.12.0 sweeps 1963837 ci
+0.12.0 targets 2077261 ci
+0.12.0 texels 237273 ci
+0.12.0 threads 211785 ci
+0.12.0 tiles 1891389 ci
+0.12.0 trial-bullet 2475069 ci
+0.12.0 trial-own 1795133 ci
+0.12.0 triangle 222169 ci
+0.12.0 tweens 1985597 ci
+0.12.0 vu1test 260057 ci
+0.12.0 walker 1956413 ci
+develop actors 1869889 ci
+develop aim 1647041 ci
+develop aim-targets 2106825 ci
+develop assets 1562565 ci
+develop auto-lod 1894857 ci
+develop beep 1496893 ci
+develop bigvram 1524029 ci
+develop bilin 251225 ci
+develop blast 2665689 ci
+develop blends 231897 ci
+develop bot 1879873 ci
+develop bricks 1849537 ci
+develop bumps 2165449 ci
+develop cameras 1867585 ci
+develop city 3121097 ci
+develop climb 2068041 ci
+develop cubes 1530045 ci
+develop debugs 1816001 ci
+develop display 1586493 ci
+develop doors 2689865 ci
+develop draw-distance 2354761 ci
+develop dusk 1933765 ci
+develop echoes 1656009 ci
+develop ecs-bench 877913 ci
+develop embers 1691073 ci
+develop extras 2144329 ci
+develop feet 1933129 ci
+develop fields 2166857 ci
+develop files 215385 ci
+develop fog 1566785 ci
+develop forage 1636417 ci
+develop fullcolour 1518405 ci
+develop gallery 1848649 ci
+develop gamepad 232409 ci
+develop gleamway 3322692 ci
+develop grabs 1953225 ci
+develop guards 2113873 ci
+develop hello 209097 ci
+develop hitboxes 2312921 ci
+develop hopper 2269129 ci
+develop jukebox 1605321 ci
+develop lantern 1687233 ci
+develop launches 1607992 ci
+develop layers 1979337 ci
+develop ledges 1897793 ci
+develop levels 2134473 ci
+develop lifecycle 2418113 ci
+develop lod 2165321 ci
+develop lod-props 1936585 ci
+develop menu 2145601 ci
+develop mist 1624897 ci
+develop mixes 1562941 ci
+develop models 1546813 ci
+develop motor 1905857 ci
+develop moves 1990977 ci
+develop music 1522117 ci
+develop occluders 2383817 ci
+develop oops 235233 ci
+develop pictures 1511485 ci
+develop platformer 1762497 ci
+develop players 1612609 ci
+develop playground 2980441 ci
+develop projectiles 2115921 ci
+develop puppet 1870281 ci
+develop quads 1557821 ci
+develop ragdoll 1990345 ci
+develop rally 2004933 ci
+develop reactions 2648281 ci
+develop rope 2147529 ci
+develop saves 1573048 ci
+develop scene 1995973 ci
+develop screens 2335297 ci
+develop selftest 283865 ci
+develop shades 230745 ci
+develop slots 1718720 ci
+develop sparks 1536065 ci
+develop spin 209353 ci
+develop sprites 1532861 ci
+develop states 2102729 ci
+develop streaming 2137417 ci
+develop stress 1565505 ci
+develop surfaces 1905225 ci
+develop sweeps 1821377 ci
+develop targets 1930193 ci
+develop texels 236249 ci
+develop thicket 3291353 ci
+develop threads 210505 ci
+develop tiles 1756353 ci
+develop trial-bullet 2322237 ci
+develop trial-own 1667389 ci
+develop triangle 221017 ci
+develop tweens 1843137 ci
+develop vu1test 268761 ci
+develop walker 1810753 ci
+develop workflow 2663509 ci

@@ -304,7 +304,8 @@ What the program is made of: `python3 tools/size-by-crate.py target/ps2/release/
 lists its size by crate (code, read-only data, data, zeroed data); given two programs it
 lists the difference by crate and the 30 symbols that changed most. It reads the ELF
 file itself and needs nothing but Python. Read-only data is mostly in constants without
-a symbol, so most of it is listed as "(between symbols)".
+a symbol, so most of it is listed as "(between symbols)". What every example's program
+takes, and took in earlier versions: [How large the programs are](program-sizes.md).
 
 A console program can also be made smaller by the compiler: `./x ps2 <game> --release
 --opt=size-one-unit` optimises it for size and compiles each crate as one piece: about

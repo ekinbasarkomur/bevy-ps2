@@ -680,5 +680,6 @@ layer +672 KiB of which reflection 490) are not comparable with these, crate by 
 - `python3 tools/size-by-crate.py target/ps2/release/<game>.elf` gives a console
   program's size by crate, and given two programs, the difference by crate and the 30
   symbols that changed most.
+- Every example's size, version by version: [How large the programs are](../program-sizes.md).
 
 Back to [How Bevy runs on a PlayStation 2](../bevy-on-ps2.md).

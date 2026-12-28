@@ -57,6 +57,11 @@ jobs:
           for script in tools/*.mjs web/*.js web/gallery/*.js; do node --check "$script"; done
       - name: No dead links, and the reference covers every type
         run: python3 tools/check-docs.py
+      # docs/program-sizes.md against tools/size-history.txt.
+      - name: The page of program sizes is in step with its record
+        run: |
+          python3 tools/size-history.py --self-test
+          python3 tools/size-history.py check
 
   unit:
     name: Unit tests
