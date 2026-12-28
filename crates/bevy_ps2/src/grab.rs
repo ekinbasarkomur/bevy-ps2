@@ -1133,8 +1133,10 @@ mod tests {
             other => panic!("{other:?}"),
         }
         // The same with the ledges of several tiles, where a number carries its tile's slot.
-        let mut tiles = Ledges::default();
-        tiles.pieces = vec![None, Some(ledges.clone())];
+        let tiles = Ledges {
+            pieces: vec![None, Some(ledges.clone())],
+            ..Default::default()
+        };
         assert_eq!(
             vault_check(&collision, &tiles, feet, Vec3::X, &body),
             vault_check(&collision, &ledges, feet, Vec3::X, &body)
