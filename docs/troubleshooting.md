@@ -447,6 +447,7 @@ Symptoms of the PC's window, the test runners and the web page.
 | `Video memory set to 8 MB (a PS2 has 4): what fits now may not fit on the console` | You asked for it (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's `Cargo.toml`). `PS2_VRAM_MB=4` or `?vram=4` gives a PS2's back for one run; see [Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
 | `video memory cannot be 2 MB: whole megabytes from 4 (a PS2's) to 64. Staying at 4 MB`, or `PS2_VRAM_MB=… is not a number of megabytes: …` | The size asked for is not one the software chip takes. The program runs with a PS2's 4 MB |
 | `note: ram_mb and vram_mb in …'s Cargo.toml are for the PC and the web; the console build has …` | `./x ps2` saying that the game's own memory sizes do not apply to it. Nothing is wrong |
+| The game stutters in the window, evenly, about ten times a second, most when the camera turns | It is drawn 50 times a second and your screen shows 60. `PS2_REGION=ntsc` runs it at 60; on a PAL console it is not there ([Three platforms](PLATFORMS.md#does-it-run-evenly)) |
 | The game is slow on the PC in a debug build | The software model of the graphics chip draws every pixel on the CPU. Use `--release` to play; tests set `PS2_FAST=1` and do not wait for real time |
 
 ## The picture

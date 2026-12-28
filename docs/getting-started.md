@@ -416,6 +416,7 @@ switch of the build is in [Settings and environment variables](settings.md).
 | `PS2_CLOCK=frame` | PC | The game's time steps exactly one TV frame per update, so a run repeats to the bit ([Display options](display.md#a-clock-that-steps-one-tv-frame)) |
 | `PS2_ASPECT=wide` | PC | The picture is drawn for a 16:9 TV and the window takes that shape |
 | `PS2_DUMP=file.ppm` | PC | Writes each frame's picture to that file (the last frame stays); with `PS2_DUMP_FRAME=120` as well, only that frame |
+| `PS2_PACE=file.txt` | PC | Writes how long every frame took, to find out [why a game stutters](PLATFORMS.md#does-it-run-evenly) in the window |
 | `PS2_FAST=1` | PC | Does not wait for real time between frames (tests set it) |
 | `PS2_AUDIO_DUMP=file.wav` | PC | Writes the game's sound to that file, with or without a window |
 | `PS2_WINDOW_FRAMES=300` | PC, `--run` | Closes the window after that many frames. Whenever the window closes, one line says how many frames it showed, how many samples went to the sound device and how often the device found none waiting |

@@ -239,21 +239,32 @@ impl Shading {
         }
     }
 
-    /// The colour (R, G, B, A from the low byte) of pixel (x, y).
-    fn at(&self, x: i32, y: i32) -> u32 {
-        let (x, y) = (x as i64, y as i64);
-        // The block's reference pixel: third column of the block in the scan direction,
-        // and the row of the pair (even, odd) that comes first going away from the anchor.
-        let xr = if self.right {
-            self.start + (x - self.start).div_euclid(8) * 8 + 2
-        } else {
-            self.start - (self.start - x).div_euclid(8) * 8 - 2
-        };
+    /// What the pixels of row `y` have in common: per channel, the value at column
+    /// `self.bx` of the block's reference row, moved on to this row.
+    #[inline]
+    fn row(&self, y: i32) -> [i64; 4] {
+        let y = y as i64;
+        // The row of the pair (even, odd) that comes first going away from the anchor.
         let yr = if self.down { y & !1 } else { y | 1 };
+        self.channel
+            .map(|[base, _, gy, _, ly]| base + gy * (yr - self.by) + ly * (y - yr))
+    }
+
+    /// The colour (R, G, B, A from the low byte) of pixel `x` of the row `row` is from.
+    #[inline]
+    fn at(&self, row: &[i64; 4], x: i32) -> u32 {
+        let x = x as i64;
+        // The block's reference pixel: third column of the block in the scan direction.
+        // (`& !7`: down to a multiple of 8, for negative numbers too.)
+        let xr = if self.right {
+            self.start + ((x - self.start) & !7) + 2
+        } else {
+            self.start - ((self.start - x) & !7) - 2
+        };
+        let (block, along) = (xr - self.bx, x - xr);
         let mut rgba = 0;
-        for (i, &[base, gx, gy, lx, ly]) in self.channel.iter().enumerate() {
-            let v =
-                base + gx * (xr - self.bx) + gy * (yr - self.by) + lx * (x - xr) + ly * (y - yr);
+        for (i, (&[_, gx, _, lx, _], row)) in self.channel.iter().zip(row).enumerate() {
+            let v = row + gx * block + lx * along;
             rgba |= ((v >> 10).clamp(0, 255) as u32) << (8 * i);
         }
         rgba
@@ -507,6 +518,13 @@ impl Buffer {
             )
         }
     }
+}
+
+/// Where a pixel that passed the depth test goes: its word of video memory and, if depth
+/// is recorded, the word its depth is in and what that word becomes.
+struct Place {
+    pixel: usize,
+    depth: Option<(usize, u32)>,
 }
 
 /// The texture selected by TEX0.
@@ -1089,42 +1107,82 @@ impl SoftGs {
         mix(0) | mix(8) << 8 | mix(16) << 16 | (source & 0xFF00_0000)
     }
 
-    /// Draws one pixel if it passes the alpha and depth tests, and records its depth. With
-    /// `blended`, it is mixed with the pixel already there (see [`SoftGs::blend`]).
-    fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32, blended: bool) {
-        if rgba >> 24 < self.alpha_least {
-            return;
-        }
+    /// Whether a pixel at this depth passes the depth test: if so, where it goes.
+    #[inline]
+    fn passes(&self, x: i32, y: i32, z: u32) -> Option<Place> {
         let position = y as usize * self.frame_width + x as usize;
+        let pixel = self.frame_page * 2048 + position;
         if let Some(start) = self
             .depth_start
             .filter(|_| self.depth_test || self.depth_write)
         {
             // 16-bit depths, two to a 32-bit word of video memory.
             let (word, shift) = (start + position / 2, (position % 2 * 16) as u32);
-            let Some(stored) = self.vram.get(word).copied() else {
-                return;
-            };
+            let stored = *self.vram.get(word)?;
             let z = z.min(0xFFFF);
             if self.depth_test && z < (stored >> shift & 0xFFFF) {
-                return;
+                return None;
             }
-            if self.depth_write {
-                self.vram[word] = stored & !(0xFFFF << shift) | z << shift;
-            }
+            let depth = stored & !(0xFFFF << shift) | z << shift;
+            Some(Place {
+                pixel,
+                depth: self.depth_write.then_some((word, depth)),
+            })
         } else {
             assert!(
                 !self.depth_test,
                 "softgs: depth test without a depth buffer"
             );
+            Some(Place { pixel, depth: None })
         }
-        let place = self.frame_page * 2048 + position;
-        if let Some(under) = self.vram.get(place).copied() {
-            self.vram[place] = if blended {
+    }
+
+    /// Draws one pixel that has passed the depth test, if it passes the alpha test too,
+    /// and records its depth. With `blended`, it is mixed with the pixel already there
+    /// (see [`SoftGs::blend`]).
+    #[inline]
+    fn write(&mut self, place: Place, rgba: u32, blended: bool) {
+        if rgba >> 24 < self.alpha_least {
+            return;
+        }
+        if let Some((word, depth)) = place.depth {
+            self.vram[word] = depth;
+        }
+        if let Some(under) = self.vram.get(place.pixel).copied() {
+            self.vram[place.pixel] = if blended {
                 self.blend(rgba, under)
             } else {
                 rgba
             };
+        }
+    }
+
+    /// Records one depth for the pixels `x0..=x1` of row `y`: what [`SoftGs::put`] does to
+    /// each, two pixels at a time where it can.
+    fn fill_depth(&mut self, start: usize, x0: i32, x1: i32, y: i32, z: u32) {
+        let z = z.min(0xFFFF);
+        let row = y as usize * self.frame_width;
+        let (mut at, end) = (row + x0 as usize, row + x1 as usize + 1);
+        while at < end {
+            let Some(word) = self.vram.get_mut(start + at / 2) else {
+                return;
+            };
+            if at % 2 == 0 && at + 2 <= end {
+                *word = z << 16 | z;
+                at += 2;
+            } else {
+                let shift = (at % 2 * 16) as u32;
+                *word = *word & !(0xFFFF << shift) | z << shift;
+                at += 1;
+            }
+        }
+    }
+
+    /// The two in one: a pixel whose colour is known already.
+    #[inline]
+    fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32, blended: bool) {
+        if let Some(place) = self.passes(x, y, z) {
+            self.write(place, rgba, blended);
         }
     }
 
@@ -1214,18 +1272,38 @@ impl SoftGs {
         // console: 16 texels over 96 pixels change at pixels 25, 49, 73 (not 24, 48, 72) and
         // 60 texels over 240 pixels at 5, 9, 13 (not 4, 8, 12), while 32 texels over 64 pixels
         // change exactly at 2, 4, 6. (The 32 fraction bits are a choice; 16 and up all match.)
-        let coordinate = |from: i32, to: i32, span: i32, position: i32| {
-            let reciprocal = (1i128 << 32) / span.max(1) as i128;
+        let reciprocal = |span: i32| (1i128 << 32) / span.max(1) as i128;
+        let (across, down) = (reciprocal(bx - ax), reciprocal(by - ay));
+        let coordinate = |from: i32, to: i32, reciprocal: i128, position: i32| {
             from + ((position as i128 * (to - from) as i128 * reciprocal) >> 32) as i32
         };
         // The same coordinate with the fraction bits the bilinear candidate wants: the
         // same product, cut later (so its whole sixteenths are `coordinate`'s).
-        let fine = |from: i32, to: i32, span: i32, position: i32| {
+        let fine = |from: i32, to: i32, reciprocal: i128, position: i32| {
             let more = bilinear::FINE - 4;
-            let reciprocal = (1i128 << 32) / span.max(1) as i128;
             (from << more)
                 + ((position as i128 * (to - from) as i128 * reciprocal) >> (32 - more)) as i32
         };
+        let place = self.frame_page * 2048;
+        // A plain rectangle that looks at no depth (the clearing of the screen is one):
+        // whole rows of one colour, and of one depth if it is recorded.
+        if !textured && !blended && !self.depth_test && b.rgba >> 24 >= self.alpha_least {
+            let depth = self.depth_start.filter(|_| self.depth_write);
+            for y in y0..=y1 {
+                if x0 > x1 {
+                    break;
+                }
+                if let Some(start) = depth {
+                    self.fill_depth(start, x0, x1, y, b.z);
+                }
+                let row = place + y as usize * self.frame_width;
+                let end = (row + x1 as usize + 1).min(self.vram.len());
+                if let Some(row) = self.vram.get_mut(row + x0 as usize..end) {
+                    row.fill(b.rgba);
+                }
+            }
+            return;
+        }
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let mut rgba = b.rgba;
@@ -1235,12 +1313,12 @@ impl SoftGs {
                     let texel = if self.linear {
                         // Measured, not offered to games (see `bilinear`).
                         self.smooth_texel(
-                            fine(au, bu, bx - ax, x * 16 - ax),
-                            fine(av, bv, by - ay, y * 16 - ay),
+                            fine(au, bu, across, x * 16 - ax),
+                            fine(av, bv, down, y * 16 - ay),
                         )
                     } else {
-                        let u = coordinate(au, bu, bx - ax, x * 16 - ax);
-                        let v = coordinate(av, bv, by - ay, y * 16 - ay);
+                        let u = coordinate(au, bu, across, x * 16 - ax);
+                        let v = coordinate(av, bv, down, y * 16 - ay);
                         self.texel(u >> 4, v >> 4)
                     };
                     let modulate = |shift: u32| {
@@ -1325,28 +1403,71 @@ impl SoftGs {
         let y0 = Self::first_pixel(a.y.min(b.y).min(c.y)).max(sy0);
         let y1 = (a.y.max(b.y).max(c.y) >> 4).min(sy1);
 
+        // Going one pixel to the right adds this much to each of the three (`edge` with x
+        // 16 further on), and to the depth's sum of products below.
+        let across = |p: Vertex, q: Vertex| -((q.y - p.y) as i64) * 16;
+        let (step_c, step_a, step_b) = (across(a, b), across(b, c), across(c, a));
+        let (az, bz, cz) = (a.z as i64, b.z as i64, c.z as i64);
+        let step_z = step_a * az + step_b * bz + step_c * cz;
+        let (step_z, step_rest) = (step_z.div_euclid(area), step_z.rem_euclid(area));
+        let texture = self.texture;
+        let bits = (
+            texture.width.trailing_zeros(),
+            texture.height.trailing_zeros(),
+        );
         for y in y0..=y1 {
-            for x in x0..=x1 {
-                let (px, py) = (x as i64 * 16, y as i64 * 16);
-                let wc = edge(a, b, px, py);
-                let wa = edge(b, c, px, py);
-                let wb = edge(c, a, px, py);
-                if wc + bias_ab < 0 || wa + bias_bc < 0 || wb + bias_ca < 0 {
-                    continue;
+            let (px, py) = (x0 as i64 * 16, y as i64 * 16);
+            let wc = edge(a, b, px, py);
+            let wa = edge(b, c, px, py);
+            let wb = edge(c, a, px, py);
+            // The pixels of this row that are inside all three edges: one stretch, found
+            // by dividing instead of by asking each pixel of the row.
+            let (mut first, mut last) = (0, (x1 - x0) as i64);
+            for (value, step) in [
+                (wc + bias_ab, step_c),
+                (wa + bias_bc, step_a),
+                (wb + bias_ca, step_b),
+            ] {
+                if step > 0 {
+                    if value < 0 {
+                        first = first.max((-value + step - 1) / step);
+                    }
+                } else if value < 0 {
+                    last = -1;
+                } else if step < 0 {
+                    last = last.min(value / -step);
                 }
-                let rgba = match &shading {
-                    Some(shading) => shading.at(x, y),
-                    None => flat,
+            }
+            if first > last {
+                continue;
+            }
+            // Depth is blended between the corners like colour is: a sum of products
+            // divided by the area, here as a whole part and a rest that are both moved
+            // on from pixel to pixel. (Inside the triangle nothing in it is negative.)
+            let sum = (wa + step_a * first) * az
+                + (wb + step_b * first) * bz
+                + (wc + step_c * first) * cz;
+            let (mut z, mut rest) = (sum.div_euclid(area), sum.rem_euclid(area));
+            let shading_row = shading.as_ref().map(|shading| shading.row(y));
+            let fog_row = fog.as_ref().map(|fog| fog.row(y));
+            for x in x0 + first as i32..=x0 + last as i32 {
+                let here = z as u32;
+                (z, rest) = (z + step_z, rest + step_rest);
+                if rest >= area {
+                    (z, rest) = (z + 1, rest - area);
+                }
+                // Behind what is there: its colour need not be worked out.
+                let Some(depth) = self.passes(x, y, here) else {
+                    continue;
+                };
+                let rgba = match (&shading, &shading_row) {
+                    (Some(shading), Some(row)) => shading.at(row, x),
+                    _ => flat,
                 };
                 let rgba = if let Some(texturing) = &texturing {
                     // s/w, t/w and 1/w are stepped across the triangle and the first two
                     // divided by the third at each pixel, which gives the
                     // perspective-correct point of the texture.
-                    let texture = self.texture;
-                    let bits = (
-                        texture.width.trailing_zeros(),
-                        texture.height.trailing_zeros(),
-                    );
                     let texel = if self.linear {
                         // Measured, not offered to games (see `bilinear`).
                         let (u, v) = texturing.at(x, y, bits.0, bits.1, bilinear::FINE);
@@ -1362,13 +1483,11 @@ impl SoftGs {
                 } else {
                     rgba
                 };
-                let rgba = match &fog {
-                    Some(fog) => fogged(rgba, fog.at(x, y) & 0xFF, self.fog_color),
-                    None => rgba,
+                let rgba = match (&fog, &fog_row) {
+                    (Some(fog), Some(row)) => fogged(rgba, fog.at(row, x) & 0xFF, self.fog_color),
+                    _ => rgba,
                 };
-                // Depth is blended between the corners like colour is.
-                let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
-                self.put(x, y, z, rgba, blended);
+                self.write(depth, rgba, blended);
             }
         }
     }
@@ -2159,5 +2278,74 @@ mod tests {
     #[should_panic(expected = "video memory must be 4 MB, or whole megabytes up to 64")]
     fn more_memory_than_the_most_is_refused() {
         SoftGs::with_memory(vec![0; MAX_VRAM_WORDS + 1024 * 1024 / 4].leak());
+    }
+
+    /// Two thousand triangles and rectangles of every kind (sizes, edges across the
+    /// window, textures, fog, blending, both tests), drawn by dice. The number is from the
+    /// version of 28 December 2026 that asked every pixel of a triangle's box whether it is
+    /// inside and worked its depth out with a division: finding a row's stretch and moving
+    /// the depth along it must give the same video memory to the last bit.
+    #[test]
+    fn rows_give_what_pixel_by_pixel_gave() {
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        let mut dice = |sides: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) % sides
+        };
+        let mut gs = gs();
+        gs.write_register(
+            gp::XYOFFSET_1,
+            ((2048 - 320) * 16) | ((2048 - 256) * 16) << 32,
+        );
+        // A texture of 64 x 64 dice throws.
+        let (block, quads) = (12_000u64, 64 * 64 / 4);
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (64u64 | 64 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            quads | 2 << 58 | 1 << 15,
+        ];
+        for _ in 0..quads {
+            packet.push((0..4).fold(0, |quad, _| quad << 32 | dice(1 << 32) as u128));
+        }
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 6 << 26 | 6 << 30 | 1 << 34);
+        for _ in 0..2_000 {
+            gs.write_register(gp::ZBUF_1, 432 | 0xA << 24 | dice(2) << 32);
+            let alpha = [0, 0, 1 | 5 << 1 | dice(256) << 4][dice(3) as usize];
+            gs.write_register(gp::TEST_1, 1 << 16 | (1 + dice(2)) << 17 | alpha);
+            gs.write_register(gp::ALPHA_1, [0x44, 0x48, 0x42][dice(3) as usize]);
+            gs.write_register(gp::FOGCOL, dice(1 << 24));
+            let triangle = dice(4) != 0;
+            let kind = if triangle {
+                3 | dice(2) << 3 | dice(2) << 5
+            } else {
+                6 | 1 << 8
+            };
+            gs.write_register(gp::PRIM, kind | dice(2) << 4 | dice(2) << 6);
+            let size = [8, 60, 400, 1_500][dice(4) as usize];
+            let (left, top) = (2_700 + dice(900) - size / 2, 2_800 + dice(760) - size / 2);
+            for _ in 0..if triangle { 3 } else { 2 } {
+                let mut real =
+                    |scale: f32, from: f32| ((dice(1_000) as f32 / scale + from).to_bits()) as u64;
+                let (s, t, q) = (real(400.0, -0.6), real(400.0, -0.6), real(500.0, 0.01));
+                gs.write_register(gp::ST, s | t << 32);
+                gs.write_register(gp::UV, dice(1_024) | dice(1_024) << 16);
+                gs.write_register(gp::RGBAQ, dice(1 << 32) | q << 32);
+                let x = ((left - 1_000) * 16 + dice(size * 16)) & 0xFFFF;
+                let y = ((top - 1_000) * 16 + dice(size * 16)) & 0xFFFF;
+                let deepest = [1 << 16, 1 << 24][dice(2) as usize];
+                let depth = dice(deepest);
+                gs.write_register(gp::XYZ2, x | y << 16 | depth << 32);
+            }
+        }
+        let sum = (gs.vram.iter()).fold(0xCBF2_9CE4_8422_2325u64, |sum, &word| {
+            (sum ^ word as u64).wrapping_mul(0x100_0000_01B3)
+        });
+        assert_eq!(sum, 0x5F35_9272_6000_DD90, "{sum:#018x}");
     }
 }

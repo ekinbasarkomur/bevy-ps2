@@ -4,14 +4,14 @@
 //!
 //! [`HandIk`] is a job (see [`crate::jobs`]): a game that never makes one has none of its
 //! code.
-use crate::ik::{Ankle, Leg, direction, parent_of, rotation_of, two_bone_ik, world_of};
+use crate::ik::{Ankle, Climb, Leg, direction, rotation_of, two_bone_ik};
 use crate::jobs::{self, State};
 use crate::scene::{AnimationPlayer, Scenes};
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
-use bevy_math::{Affine3A, Quat, Vec3, Vec3A};
+use bevy_math::{Quat, Vec3, Vec3A};
 use bevy_transform::components::Transform;
 use core::time::Duration;
 
@@ -114,66 +114,88 @@ type Placing<'w, 's> = (
     Option<Res<'w, Scenes>>,
     Query<'w, 's, (Entity, &'static AnimationPlayer, &'static mut HandIk)>,
     Query<'w, 's, (&'static mut Transform, Option<&'static ChildOf>)>,
+    Local<'s, Climb>,
 );
 
 type Places<'w, 's> = Query<'w, 's, (&'static mut Transform, Option<&'static ChildOf>)>;
 
 fn place_hands(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<Placing>(world, state, |(scenes, mut characters, mut places)| {
-        let Some(scenes) = scenes else { return };
-        for (root, player, mut ik) in &mut characters {
-            let ik = &mut *ik;
-            // Back to the animation's pose what it did not pose again (as FootIk does).
-            for &(entity, before, after) in ik.touched[..ik.touched_count as usize].iter().rev() {
-                if let Ok((mut transform, _)) = places.get_mut(entity)
-                    && *transform == after
+    jobs::with::<Placing>(
+        world,
+        state,
+        |(scenes, mut characters, mut places, mut climb)| {
+            let Some(scenes) = scenes else { return };
+            for (root, player, mut ik) in &mut characters {
+                let ik = &mut *ik;
+                // Back to the animation's pose what it did not pose again (as FootIk does).
+                for &(entity, before, after) in ik.touched[..ik.touched_count as usize].iter().rev()
                 {
-                    *transform = before;
+                    if let Ok((mut transform, _)) = places.get_mut(entity)
+                        && *transform == after
+                    {
+                        *transform = before;
+                    }
                 }
-            }
-            ik.touched_count = 0;
-            ik.solved = 0;
-            if ik.found == Found::Waiting && player.entity(0).is_some() {
-                ik.found = find_bones(&ik.arms, &scenes, player);
-            }
-            let Found::Bones(arms) = ik.found else {
-                continue;
-            };
-            let weight = ik.weight.clamp(0.0, 1.0);
-            if weight <= 0.0 {
-                continue;
-            }
-            let character = world_of(root, &places);
-            let pole = Vec3A::from(rotation_of(&character) * ik.pole);
-            let shoulders = arms.map(|bones| bones[0].map(|e| world_of(e, &places).translation));
-            for side in 0..2 {
-                let (Some(target), [Some(upper), Some(lower), hand]) =
-                    (ik.targets[side], arms[side])
-                else {
+                ik.touched_count = 0;
+                ik.solved = 0;
+                if ik.found == Found::Waiting && player.entity(0).is_some() {
+                    ik.found = find_bones(&ik.arms, &scenes, player);
+                }
+                let Found::Bones(arms) = ik.found else {
                     continue;
                 };
-                let lower_place = world_of(lower, &places);
-                let end = match (&ik.arms[side].ankle, hand) {
-                    (_, Some(hand)) => world_of(hand, &places).translation,
-                    (Ankle::AlongShin(length), _) => {
-                        lower_place.transform_point3a(Vec3A::new(0.0, *length, 0.0))
-                    }
-                    _ => continue,
-                };
-                let shoulder = world_of(upper, &places).translation;
-                let elbow = lower_place.translation;
-                // Out to its own side: away from the other shoulder.
-                let outward = shoulders[1 - side]
-                    .and_then(|other| direction(shoulder - other))
-                    .unwrap_or(Vec3A::ZERO);
-                let target = end.lerp(Vec3A::from(target), weight);
-                let (first, second) =
-                    two_bone_ik(shoulder, elbow, end, target, pole + outward * 0.5);
-                turn_arm(ik, (upper, lower, hand), (first, second), &mut places);
-                ik.solved += 1;
+                let weight = ik.weight.clamp(0.0, 1.0);
+                if weight <= 0.0 {
+                    continue;
+                }
+                climb.forget();
+                let character = climb.world(root, &places);
+                let pole = Vec3A::from(rotation_of(&character) * ik.pole);
+                let shoulders =
+                    arms.map(|bones| bones[0].map(|e| climb.world(e, &places).translation));
+                for side in 0..2 {
+                    let (Some(target), [Some(upper), Some(lower), hand]) =
+                        (ik.targets[side], arms[side])
+                    else {
+                        continue;
+                    };
+                    // (The hand first: the others are on the way up from it.)
+                    let hand_at = hand.map(|hand| climb.world(hand, &places).translation);
+                    let lower_place = climb.world(lower, &places);
+                    let end = match (&ik.arms[side].ankle, hand_at) {
+                        (_, Some(hand)) => hand,
+                        (Ankle::AlongShin(length), _) => {
+                            lower_place.transform_point3a(Vec3A::new(0.0, *length, 0.0))
+                        }
+                        _ => continue,
+                    };
+                    let shoulder = climb.world(upper, &places).translation;
+                    let elbow = lower_place.translation;
+                    // Out to its own side: away from the other shoulder.
+                    let outward = shoulders[1 - side]
+                        .and_then(|other| direction(shoulder - other))
+                        .unwrap_or(Vec3A::ZERO);
+                    let target = end.lerp(Vec3A::from(target), weight);
+                    let (first, second) =
+                        two_bone_ik(shoulder, elbow, end, target, pole + outward * 0.5);
+                    let parents = [Some(upper), Some(lower), hand].map(|bone| {
+                        bone.map_or(Quat::IDENTITY, |bone| {
+                            rotation_of(&climb.above(bone, &places))
+                        })
+                    });
+                    turn_arm(
+                        ik,
+                        (upper, lower, hand),
+                        (first, second),
+                        parents,
+                        &mut places,
+                    );
+                    climb.forget();
+                    ik.solved += 1;
+                }
             }
-        }
-    });
+        },
+    );
 }
 
 /// Puts the two world turns into the bones' own rotations, as FootIk does for a leg.
@@ -181,19 +203,14 @@ fn turn_arm(
     ik: &mut HandIk,
     (upper, lower, hand): (Entity, Entity, Option<Entity>),
     (first, second): (Quat, Quat),
+    // How the parents of the three are turned.
+    [above_upper, above_lower, above_hand]: [Quat; 3],
     places: &mut Places,
 ) {
-    let parent_turn = |entity: Entity, places: &Places| {
-        rotation_of(&parent_of(entity, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places)))
-    };
-    let upper_turn = crate::turn_in_parent(first, parent_turn(upper, places));
-    let lower_turn = crate::turn_in_parent(second, first * parent_turn(lower, places));
-    let hand_turn = hand.map(|hand| {
-        crate::turn_in_parent(
-            (second * first).inverse(),
-            second * first * parent_turn(hand, places),
-        )
-    });
+    let upper_turn = crate::turn_in_parent(first, above_upper);
+    let lower_turn = crate::turn_in_parent(second, first * above_lower);
+    let hand_turn = hand
+        .map(|_| crate::turn_in_parent((second * first).inverse(), second * first * above_hand));
     for (entity, by) in [(upper, upper_turn), (lower, lower_turn)]
         .into_iter()
         .chain(hand.zip(hand_turn))

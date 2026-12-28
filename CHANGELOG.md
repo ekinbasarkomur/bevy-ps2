@@ -355,8 +355,25 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   (2239 KiB, from 1961), `bumps`, `gleamway`, `levels`. What they show is the same; `walker`
   still calls `Character::walk` itself, on purpose.
 - `tools/build-vu.sh` runs on a Mac.
+- **Less work in every frame** (measured on a console with an action game of 250 level objects
+  and a knight of 16 bones; [the table](docs/performance.md#a-frame-of-an-action-game)). The
+  pictures and the answers are the same, to the bit:
+  - transforms are passed down only to what changed: a character under a large level no longer
+    has the whole level looked at. It is one system instead of two, and `quads` and `rally` are
+    10 KB smaller for it;
+  - meshes certainly out of view are left out before they are listed;
+  - `FootIk` and `HandIk` climb a chain of bones once, not once a joint;
+  - a `Ragdoll` asleep leaves its bones alone, and so nothing under them is worked out again;
+  - a walking character asks far less of the floor it stands on.
+- **PC and web draw triangles by rows, not by pixels**: a frame of the same game takes the PC
+  about half as long. (The web has the same code; its time was not measured.)
 
 ### Fixed
+
+- **On a PC the window did not run evenly.** A picture could come 10 ms late because the system
+  woke the game late, or because drawing in software took too long. Now every picture is on time
+  to a tenth of a millisecond, measured over 2,839 frames. `PS2_PACE=<file>` writes how even a
+  run was. ([Does it run evenly?](docs/PLATFORMS.md#does-it-run-evenly).)
 
 - **Falling through the ground of a wide level.** Collision beyond the 64th cell (256 m at 4 m
   cells) was not found. The cells now grow with the level.

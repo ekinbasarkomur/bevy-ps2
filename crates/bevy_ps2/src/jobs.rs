@@ -241,10 +241,10 @@ pub fn with<P: SystemParam + 'static>(
 }
 
 /// Puts a list a job has made for the renderer in the order of its entities' numbers,
-/// to be searched by entity. Entities mostly come out of a query in that order, and
-/// then this only looks. (Otherwise a short sort of its own: the standard library's is
+/// to be searched by entity (or by whatever `entity` makes of an item). Entities mostly
+/// come out of a query in that order, and then this only looks. (Otherwise a short sort of its own: the standard library's is
 /// several kilobytes for each kind of list.)
-pub fn in_entity_order<T>(list: &mut [T], entity: impl Fn(&T) -> Entity) {
+pub fn in_entity_order<T, K: Ord>(list: &mut [T], entity: impl Fn(&T) -> K) {
     if list.is_sorted_by_key(&entity) {
         return;
     }

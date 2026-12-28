@@ -273,15 +273,33 @@ impl Collision {
         let (low, high) = (from.min(to) - reach, from.max(to) + reach);
         let rect = self.rect(low, high)?;
         let mut best: Option<(f32, Vec3A, usize)> = None;
+        // Straight up or down, as a character is lifted over a step and put down again: a
+        // triangle that is not the floor it comes down on waits until that is found, and is
+        // then mostly out of reach (see `beside`). `order` tells which of two touched at
+        // the same time came first, as if none had waited.
+        let upright = half > 0.0 && along.x == 0.0 && along.z == 0.0;
+        let mut waiting = [(0u32, 0u32); 16];
+        let (mut waiters, mut order, mut best_order) = (0, 0u32, 0u32);
         self.each_in(rect, |number, [a, b, c]| {
+            order += 1;
             // Not near the move at all.
             let (tri_low, tri_high) = (a.min(b).min(c), a.max(b).max(c));
             if tri_low.cmpgt(high).any() || low.cmpgt(tri_high).any() {
                 return true;
             }
+            if keeps_off(from, to, radius, half, [a, b, c]) {
+                return true;
+            }
             let limit = best.map_or(1.0, |(time, _, _)| time);
             let found = if half == 0.0 {
                 ball_triangle(from, along, radius, [a, b, c], limit)
+            } else if upright && waiters < waiting.len() {
+                let found = onto_face(from, along, radius, half, [a, b, c], limit);
+                if found.is_none() {
+                    waiting[waiters] = (number as u32, order);
+                    waiters += 1;
+                }
+                found
             } else {
                 capsule_triangle(from, along, radius, half, [a, b, c], limit)
             };
@@ -289,10 +307,27 @@ impl Collision {
                 && best.is_none_or(|(known, _, _)| time < known)
             {
                 best = Some((time, point, number));
+                best_order = order;
             }
             // A touch at the very start cannot be beaten.
             best.is_none_or(|(time, _, _)| time > 0.0)
         });
+        for &(number, order) in &waiting[..waiters] {
+            let triangle = self.triangles[number as usize].map(Vec3A::from);
+            let limit = best.map_or(1.0, |(time, _, _)| time);
+            if beside(from, along * limit, radius, half, triangle) {
+                continue;
+            }
+            if let Some((time, point)) =
+                capsule_triangle(from, along, radius, half, triangle, limit)
+                && best.is_none_or(|(known, _, _)| {
+                    time < known || (time == known && order < best_order)
+                })
+            {
+                best = Some((time, point, number as usize));
+                best_order = order;
+            }
+        }
         let (time, point, triangle) = best?;
         let centre = from + along * time;
         // The point of the shape that touches: on its upright segment, nearest the point.
@@ -662,6 +697,87 @@ pub(crate) fn moving_ball_triangle(
         }
     }
     best
+}
+
+/// Whether an upright capsule (a ball, with `half` 0) that moves from `from` to `to`
+/// certainly stays clear of the triangle, because it stays on one side of its plane, more
+/// than a millimetre off. The full question costs 30 times as much, and most triangles
+/// near a character are the floor it walks along, two millimetres under it.
+#[inline]
+fn keeps_off(from: Vec3A, to: Vec3A, radius: f32, half: f32, [a, b, c]: [Vec3A; 3]) -> bool {
+    let (ab, ac) = (b - a, c - a);
+    let normal = ab.cross(ac);
+    let area = normal.length_squared();
+    // (A sliver's direction is not known well enough to tell.)
+    if area <= 1e-4 * ab.length_squared() * ac.length_squared() {
+        return false;
+    }
+    let reach = (radius + 0.001) * sqrt(area) + half * normal.y.abs();
+    let (start, end) = ((from - a).dot(normal), (to - a).dot(normal));
+    (start > reach && end > reach) || (start < -reach && end < -reach)
+}
+
+/// The usual case of [`capsule_triangle`], found out for a tenth of its price: a capsule
+/// that starts clear of a floor or a ceiling and comes down (or up) on the middle of it.
+/// The time of the touch, or `None` if that is not what happens, and the whole question
+/// has to be asked. (With the point that is touched.)
+///
+/// Of the eight triangles there, only the one stretched towards the capsule can then be
+/// touched first: the others lie behind its plane, and near it only at its edges, which
+/// must be 2 cm away. So the time is the one that triangle gives, by the same function.
+#[inline]
+fn onto_face(
+    p: Vec3A,
+    d: Vec3A,
+    radius: f32,
+    half: f32,
+    [a, b, c]: [Vec3A; 3],
+    limit: f32,
+) -> Option<(f32, Vec3A)> {
+    /// How far inside every edge the touch must be, metres.
+    const MARGIN: f32 = 0.02;
+    let (ab, ac) = (b - a, c - a);
+    let normal = ab.cross(ac);
+    let area = normal.length_squared();
+    // Level enough (30° from upright or more), and no sliver.
+    if normal.y * normal.y < 0.25 * area || area <= 1e-4 * ab.length_squared() * ac.length_squared()
+    {
+        return None;
+    }
+    let length = sqrt(area);
+    let height = (p - a).dot(normal);
+    // On the triangle's front, or on its back; clear of it, and coming nearer.
+    let side = if height > 0.0 { 1.0 } else { -1.0 };
+    if height * side <= (radius + 0.001) * length + half * normal.y.abs()
+        || d.dot(normal) * side >= 0.0
+    {
+        return None;
+    }
+    let up = Vec3A::Y * if normal.y * side > 0.0 { half } else { -half };
+    let face = [a + up, b + up, c + up];
+    let (time, touch) = moving_ball_triangle(p, d, radius, face, limit)?;
+    let within = |from: Vec3A, to: Vec3A| {
+        let edge = to - from;
+        edge.cross(touch - from).dot(normal) >= MARGIN * length * sqrt(edge.length_squared())
+    };
+    if !(within(face[0], face[1]) && within(face[1], face[2]) && within(face[2], face[0])) {
+        return None;
+    }
+    // (As the whole question finds it.)
+    let (at, up) = (p + d * time, Vec3A::Y * half);
+    let (_, _, on_triangle) = segment_triangle(at - up, at + up, [a, b, c]);
+    Some((time, on_triangle))
+}
+
+/// Whether an upright capsule that moves straight up or down by `d` passes the triangle by,
+/// with half a millimetre to spare: all it goes through is a longer capsule, so one
+/// distance says so.
+#[inline(never)]
+#[optimize(speed)]
+fn beside(p: Vec3A, d: Vec3A, radius: f32, half: f32, triangle: [Vec3A; 3]) -> bool {
+    let (low, high) = (d.y.min(0.0) - half, d.y.max(0.0) + half);
+    let (distance, ..) = segment_triangle(p + Vec3A::Y * low, p + Vec3A::Y * high, triangle);
+    distance > (radius + 0.0005) * (radius + 0.0005)
 }
 
 /// [`ball_triangle`] for an upright capsule of `half` height: the capsule touches the
@@ -1168,5 +1284,180 @@ mod tests {
             }
         }
         assert!(hits > 60, "only {hits} hits");
+    }
+
+    /// What `keeps_off` leaves out, the full question finds no touch with either: many
+    /// moves, most of them close along a triangle's plane.
+    #[test]
+    fn what_keeps_off_does_not_touch() {
+        let mut rng = crate::Rng::new(7);
+        let mut left_out = 0;
+        for _ in 0..200_000 {
+            let mut point = |size: f32| {
+                Vec3A::new(
+                    rng.range(-size, size),
+                    rng.range(-size, size),
+                    rng.range(-size, size),
+                )
+            };
+            let far = point(400.0);
+            let [a, b, c] = [point(4.0), point(4.0), point(4.0)].map(|p| p + far);
+            let normal = (b - a).cross(c - a).normalize_or_zero();
+            let (over, turn) = (point(1.0).x.abs(), point(1.0));
+            let (radius, half) = (0.1 + turn.y.abs() * 0.4, (turn.z * 0.8).max(0.0));
+            // Just off the plane, by up to 4 mm more or less than it reaches.
+            let reach = radius + half * normal.y.abs() + 0.004 * turn.x;
+            let from = a + (b - a) * over + (c - a) * point(1.0).y + normal * reach;
+            let along = point(0.5);
+            let along = along - normal * along.dot(normal) * if over < 0.8 { 1.0 } else { 0.0 };
+            if keeps_off(from, from + along, radius, half, [a, b, c]) {
+                left_out += 1;
+                let touch = if half == 0.0 {
+                    ball_triangle(from, along, radius, [a, b, c], 1.0)
+                } else {
+                    capsule_triangle(from, along, radius, half, [a, b, c], 1.0)
+                };
+                assert!(
+                    touch.is_none(),
+                    "{from} {along} {radius} {half} {a} {b} {c}"
+                );
+            }
+        }
+        assert!(left_out > 20_000, "{left_out}");
+    }
+
+    /// `onto_face` says what the whole question says, to the last bit: capsules that come
+    /// down on and up at triangles of all sizes and slopes, far from the level's middle.
+    #[test]
+    fn onto_a_face_is_what_all_the_faces_say() {
+        /// [`capsule_triangle`] without the short way.
+        fn whole(
+            p: Vec3A,
+            d: Vec3A,
+            radius: f32,
+            half: f32,
+            [a, b, c]: [Vec3A; 3],
+            limit: f32,
+        ) -> Option<f32> {
+            let up = Vec3A::Y * half;
+            if segment_triangle(p - up, p + up, [a, b, c]).0 < radius * radius {
+                return Some(-1.0);
+            }
+            let faces = [
+                [a + up, b + up, c + up],
+                [a - up, b - up, c - up],
+                [a - up, b - up, b + up],
+                [a - up, b + up, a + up],
+                [b - up, c - up, c + up],
+                [b - up, c + up, b + up],
+                [c - up, a - up, a + up],
+                [c - up, a + up, c + up],
+            ];
+            let mut best = None;
+            let mut limit = limit;
+            for face in faces {
+                if let Some((time, _)) = moving_ball_triangle(p, d, radius, face, limit) {
+                    limit = time;
+                    best = Some(time);
+                }
+            }
+            best
+        }
+        let mut rng = crate::Rng::new(11);
+        let mut found = 0;
+        for round in 0..300_000 {
+            let mut point = |across: f32, high: f32| {
+                Vec3A::new(
+                    rng.range(-across, across),
+                    rng.range(-high, high),
+                    rng.range(-across, across),
+                )
+            };
+            let far = point(300.0, 40.0);
+            let size = [0.3, 2.0, 8.0][round % 3];
+            let [a, b, c] = [0; 3].map(|_| far + point(size, size * 0.4));
+            let shape = point(1.0, 1.0);
+            let (radius, half) = (0.1 + shape.x.abs() * 0.4, 0.05 + shape.y.abs() * 0.8);
+            let over = (a + b + c) / 3.0 + point(size * 0.5, 0.0);
+            let above = (radius + half + 0.01 + shape.z.abs() * 0.5)
+                * if shape.z > 0.0 { 1.0 } else { -1.0 };
+            let p = over + Vec3A::Y * above * 1.3;
+            let d = point(0.1, 0.05) - Vec3A::Y * above;
+            if let Some((time, _)) = onto_face(p, d, radius, half, [a, b, c], 1.0) {
+                found += 1;
+                assert_eq!(
+                    Some(time.to_bits()),
+                    whole(p, d, radius, half, [a, b, c], 1.0).map(f32::to_bits),
+                    "{p} {d} {radius} {half} {a} {b} {c}"
+                );
+            }
+        }
+        assert!(found > 30_000, "{found}");
+    }
+
+    /// A capsule moved straight up and down over a bumpy ground with walls and slivers,
+    /// asked of the level, gives to the last bit what asking every triangle the whole
+    /// question gives, the first of two equal ones included.
+    #[test]
+    fn up_and_down_is_what_every_triangle_says() {
+        let mut rng = crate::Rng::new(5);
+        let mut triangles = Vec::new();
+        let height = |x: i32, z: i32| ((x * 7 + z * 13) % 5) as f32 * 0.12 * (x > 0) as u32 as f32;
+        for x in -8..8 {
+            for z in -8..8 {
+                let at = |x: i32, z: i32| Vec3::new(x as f32 * 0.7, height(x, z), z as f32 * 0.7);
+                triangles.push([at(x, z), at(x, z + 1), at(x + 1, z + 1)]);
+                triangles.push([at(x, z), at(x + 1, z + 1), at(x + 1, z)]);
+            }
+        }
+        for _ in 0..40 {
+            let mut point = |size: f32| {
+                Vec3::new(
+                    rng.range(-size, size),
+                    rng.range(-size, size),
+                    rng.range(-size, size),
+                )
+            };
+            let at = point(5.0);
+            triangles.push([at, at + point(1.0), at + point(1.0)]);
+        }
+        let level = Collision::from_triangles(triangles);
+        let mut hits = 0;
+        for round in 0..20_000 {
+            let mut from = Vec3::new(
+                rng.range(-5.0, 5.0),
+                rng.range(0.0, 3.0),
+                rng.range(-5.0, 5.0),
+            );
+            // (On the corners and seams too.)
+            if round % 4 == 0 {
+                from.x = (from.x / 0.7).round() * 0.7;
+            }
+            let (radius, half) = (rng.range(0.1, 0.5), rng.range(0.1, 0.7));
+            let to = from + Vec3::Y * rng.range(-2.0, 2.0);
+            let (p, d) = (Vec3A::from(from), Vec3A::from(to) - Vec3A::from(from));
+            let mut best: Option<(f32, Vec3A, usize)> = None;
+            let reach = Vec3A::new(radius, radius + half, radius);
+            let rect = level
+                .rect(p.min(p + d) - reach, p.max(p + d) + reach)
+                .unwrap();
+            level.visit(rect, |number, corners| {
+                let limit = best.map_or(1.0, |(time, ..)| time);
+                if let Some((time, point)) = capsule_triangle(p, d, radius, half, corners, limit)
+                    && best.is_none_or(|(known, ..)| time < known)
+                {
+                    best = Some((time, point, number));
+                }
+                true
+            });
+            let hit = level.sweep_capsule(from, to, radius, half);
+            assert_eq!(
+                hit.map(|hit| (hit.time.to_bits(), hit.point, hit.triangle)),
+                best.map(|(time, point, number)| (time.to_bits(), Vec3::from(point), number)),
+                "{from} {to} {radius} {half}"
+            );
+            hits += hit.is_some() as u32;
+        }
+        assert!(hits > 5_000, "{hits}");
     }
 }

@@ -148,7 +148,7 @@ The size stays 48 bytes. The patch is in `patches/bevy_transform/` (its `PATCH.m
 the one-line difference). The layout is held in three places, so that a new version of
 Bevy or of glam cannot move a field without the build or a test saying so:
 
-From `crates/bevy_ps2/src/transform.rs`, lines 62-72:
+From `crates/bevy_ps2/src/transform.rs`, lines 61-71:
 
 ```rust
 #[cfg(target_arch = "mips64")]
@@ -187,7 +187,7 @@ VU0 came in.
 ([Bevy on the console](inside/bevy-on-the-console.md)). The one product in it goes
 through this function:
 
-From `crates/bevy_ps2/src/transform.rs`, lines 90-102:
+From `crates/bevy_ps2/src/transform.rs`, lines 89-101:
 
 ```rust
 /// `parent * child`, Bevy's `GlobalTransform * Transform`: on VU0 on the console, loading
@@ -247,7 +247,7 @@ way in.
 
 **Meshes at the edge of the view** take one line:
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 1959-1961:
+From `crates/bevy_ps2/src/render3d.rs`, lines 1961-1963:
 
 ```rust
         let to_clip = guard_view_projection * model;

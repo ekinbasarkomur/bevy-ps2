@@ -1078,15 +1078,28 @@ pub(crate) fn draw(
                 );
             }
             objects_3d.clear();
-            objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
-                (*mesh, *at, entity, blend.copied().unwrap_or_default())
-            }));
+            // What is certainly out of view is left out at once (and counted, unless it is
+            // hidden: then it is not even that). Bent meshes have a ball of their own.
+            let sight = crate::render3d::Sight::new(camera);
+            let mut in_view = |entity: Entity, mesh: &Mesh3d, at: &GlobalTransform| {
+                let listed = sight.may_show(&meshes, mesh, at)
+                    || bent.binary_search_by(|(e, ..)| e.cmp(&entity)).is_ok();
+                if !listed && (hidden.is_empty() || hidden.binary_search(&entity).is_err()) {
+                    profile.culled_meshes += 1;
+                }
+                listed
+            };
+            for (entity, mesh, at, blend) in &objects {
+                if in_view(entity, mesh, at) {
+                    objects_3d.push((*mesh, *at, entity, blend.copied().unwrap_or_default()));
+                }
+            }
             // The copies of meshes that are not entities (none, in most games).
-            objects_3d.extend(
-                instances
-                    .iter()
-                    .map(|&(mesh, at, entity)| (mesh, at, entity, Blend::default())),
-            );
+            for &(mesh, at, entity) in instances.iter() {
+                if in_view(entity, &mesh, &at) {
+                    objects_3d.push((mesh, at, entity, Blend::default()));
+                }
+            }
             stats.instances = instances.len() as u32;
             // What is hidden, in a game that has hidden anything.
             if let Some(drop_hidden) = drop_hidden {

@@ -20,6 +20,7 @@
 use crate::jobs::{self, State};
 use crate::scene::{AnimationPlayer, Scenes};
 use alloc::borrow::Cow;
+use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
@@ -341,6 +342,7 @@ type Placing<'w, 's> = (
     Option<Res<'w, Scenes>>,
     Query<'w, 's, (Entity, &'static AnimationPlayer, &'static mut FootIk)>,
     Query<'w, 's, (&'static mut Transform, Option<&'static ChildOf>)>,
+    Local<'s, Climb>,
 );
 
 /// Where `entity` is in the world now, from the `Transform`s of it and its parents
@@ -349,18 +351,78 @@ pub(crate) fn world_of(
     entity: Entity,
     places: &Query<(&mut Transform, Option<&ChildOf>)>,
 ) -> Affine3A {
-    let mut place = Affine3A::IDENTITY;
-    let mut at = Some(entity);
-    // (A limit, in case of a loop.)
-    for _ in 0..64 {
-        let Some(this) = at else { break };
-        let Ok((transform, parent)) = places.get(this) else {
-            break;
-        };
-        place = transform.compute_affine() * place;
-        at = parent.map(ChildOf::parent);
+    let mut climb = Climb::default();
+    climb.world(entity, places)
+}
+
+/// The most parents looked at, in case of a loop.
+const HIGHEST: usize = 64;
+
+/// The way from a bone up to the root it hangs from, with each one's own matrix: a limb's
+/// joints are all on the way up from its end, so the hierarchy is climbed once for the
+/// hand and the elbow and the shoulder are found on the way.
+///
+/// Good for as long as no `Transform` on the way changes: [`Climb::forget`] it then.
+#[derive(Default)]
+pub(crate) struct Climb(Vec<(Entity, Affine3A)>);
+
+impl Climb {
+    /// What was climbed counts no more: something on the way has moved.
+    pub(crate) fn forget(&mut self) {
+        self.0.clear();
     }
-    place
+
+    /// Where `entity` is in the world now (see [`world_of`]).
+    pub(crate) fn world(
+        &mut self,
+        entity: Entity,
+        places: &Query<(&mut Transform, Option<&ChildOf>)>,
+    ) -> Affine3A {
+        let from = self.find(entity, places);
+        self.from(from)
+    }
+
+    /// Where the parent of `entity` is; no place at all if it has none.
+    pub(crate) fn above(
+        &mut self,
+        entity: Entity,
+        places: &Query<(&mut Transform, Option<&ChildOf>)>,
+    ) -> Affine3A {
+        let from = self.find(entity, places);
+        self.from(from + 1)
+    }
+
+    /// Where on the way `entity` is: climbed from there if it is not on it.
+    fn find(
+        &mut self,
+        entity: Entity,
+        places: &Query<(&mut Transform, Option<&ChildOf>)>,
+    ) -> usize {
+        if let Some(found) = self.0.iter().position(|(on, _)| *on == entity) {
+            return found;
+        }
+        self.0.clear();
+        let mut at = Some(entity);
+        while let Some(this) = at
+            && self.0.len() < HIGHEST
+            && let Ok((transform, parent)) = places.get(this)
+        {
+            self.0.push((this, transform.compute_affine()));
+            at = parent.map(ChildOf::parent);
+        }
+        0
+    }
+
+    /// The matrices from number `from` up, multiplied: from the bone's own side, as they
+    /// were before there was a list of them, so that nothing rounds otherwise.
+    fn from(&self, from: usize) -> Affine3A {
+        let Some(((_, first), above)) = self.0.get(from..).and_then(<[_]>::split_first) else {
+            return Affine3A::IDENTITY;
+        };
+        above.iter().fold(*first, |place, (_, parent)| {
+            ps2_rt::vu0::affine_mul_affine(parent, &place)
+        })
+    }
 }
 
 pub(crate) fn parent_of(
@@ -373,30 +435,45 @@ pub(crate) fn parent_of(
 /// Places the feet of every [`FootIk`].
 fn place_feet(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
-    jobs::with::<Placing>(world, state, |(scenes, mut characters, mut places)| {
-        let Some(scenes) = scenes else { return };
-        for (root, player, mut ik) in &mut characters {
-            let ik = &mut *ik;
-            // What the animation did not pose again since last frame goes back to the
-            // animation's pose: the change is made afresh every frame, never piled up.
-            for &(entity, before, after) in ik.touched[..ik.touched_count as usize].iter().rev() {
-                if let Ok((mut transform, _)) = places.get_mut(entity)
-                    && *transform == after
+    jobs::with::<Placing>(
+        world,
+        state,
+        |(scenes, mut characters, mut places, mut climb)| {
+            let Some(scenes) = scenes else { return };
+            for (root, player, mut ik) in &mut characters {
+                let ik = &mut *ik;
+                // What the animation did not pose again since last frame goes back to the
+                // animation's pose: the change is made afresh every frame, never piled up.
+                for &(entity, before, after) in ik.touched[..ik.touched_count as usize].iter().rev()
                 {
-                    *transform = before;
+                    if let Ok((mut transform, _)) = places.get_mut(entity)
+                        && *transform == after
+                    {
+                        *transform = before;
+                    }
                 }
+                ik.touched_count = 0;
+                ik.solved = 0;
+                if ik.found == Found::Waiting {
+                    ik.found = find_bones(ik, &scenes, player);
+                }
+                let Found::Bones(pelvis, legs) = ik.found else {
+                    continue;
+                };
+                climb.forget();
+                place_one(
+                    ik,
+                    root,
+                    pelvis,
+                    legs,
+                    &scenes,
+                    &mut places,
+                    &mut climb,
+                    seconds,
+                );
             }
-            ik.touched_count = 0;
-            ik.solved = 0;
-            if ik.found == Found::Waiting {
-                ik.found = find_bones(ik, &scenes, player);
-            }
-            let Found::Bones(pelvis, legs) = ik.found else {
-                continue;
-            };
-            place_one(ik, root, pelvis, legs, &scenes, &mut places, seconds);
-        }
-    });
+        },
+    );
 }
 
 fn find_bones(ik: &FootIk, scenes: &Scenes, player: &AnimationPlayer) -> Found {
@@ -434,6 +511,8 @@ struct Joints {
     hip: Vec3A,
     knee: Vec3A,
     ankle: Vec3A,
+    /// How the parents of the thigh, the shin and the foot are turned.
+    parents: [Quat; 3],
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -444,10 +523,11 @@ fn place_one(
     legs: [[Option<Entity>; 3]; 2],
     scenes: &Scenes,
     places: &mut Query<(&mut Transform, Option<&ChildOf>)>,
+    climb: &mut Climb,
     seconds: f32,
 ) {
     let weight = ik.weight.clamp(0.0, 1.0);
-    let character = world_of(root, places);
+    let character = climb.world(root, places);
     let floor = character.translation.y;
     // 1 and 2: how far each foot should rise, from the floor under its ankle.
     let mut joints = [None, None];
@@ -456,9 +536,11 @@ fn place_one(
         let (Some(hip), Some(knee)) = (bones[0], bones[1]) else {
             continue;
         };
-        let knee_place = world_of(knee, places);
-        let ankle = match (&ik.legs[side].ankle, bones[2]) {
-            (_, Some(foot)) => world_of(foot, places).translation,
+        // (The foot first: the others are on the way up from it.)
+        let foot = bones[2].map(|foot| climb.world(foot, places).translation);
+        let knee_place = climb.world(knee, places);
+        let ankle = match (&ik.legs[side].ankle, foot) {
+            (_, Some(foot)) => foot,
             (Ankle::AlongShin(length), _) => {
                 knee_place.transform_point3a(Vec3A::new(0.0, *length, 0.0))
             }
@@ -469,9 +551,20 @@ fn place_one(
             (ground - floor).clamp(-ik.max_drop, ik.max_lift)
         });
         joints[side] = Some(Joints {
-            hip: world_of(hip, places).translation,
+            hip: climb.world(hip, places).translation,
             knee: knee_place.translation,
             ankle,
+            // (Now, while the way up is known. What happens below does not turn them:
+            // the hips are only moved down, and a leg is not under the other.)
+            parents: if weight > 0.0 {
+                [Some(hip), Some(knee), bones[2]].map(|bone| {
+                    bone.map_or(Quat::IDENTITY, |bone| {
+                        rotation_of(&climb.above(bone, places))
+                    })
+                })
+            } else {
+                [Quat::IDENTITY; 3]
+            },
         });
     }
     let share = if ik.follow > 0.0 {
@@ -510,7 +603,13 @@ fn place_one(
     let pole = Vec3A::from(rotation_of(&character) * ik.pole);
     // 4. Each leg.
     for (side, joints) in joints.iter().enumerate() {
-        let Some(Joints { hip, knee, ankle }) = joints else {
+        let Some(Joints {
+            hip,
+            knee,
+            ankle,
+            parents: [thigh_parent, shin_parent, foot_parent],
+        }) = joints
+        else {
             continue;
         };
         let [Some(thigh), Some(shin), foot] = legs[side] else {
@@ -530,26 +629,12 @@ fn place_one(
         let (first, second) = two_bone_ik(hip, knee, ankle, target, bend);
         // Into each bone's own rotation (the parents' turns in the world are as the
         // animation left them; moving the hips down does not turn them).
-        let turn =
-            |entity: Entity, by: Quat, places: &Query<(&mut Transform, Option<&ChildOf>)>| {
-                let parent =
-                    parent_of(entity, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places));
-                turn_in_parent(by, rotation_of(&parent))
-            };
-        let thigh_turn = turn(thigh, first, places);
+        let thigh_turn = turn_in_parent(first, *thigh_parent);
         // The shin's parent has just been turned by `first` as well.
-        let shin_parent =
-            parent_of(shin, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places));
-        let shin_turn = turn_in_parent(second, first * rotation_of(&shin_parent));
+        let shin_turn = turn_in_parent(second, first * *shin_parent);
         // The foot's parent is turned by both: undo that, so it keeps its turn.
-        let foot_turn = foot.map(|foot| {
-            let parent =
-                parent_of(foot, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places));
-            turn_in_parent(
-                (second * first).inverse(),
-                second * first * rotation_of(&parent),
-            )
-        });
+        let foot_turn =
+            foot.map(|_| turn_in_parent((second * first).inverse(), second * first * *foot_parent));
         for (entity, by) in [(thigh, thigh_turn), (shin, shin_turn)]
             .into_iter()
             .chain(foot.zip(foot_turn))

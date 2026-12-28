@@ -3,8 +3,8 @@
 # its builds differ by the paths in panic messages, so if CI's figures differ, record
 # CI's here.
 web hello 27968 2048
-web quads 1231807 6144
-web rally 1523289 6144
+web quads 1221724 6144
+web rally 1512073 6144
 ps2 hello 208969 2048
-ps2 quads 1214397 6144
-ps2 rally 1468613 6144
+ps2 quads 1211965 6144
+ps2 rally 1466053 6144

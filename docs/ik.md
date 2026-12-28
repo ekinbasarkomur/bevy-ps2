@@ -646,7 +646,10 @@ sentence):
 
 ### What it costs
 
-Console status: **passed on a console**, in `climb` (27 December 2026); not measured.
+Console status: **passed on a console**, in `climb` (27 December 2026). Measured there on 28
+December 2026 in an action game with a knight of 16 bones: 0.5 ms a frame with both hands
+held to points, 0.1 ms on average over a run in which they mostly are not. (`FootIk` on the
+same knight: 0.3 ms.)
 
 For each arm with a target: about half a dozen places worked out from the bones'
 parents, one solve, and two or three bones' `Transform`s changed. An arm without a

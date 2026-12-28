@@ -51,9 +51,11 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
+mod in_view;
 mod point_light;
 mod shadow_fit;
 mod sky_picture;
+pub(crate) use in_view::Sight;
 pub(crate) use point_light::Lamp;
 pub use point_light::PointLight;
 pub use sky_picture::SkyPicture;

@@ -109,6 +109,7 @@ a web page has [its own](#4-options-in-a-web-pages-address).
 | `PS2_DUMP` | a file name ending in `.ppm` | not set | Writes each frame's picture to that file; the last frame stays | [Three platforms](PLATFORMS.md#seeing-the-picture) |
 | `PS2_DUMP_FRAME` | a frame number | every frame | With `PS2_DUMP`: only that frame is written | [Three platforms](PLATFORMS.md#seeing-the-picture) |
 | `PS2_AUDIO_DUMP` | a file name ending in `.wav` | not set | Writes the game's sound to that file, with or without a window | [Sound and music](audio.md) |
+| `PS2_PACE` | a file name | not set | Writes a line for every frame when the program ends: how long it took, and what with | [Three platforms](PLATFORMS.md#does-it-run-evenly) |
 | `PS2_WINDOW_FRAMES` | a number of frames | not set | With `--run`: closes the window after that many frames | [Getting started](getting-started.md#environment-variables) |
 | `PS2_SELF_PLAY` | `1` | not set | With `--run`: the game plays by itself, as its test does. The window sets it when you press F1 | [Input](input/more.md#games-that-play-by-themselves) |
 
