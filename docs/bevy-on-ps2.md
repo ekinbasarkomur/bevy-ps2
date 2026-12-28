@@ -132,16 +132,15 @@ engine's own code instead. When a Bevy release has the fix, the patch folder and
 Honestly, from the [roadmap](ROADMAP.md):
 
 - **Only a console can say how fast something is.** PC and web check correctness and limits,
-  never speed. Almost every example passed its checks on a console on 27 December 2026, but
-  only some have been timed there, nobody has watched or played most of them on a TV, and none
-  has been started from a disc or a USB stick. `console-todo/` lists what is still to be
-  tried.
+  never speed. Every example that reports checks has passed them on a console, the last on 28
+  December 2026, but only some have been timed there, nobody has watched or played most of
+  them on a TV, and none has been started from a disc or a USB stick. `console-todo/` lists
+  what is still to be tried.
 - **Pictures are not exact everywhere.** Rectangles, sprites and colour-shaded triangles come
   out the same on PC, web and console, bit for bit. Textured triangles differ in the last bit
-  of a gradient in about one triangle in twenty; additive and subtractive blending and fog are
-  drawn by the software model from the chip's documentation and are not measured yet, and a
-  picture with fog is known to differ a little ([chapter
-  4](inside/three-platforms.md#5-what-is-not-exact-yet)).
+  of a gradient in about one triangle in twenty; fog is drawn by the software model from the
+  chip's documentation and is not measured yet, and a picture with fog is known to differ a
+  little ([chapter 4](inside/three-platforms.md#5-what-is-not-exact-yet)).
 - **Floats are not the same number everywhere.** The console's FPU is not IEEE 754, so
   game logic that compares floats exactly can come out differently on a PC.
 - **Bevy's full feature set does not fit.** Reflection, scenes, the stock renderer, UI

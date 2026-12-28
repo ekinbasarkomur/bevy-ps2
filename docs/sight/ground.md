@@ -309,7 +309,8 @@ words looked for are the ones in this sentence):
 
 - One probe an object, straight down in the world, whatever way the object is turned.
 - The exporter must have **Include → Custom Properties** on, or nothing arrives.
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 
 ## Related chapters
 

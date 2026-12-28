@@ -703,8 +703,7 @@ this sentence):
 - Point lights worked out per corner (a pool of light on a big mesh), and spot lights.
 - Point lights placed in Blender: only Sun lights are exported.
 - Several pictures side by side for a sky that does not repeat.
-- Smooth (bilinear) textures on meshes: prepared for a measurement on a console, not
-  offered.
+- Smooth (bilinear) textures on meshes: measured on a console, not offered.
 - Shadows that things cast on each other.
 
 See the [roadmap](ROADMAP.md). Four things that an older version of this page listed

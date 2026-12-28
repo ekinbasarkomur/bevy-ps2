@@ -438,9 +438,8 @@ follows the parent. The [`Camera2d`](#camera2d) scrolls all of it.
 
 The guide to the parts below, step by step, is [2D games](2d.md). `Flip`, `SpriteSheet`,
 `SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are shown by
-`examples/tiles` (28 of its 29 checks passed on a console on 27 December 2026; a sprite was a
-pixel off, which is mended and has not run there again), and `TileBody`, `Move2d`, `TileKinds`
-and `TileContact` by `examples/platformer` (passed there).
+`examples/tiles` (passed on a console on 28 December 2026), and `TileBody`, `Move2d`,
+`TileKinds` and `TileContact` by `examples/platformer` (passed there).
 
 ### `Quad`
 
@@ -530,9 +529,8 @@ Where the mode changes from one thing drawn to the next, one register is written
 meshes the engine first waits for the vector unit to finish what is queued.
 
 `examples/mixes` checks all three modes; it passed on a console on 27 December 2026, with the
-same picture. The arithmetic of `Add` and `Subtract` in the software graphics chip is from the
-chip's documentation and has not been measured in full: see [what is not
-confirmed](effects/blend-modes.md#what-is-not-confirmed).
+same picture. The arithmetic of `Add` and `Subtract` in the software graphics chip is the
+console's: see [what was measured](effects/blend-modes.md#what-was-measured).
 
 ### `Emitter`
 

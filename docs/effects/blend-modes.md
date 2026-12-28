@@ -19,12 +19,11 @@ not there. With `Subtract`, black takes nothing away.
 *`examples/mixes`: every mode on rectangles and sprites (the two strips at the top) and
 on meshes (the panels on the wall below).*
 
-> **Passed on a console** on 27 December 2026: all 40 checks of `examples/mixes`, and its picture
-> is the PC's, pixel for pixel (0xc2849311). On a PC and in a browser these two modes are
-> drawn by the software model of the graphics chip with arithmetic taken **from the chip's
-> public documentation**. The program that measures it over many values, `examples/blends`,
-> has not run on a console (see [What is not confirmed](#what-is-not-confirmed)): a glow
-> with other values could still come out a step brighter or darker there than on a PC.
+> **Passed on a console** on 27 December 2026: all 40 checks of `examples/mixes`, and its
+> picture is the PC's, pixel for pixel (0xc2849311). On a PC and in a browser these two modes
+> are drawn by the software model of the graphics chip. `examples/blends` measured its
+> arithmetic on a console on 28 December 2026, over many values, and it is the chip's (see
+> [What was measured](#what-was-measured)): a glow comes out there exactly as on a PC.
 
 ## A glowing rectangle or sprite
 
@@ -208,28 +207,28 @@ under it; `.clamp(0, 255)` is the stopping at black and at white. For the glass 
 table above: red is ((220 − 60) × 64 >> 7) + 60 = 140 (an `opacity` of 128 is an alpha
 of 64 here, a half).
 
-## What is not confirmed
+## What was measured
 
-The software model's version of ordinary transparency was measured on a console. For
-`Add` and `Subtract` the model follows the public documentation of the chip:
+The software model draws all three modes with one formula, from the public documentation of
+the chip. A console has confirmed all of it:
 
-| | The model does | Known from |
-|---|---|---|
-| The formula and which input each setting chooses | as above | documentation |
-| Rounding of the product | shifted down 7 bits, towards minus infinity | measured for `Over`; assumed the same for the others |
-| A result above 255 or below 0 | stops at 255 or 0 (the engine always sets "clamp") | documentation |
-| The alpha left in the picture | the source's | measured for `Over` |
+| | The model and the console do |
+|---|---|
+| The formula and which input each setting chooses | as above |
+| Rounding of the product | shifted down 7 bits, towards minus infinity |
+| A result above 255 or below 0 | stops at 255 or 0 (the engine always sets "clamp") |
+| The alpha left in the picture | the source's |
 
-[`examples/blends`](../measuring/pictures.md#the-blends-example) is the measurement: 14 grids of 512
-blended cells each (every combination of eight source values, eight alphas and eight
-destination values, with and without a texture, with the alpha coming from the texture
-and from the corner), each read back and compared with the formula. On a PC it compares
-the model with itself and passes. Run on a console it lists every pixel that differs.
-Until then:
+[`examples/blends`](../measuring/pictures.md#the-blends-example) is the measurement: 14 grids
+of 512 blended cells each (every combination of eight source values, eight alphas and eight
+destination values, with and without a texture, with the alpha coming from the texture and
+from the corner), each read back and compared with the formula. On a console, on 28 December
+2026, **none of the 7,168 cells differed**, and the 14 files it wrote were a PC's byte for
+byte.
 
-- pictures with `Add` and `Subtract` are the model's, and `mixes` prints its checksum
-  as such;
-- a game that uses neither is not affected in any way.
+Two things the grids do not cover: they are rectangles, not triangles, and a mesh's colour
+comes out of the vector unit's lighting first. `mixes` and `embers` have both, and their
+pictures are the same on a console as on a PC.
 
 ## Settings and defaults
 
@@ -466,10 +465,9 @@ and rectangles in code and checks the colours that come out.
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet. The rule is checked by a
-  unit test of the scene reader and by `examples/surfaces`, whose level is written by a
-  script the way Blender's exporter writes it; not yet by a file exported from Blender
-  itself.
+- Console status: **passed on a console**, in `surfaces` (28 December 2026). Its level is
+  written by a script the way Blender's exporter writes it; a file exported from Blender
+  itself has not been tried.
 - The value must be text: `Blend` = 1 does nothing.
 - There is no `over` to write: leave the property out.
 - The converter prints nothing for it.

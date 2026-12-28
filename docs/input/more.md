@@ -116,7 +116,7 @@ sentence):
 | [`city`](../city.md#the-city-example) | `Port` at `examples/city/src/lib.rs` line 276 | The follow camera takes the right stick of port 1 |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`doors`](../levels/flow.md#the-doors-example) | `Port` at `examples/doors/src/lib.rs` line 242 | Its recording is played in port 1 |
-| [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
+| [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 218 | Reads player 1's actions, and plays its demo on port 1 |
 | [`guards`](../sight/guards.md#the-guards-example) | `Port` at `examples/guards/src/lib.rs` line 555 | Its recording is played in port 1 |
 | [`hopper`](../examples/hopper.md) | `Port` at `examples/hopper/src/lib.rs` line 265 | `PlayerInput(Port::ONE)` on the hopper, once the script is done |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Port` at `examples/lifecycle/src/lib.rs` line 488 | Its recording is played in port 1 |
@@ -624,7 +624,7 @@ this sentence):
 ### Limits and messages
 
 - Two controllers at most.
-- Not run on a console yet: no example that sets it has.
+- Console status: **passed on a console**, in `playground` (28 December 2026).
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Rumble
@@ -1013,7 +1013,7 @@ words looked for are the ones in this sentence):
 | [`fog`](../effects/fog.md#the-fog-example) | `self_play` at `examples/fog/src/lib.rs` line 260 | The checks run only in self-play |
 | [`forage`](../examples/forage.md) | `self_play` at `examples/forage/src/lib.rs` line 309 | A script walks straight to the nearest drop |
 | [`gallery`](../examples/gallery.md) | `self_play` at `examples/gallery/src/lib.rs` line 177 | A script shows the next prop every few frames |
-| [`gleamway`](../examples/gleamway.md) | `Recording` at `examples/gleamway/src/demo.rs` line 61; `self_play` at line 206 | A recording plays the whole game; `self_play_asked` decides against a plugged-in player (quoted above) |
+| [`gleamway`](../examples/gleamway.md) | `Recording` at `examples/gleamway/src/demo.rs` line 61; `self_play` at line 207 | A recording plays the whole game; `self_play_asked` decides against a plugged-in player (quoted above) |
 | [`grabs`](../climbing.md#the-grabs-example) | `self_play` at `examples/grabs/src/lib.rs` line 288 | A script steps the figure from object to object |
 | [`guards`](../sight/guards.md#the-guards-example) | `Recording` at `examples/guards/src/lib.rs` line 276; `self_play` at line 554 | A recording made in code plays the controller in a test: it steps behind the guard's back, runs once it is seen, and hides |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `self_play` at `examples/hitboxes/src/lib.rs` line 284 | The slash and the flail come at fixed frames when it is true |

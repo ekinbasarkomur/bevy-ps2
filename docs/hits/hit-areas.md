@@ -13,7 +13,7 @@ area, drawn by the debug tools because it is on. The two balls in the arc have b
 hit; the ball where the follow-through passes and the one behind are white.*
 
 **Console status.** `hitboxes` passed on a console on 27 December 2026, as on a PC and in a
-browser; the Blender properties of this page have not run there
+browser, and `playground`, which sets the Blender properties of this page, on 28 December
 ([console-todo/hits.md](../../console-todo/hits.md) lists what to measure there).
 
 On this page:
@@ -534,7 +534,8 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - Not from a property: the capsule's start (always the empty), the `sweep`, and a hit
   area that is on from the start. Set those in code.
 - The only message is the one for a `HitOwner` that names no object.
@@ -643,9 +644,9 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. Not from a property: a
-window that listens to another character's player (`.of_player`). Nothing is printed
-for a wrong value.
+Console status: **passed on a console**, in `playground` (28 December 2026). Not from a
+property: a window that listens to another character's player (`.of_player`). Nothing is
+printed for a wrong value.
 
 ## A game's attack table
 

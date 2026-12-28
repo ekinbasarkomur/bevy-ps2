@@ -34,7 +34,7 @@
 //! is ignored and the figure goes along the row by itself, so that the automatic checks
 //! see the same thing on every machine. In the PC's window and on the web page the
 //! figure is the player's from the start; F1 (or "Play by itself" on the page) starts
-//! the script. Not run on a console yet.
+//! the script. It passed on a console on 28 December 2026.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec::Vec};

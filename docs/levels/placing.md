@@ -406,7 +406,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `.spawn_prop` at `examples/auto-lod/src/lib.rs` line 125 | Spawns its one model, the prop `Statue`, at the middle of the world |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.spawn_prop` at `examples/extras/src/lib.rs` line 286 | Spawns the prop `Rock`, whose three objects become one entity with levels of detail |
-| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 | Finds the pond's `Goal`: the game puts a trigger and a hum there, and its checks measure the distance to it |
+| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 606 | Finds the pond's `Goal`: the game puts a trigger and a hum there, and its checks measure the distance to it |
 | [`levels`](example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 603; `.markers` at line 357; `.spawn_prop` at line 363 | One copy of a prop at every object whose name starts with the level's marker name |
 | [`surfaces`](../effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 | Reads where the yard's named objects are, to know which pixels to look at |
 

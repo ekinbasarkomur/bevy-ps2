@@ -757,9 +757,9 @@ model with a formula from the chip's public documentation,
 ((A - B) * C >> 7) + D        per colour channel; alpha 0x80 is 1.0
 ```
 
-which **has not been measured on a console**. Run there, this program is that
-measurement: it draws 14 grids of 512 blended cells each, reads them back, and compares
-every cell with the formula.
+which this program measured on a console: the documentation is right, for every value tried.
+It draws 14 grids of 512 blended cells each, reads them back, and compares every cell with the
+formula.
 
 ![A band of small coloured cells near the top of a dark screen: plain stripes on the left, a checkered pattern of blended cells to the right](../images/measuring/blends-last-grid.png)
 *What is on screen when `blends` ends: the last grid, "13 subtract, rectangle,
@@ -911,20 +911,20 @@ differ, and `blends.txt` says where.
 
 ### Console status
 
-Not run on a console yet. `console-todo/blend-modes.md` has the session to run.
-Files: `examples/blends/src/lib.rs`. See also
-[What is not confirmed](../effects/blend-modes.md#what-is-not-confirmed).
+Passed on a console on 28 December 2026: 3 of 3 checks. In all 14 grids 0 of 512 cells differ
+from the formula, and the 14 `.raw` files are a PC's byte for byte. Files:
+`examples/blends/src/lib.rs`. See also [What was
+measured](../effects/blend-modes.md#what-was-measured).
 
 ## The `bilin` example
 
 ### What it shows
 
-A measuring program for smoothed textures. *Bilinear filtering* mixes the four nearest
-texels for each pixel, so that an enlarged texture looks soft, not blocky. The engine
-**does not offer it**: the chip's exact arithmetic for it is not known, and the rule is
-to measure before drawing. The software model holds a *candidate*, written from
-open-source descriptions of the chip, that no game can turn on. This program is the
-measurement the candidate waits for.
+A measuring program for smoothed textures. *Bilinear filtering* mixes the four nearest texels
+for each pixel, so that an enlarged texture looks soft, not blocky. The engine **does not
+offer it** yet. The rule is to measure before drawing, so the software model got a *candidate*
+first, a formula written from open-source descriptions of the chip that no game can turn on.
+This program measured it on a console, and it is the chip's formula.
 
 It draws 51 small pictures ("probes"), each twice at the same place:
 
@@ -955,7 +955,8 @@ mkdir -p ../bilin-console && mv target/ps2/release/bilin.txt target/ps2/release/
 python3 tools/fit-bilinear.py ../bilin-console
 ```
 
-`console-todo/bilinear.md` has the whole session and how to read the fit.
+On the files of a console the script ends with `CONVERGED: the model's candidate is the
+chip's.`
 
 ### Reading the output
 
@@ -1066,12 +1067,11 @@ gives. A probe that draws nothing where it should counts against the controls.
 - unsmoothed pictures agree with the places read back (the controls)
 - every smoothed pixel is what the candidate says
 
-The first is completeness. The second holds the **method**: if an unsmoothed picture
-does not show the texel that the picture of places names, the idea of reading the
-chip's coordinate from a second picture does not work on that machine, and nothing else
-may be read. The third is the question. On a console expect it to fail if the candidate
-is wrong anywhere; that is a result. No picture's checksum is kept anywhere: there is no
-reference until a console has made one.
+The first is completeness. The second holds the **method**: if an unsmoothed picture does not
+show the texel that the picture of places names, the idea of reading the chip's coordinate
+from a second picture does not work on that machine, and nothing else may be read. The third
+is the question. On a console it would fail if the candidate were wrong anywhere; it passed.
+No picture's checksum is kept anywhere: the counts say more.
 
 ### Ideas to change
 
@@ -1098,6 +1098,18 @@ engine's sprite.)
 
 ### Console status
 
-Not run on a console yet. Files: `examples/bilin/src/lib.rs`, `tools/fit-bilinear.py`,
-`crates/ps2-softgs/src/bilinear.rs` (the candidate). See also
-[What is not the same](../PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised).
+Passed on a console on 28 December 2026: 3 of 3 checks, and no pixel of the 51 probes differs
+from the candidate. The fitting script finds exactly one combination that fits every family:
+half a texel taken off, weights of 4 bits, across and then down, each step cut, and the filter
+for enlarging alone deciding.
+
+What the check cannot see is the model's own **texture coordinate**, because it uses the
+chip's. For that the files of a console and a PC are compared: 42 of 51 are the same byte for
+byte. The other nine are all triangles whose coordinates go to zero and below. There the
+model's coordinate is 1/64 of a texel too low at many pixels, and in six of the nine the
+smoothed picture shows it. The 13 triangles that stay above zero agree everywhere. This is not
+corrected yet.
+
+Files: `examples/bilin/src/lib.rs`, `tools/fit-bilinear.py`,
+`crates/ps2-softgs/src/bilinear.rs` (the formula). See also [What is not the
+same](../PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised).

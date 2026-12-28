@@ -25,8 +25,8 @@
 //! (every texel says where it is: red is its column, green its row). In the PC's window
 //! and on the web page the show is the same, and the checks do not look.
 //!
-//! This program has NOT been run on a console yet:
-//! the pictures and the numbers here are the software model's (see `docs/effects.md`).
+//! It passed on a console on 28 December 2026: 21 of 21 checks
+//! (see `docs/effects.md`).
 #![no_std]
 extern crate alloc;
 use alloc::{format, string::String};

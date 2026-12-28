@@ -172,12 +172,12 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Slot` at `examples/gleamway/src/demo.rs` line 515 | One slot: its summary under the title menu, loaded by CONTINUE |
+| [`gleamway`](../examples/gleamway.md) | `Slot` at `examples/gleamway/src/demo.rs` line 516 | One slot: its summary under the title menu, loaded by CONTINUE |
 | [`slots`](#the-slots-example) | `Slot` at `examples/slots/src/lib.rs` line 173 | Three slots written, listed, loaded, one deleted, two damaged and written over |
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** with a real memory card (the 21 checks of
+- Console status: **run on a real PlayStation 2** with a real memory card (the 24 checks of
   `slots`, which read the folder and remove a file).
 - A slot's file is the game's bytes plus 14 bytes, the stamp (4), the summary (2 and
   its length) and a length (4). Like every save it takes whole pieces of 1024 bytes on
@@ -361,17 +361,16 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 318; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338 | The three volume sliders of the options screen, kept between runs |
+| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 318; `SettingsFile` at `examples/gleamway/src/demo.rs` line 339 | The three volume sliders of the options screen, kept between runs |
 | [`slots`](#the-slots-example) | `SettingsPlugin` at `examples/slots/src/lib.rs` line 180; `SettingsFile` at line 432 | A slider moved three frames running is one write, ten frames after the last change |
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (the 21 checks of `slots`).
+- Console status: **run on a real PlayStation 2** (the 24 checks of `slots`).
 - A game that does not add the plugin runs none of it.
-- The write is a few dozen bytes, but it is a write: 700 to 760 ms on the card measured,
-  and the game stands still for it, unless they are written
-  [in the background](#written-while-the-game-goes-on). (`gleamway` writes them so now; that
-  has not run on a console yet.)
+- The write is a few dozen bytes, but it is a write: 700 to 760 ms on the card measured, and
+  the game stands still for it, unless they are written [in the
+  background](#written-while-the-game-goes-on). (`gleamway` writes them so, on a console too.)
 - Each frame in which the resource was touched, the plugin makes its bytes once to
   compare them (a small allocation); in other frames it does nothing.
 
@@ -514,7 +513,7 @@ files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `AutosavePlugin` at `examples/gleamway/src/lib.rs` line 313; `Autosave` at `examples/gleamway/src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 | `Autosave::new(2, 50, 250)`: progress asked into slot 0 while playing, the notice in a `SaveNotice` text |
+| [`gleamway`](../examples/gleamway.md) | `AutosavePlugin` at `examples/gleamway/src/lib.rs` line 313; `Autosave` at `examples/gleamway/src/demo.rs` line 340; `Autosaved` at line 344; `SaveNotice` at line 347 | `Autosave::new(2, 50, 250)`: progress asked into slot 0 while playing, the notice in a `SaveNotice` text |
 | [`launches`](../assets/files.md#the-launches-example) | `AutosavePlugin` at `examples/launches/src/lib.rs` line 117; `Autosave` at line 118; `Autosaved` at line 174 | `Autosave::new(1, 25, 50)`: the count is asked for at the start and after every press that changes it |
 | [`slots`](#the-slots-example) | `AutosavePlugin` at `examples/slots/src/lib.rs` line 186; `Autosave` at line 187; `Autosaved` at line 470; `SaveNotice` at line 233 | Three requests, two writes; the notice's frames checked one by one |
 
@@ -780,10 +779,9 @@ Edits to `examples/slots/src/lib.rs`; `git checkout examples/slots` puts it back
 
 ### Console status
 
-21 checks passed on a real PlayStation 2 with a real memory card (27 December 2026). The
-three of the two copies were added after that and have not run there yet.
-On a console it makes about twenty small writes on frame 3, so the picture stands still
-there for a few seconds.
+Passed on a console with a real memory card on 28 December 2026: 24 of 24 checks. On a console
+it makes about twenty small writes on frame 3, so the picture stands still there for a few
+seconds.
 
 ### Files
 

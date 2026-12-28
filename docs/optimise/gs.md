@@ -119,12 +119,10 @@ four nearest texture pixels for near ones.
 
 - **Runs on:** the graphics chip; the converter (making the copies).
 - **For:** far textured ground shimmering, near textures blocky.
-- **Our status:** **partly built.** For bilinear filtering, the measuring program
-  (`examples/bilin`, 51 probes), a fitting script and a candidate in the software model
-  that nothing can turn on are written; nothing is measured yet
-  ([Roadmap](../ROADMAP.md#the-picture)). Mipmaps are not
-  built (`crates/ps2-softgs/src/lib.rs:17`, "Not yet: … mipmaps"). No counter for
-  shimmering.
+- **Our status:** **partly built.** Bilinear filtering is measured on a console
+  (`examples/bilin`, 51 probes) and its formula is in the software model, but nothing can turn
+  it on ([Roadmap](../ROADMAP.md#the-picture)). Mipmaps are not built
+  (`crates/ps2-softgs/src/lib.rs:17`, "Not yet: … mipmaps"). No counter for shimmering.
 - **Used in:** no sourced example.
 
 **How it works.** Far away, one screen pixel covers many texture pixels; the chip reads
@@ -210,11 +208,10 @@ Choose how a pixel joins the colour behind it: over it, added to it, or taken fr
 - **Runs on:** the graphics chip.
 - **For:** light, fire and glows that look wrong as ordinary see-through surfaces.
 - **Our status:** **built, run on a console.** `Blend::Add`, `Blend::Subtract`
-  (`crates/bevy_ps2/src/render.rs`); the arithmetic is from the chip's documentation;
-  `examples/mixes` drew the same picture on a console, and `examples/blends` is the
-  measurement of every value still to do. Changing the mode between meshes waits for VU1 to
-  finish its queue ([Roadmap](../ROADMAP.md#the-vector-unit)). The wait is inside
-  `vu1_wait_micros`. Guide: [Blend modes: glow and
+  (`crates/bevy_ps2/src/render.rs`); the arithmetic is measured on a console
+  (`examples/blends`), and `examples/mixes` drew the same picture there. Changing the mode
+  between meshes waits for VU1 to finish its queue ([Roadmap](../ROADMAP.md#the-vector-unit)).
+  The wait is inside `vu1_wait_micros`. Guide: [Blend modes: glow and
   shade](../effects/blend-modes.md#blend-modes-glow-and-shade).
 - **Used in:** no sourced example.
 

@@ -455,10 +455,11 @@ looks at what the property made happen.
 
 ### Console status
 
-Built for the console, not run on one yet. What to run and to listen for is in
-`console-todo/playground.md`. The console's program is 4.7 MB on disc and uses 2,941 KiB of the 4,096 KiB
-of memory the examples allow a program; the heap was 1,285 KB at its peak on a PC. All
-models together are 336 triangles, the assets are 72 KB, 48 of them sound.
+Passed on a console on 28 December 2026: 23 of 23 checks. Nobody has watched it or played it
+on a TV yet: what to look at and to listen for is in `console-todo/playground.md`. The
+console's program is 4.7 MB on disc and uses 2,911 KiB of the 4,096 KiB of memory the examples
+allow a program; the heap was 1,293 KB at its peak there. All models together are 336
+triangles, the assets are 72 KB, 48 of them sound.
 
 ### Files
 

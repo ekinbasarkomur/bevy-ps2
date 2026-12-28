@@ -814,7 +814,8 @@ files; the words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - One sound of each kind an object: a second `SoundOnHit` needs a child entity with
   `.of(..)`, in code.
 - Pitch spread, group, priority and `HitWhen` are not set from properties.
@@ -928,7 +929,8 @@ sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - Not from a property: `upright`, `at`, `of`, `HitWhen`.
 - Message: `<Property>: there is no object called '<name>'`.
 
@@ -1043,7 +1045,8 @@ words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - `HitWhen` is not set from a property: the flash answers every hit.
 - Meshes spawned under the object later (a model that arrives afterwards) are not
   found: the walk happens once, when the scene is settled.
@@ -1144,7 +1147,8 @@ the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - It prints nothing.
 
 ## The `reactions` example

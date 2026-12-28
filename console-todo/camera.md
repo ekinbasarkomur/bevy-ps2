@@ -1,16 +1,8 @@
 # Cameras, shake, glides, a marker over a head
 
-`cameras` ran on a PAL console on 27 December 2026: 17 of 20 checks. Two causes, both
-fixed, **not run there again**: the controller's right stick rested at (0.031, 0.039) and
-turned the first-person camera (the example has a dead zone now); two checks measured
-angles with an arc cosine that is a little off there. The hat's exact colour was found, so
-unlit colours are exact. `walker` passed 15 of 15; `scene`, `hopper` and `rally` passed.
-
-## Run
-
-```sh
-./x ps2 cameras --release --test   # 20 checks
-```
+`cameras` passed on a PAL console on 28 December 2026: 20 of 20 checks. The controller's right
+stick rests at (0.031, 0.039) there, so the example has a dead zone. `walker`, `scene`,
+`hopper` and `rally` passed too.
 
 ## By hand (`cameras`)
 

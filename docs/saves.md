@@ -267,7 +267,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](examples/gleamway.md) | `Saves` at `examples/gleamway/src/demo.rs` line 336; `SaveError` at `examples/gleamway/src/lib.rs` line 143 | The game's one `Saves` resource; a CONTINUE that cannot load is refused with a sound, not a panic |
+| [`gleamway`](examples/gleamway.md) | `Saves` at `examples/gleamway/src/demo.rs` line 337; `SaveError` at `examples/gleamway/src/lib.rs` line 143 | The game's one `Saves` resource; a CONTINUE that cannot load is refused with a sound, not a panic |
 | [`launches`](assets/files.md#the-launches-example) | `Saves` at `examples/launches/src/lib.rs` line 114; `SaveError` at line 63 | Reads its count with `load` on frame 3 and takes `NotFound` for a first start |
 | [`saves`](#the-saves-example) | `Saves` at `examples/saves/src/lib.rs` line 60; `SaveError` at line 41 | Stores, loads and replaces one save by name; checks `NotFound` and `BadName` |
 | [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Saves` at `examples/slots/src/lib.rs` line 185; `SaveError` at line 70 | Free space, `delete`, `list`, and the card's three pretended states |
@@ -275,7 +275,7 @@ the ones in this sentence):
 ### What it costs
 
 - Console status: **run on a real PlayStation 2** with a real memory card: `saves` (12
-  checks), [`slots`](saves/slots-settings-autosave.md#the-slots-example) (21) and
+  checks), [`slots`](saves/slots-settings-autosave.md#the-slots-example) (24) and
   [`launches`](assets/files.md#the-launches-example) (6). Not tried there: a missing,
   unformatted or really full card (only pretended), and a card pulled out during a write
   ([`console-todo/saves2.md`](../console-todo/saves2.md)).
@@ -911,9 +911,11 @@ in this sentence):
 
 ### What it costs
 
-- Console status: **not run on a console yet**. A unit test cuts the power at every step of
-  a write and after every byte (`crates/bevy_ps2/src/save_job.rs`), from a plain save, one
-  copy and two: the old save or the whole new one always loads.
+- Console status: **passed on a console**, in `slots` (28 December 2026), where the newest
+  copy is cut in half by the program and the one before it loads. The power itself has not
+  been cut there. A unit test cuts the power at every step of a write and after every byte
+  (`crates/bevy_ps2/src/save_job.rs`), from a plain save, one copy and two: the old save or
+  the whole new one always loads.
 - Twice the room on the card (at least 1 KB more a save), 22 bytes a copy, and two short
   reads for every `load` and every write.
 - A game that does not ask for it does not have its code.

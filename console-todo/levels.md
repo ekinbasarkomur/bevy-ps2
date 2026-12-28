@@ -1,10 +1,10 @@
 # Levels and loading (`levels`)
 
 Ran on a PAL console on 27 December 2026: 20 of 20 checks; picture 0x84c22d6b (a PC printed
-another number; two surfaces in it share a depth, so it depends on the drawing order: do
-not pin it). Memory is the same every second visit (884,787 and 915,868 B of heap, 873 and
-880 KB of video memory free), the loading screens were up 15 and 10 frames, 4.9 ms of work
-a frame. The loader's code has been rearranged since: **not run again**.
+another number; two surfaces in it share a depth, so it depends on the drawing order: do not
+pin it). Memory is the same every second visit (884,787 and 915,868 B of heap, 873 and 880 KB
+of video memory free), the loading screens were up 15 and 10 frames, 4.9 ms of work a frame.
+It passed again on 28 December, with the same picture.
 
 ## By eye (`levels`)
 

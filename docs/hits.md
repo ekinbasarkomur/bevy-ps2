@@ -18,12 +18,11 @@ and how to write your own instead. This chapter ends where a hit has landed.
 three hits of 10 and is dead (dark). The pink one was hit three times too, but was
 safe from the second. The two white ones were never in the cut.*
 
-**Console status.** [`blast`](blast/example.md#the-blast-example) and
-[`reactions`](hits/reactions.md#the-reactions-example), which use a hit area and a
-projectile, have run on a real PlayStation 2. `hitboxes` and `projectiles`, the two
-examples of this chapter, have not: they pass their checks on a PC and in a browser, and
-are built and linked for the console ([console-todo/hits.md](../console-todo/hits.md)
-lists what to measure there).
+**Console status.** `hitboxes` and `projectiles`, the two examples of this chapter, **passed
+on a console**, and so did [`blast`](blast/example.md#the-blast-example) and
+[`reactions`](hits/reactions.md#the-reactions-example), which use a hit area and a projectile
+(27 and 28 December 2026). [console-todo/hits.md](../console-todo/hits.md) lists what to
+measure there.
 
 A target's shape is its [`Collider`](reference.md#collider). If you have not met
 colliders and [layers](glossary.md#collision-and-physics) yet, read
@@ -314,8 +313,8 @@ this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. The only message is the
-one for a name no object has.
+Console status: **passed on a console**, in `playground` (28 December 2026). The only message
+is the one for a name no object has.
 
 ## Reading the messages
 

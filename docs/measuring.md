@@ -47,8 +47,8 @@ show what the output looks like and nothing about speed.
 | Do the vector unit's programs compute what their Rust twins compute? | [`vu1test`](measuring/pictures.md#the-vu1test-example) | Bit for bit, for all four programs |
 | How does the chip step colours across a triangle? | [`shades`](measuring/pictures.md#the-shades-example) | 52 pictures, all reproduced exactly by the model |
 | Which point of a texture does each pixel take? | [`texels`](measuring/pictures.md#the-texels-example) | 32 pictures and 14 probe sets, the 32 reproduced exactly |
-| Does the chip blend as its documentation says? | [`blends`](measuring/pictures.md#the-blends-example) | Not run on a console yet |
-| How does the chip smooth a texture (bilinear filtering)? | [`bilin`](measuring/pictures.md#the-bilin-example) | Not run on a console yet |
+| Does the chip blend as its documentation says? | [`blends`](measuring/pictures.md#the-blends-example) | Yes: none of 7,168 cells differs |
+| How does the chip smooth a texture (bilinear filtering)? | [`bilin`](measuring/pictures.md#the-bilin-example) | Four texels, weights of 4 bits, two steps: no pixel of 51 probes differs from the formula |
 | Which threads are alive, at which priority? | [`threads`](#the-threads-example) | ps2link's thread is at priority 20 |
 | Can a program that hangs lock up the console? | [`spin`](#the-spin-example) | No: the console can still be reset over the network |
 

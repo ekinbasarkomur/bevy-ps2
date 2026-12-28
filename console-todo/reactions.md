@@ -1,10 +1,9 @@
 # Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, …)
 
 `reactions` ran on a PAL console, which put out 60 Hz, on 27 December 2026: first 18 of 19,
-then, with the sound at 60 Hz fixed, 19 of 19 (5 voices at most). Health, the push and the
-reactions to a death have moved to `crates/rules` since: **not run again**, and **nobody
-has listened to it**. The guide is
-[Reactions to a hit](../docs/hits/reactions.md#reactions-to-a-hit).
+then, with the sound at 60 Hz fixed, 19 of 19 (5 voices at most). It passed again on 28
+December. **Nobody has listened to it.** The guide is [Reactions to a
+hit](../docs/hits/reactions.md#reactions-to-a-hit).
 
 ## By hand (`reactions`, after its script of about five seconds)
 

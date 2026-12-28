@@ -1,30 +1,18 @@
 # The whole small game (`gleamway`)
 
-Ran on a PAL console on 27 December 2026: **32 of 33 checks**. The one that failed is "the
-worst frame of play fits a PAL frame" (20 ms):
+Passed on a PAL console on 28 December 2026: 33 of 33 checks. A frame's work:
 
-| Phase | Average work | Worst |
+| Phase | Average | Worst |
 |---|---|---|
-| Menus | 9.9 ms | 700 ms (a settings write to the card) |
-| Loading | 13.7 ms | 39.7 ms |
-| Text box | 8.3 ms | 25.7 ms |
-| Hamlet | 7.4 ms | **24.0 ms** |
-| Pond | 13.1 ms | 2,103 ms (the first autosave) |
+| Menus | 6.5 ms | 33.5 ms |
+| Loading | 13.9 ms | 43.8 ms |
+| Text box | 8.1 ms | 24.1 ms |
+| Hamlet | 7.4 ms | 9.1 ms |
+| Pond | 8.9 ms | 15.6 ms |
 
-The autosave and the settings are written in the background now, which has **not run on a
-console**. The hamlet's 24.0 ms is not explained by a write that is known, so the check may
-still fail: then find that frame. Memory: 1,500 KB of heap in use, 2,858 at the peak.
-Everything else was as on a PC (arrivals, titles, loading frames `12 7 7`, hum
-`20357 16527 10985 5442 0`).
-
-## Run
-
-```sh
-./x ps2 gleamway --release --test   # 33 checks, about 30 seconds
-```
-
-`--test` makes the game play by itself, with or without a controller. Write down the five
-`frame work` lines.
+Only the hamlet and the pond must fit the 20 ms of a PAL frame. What the slow frames of the
+menus and the text box do is not known: does one show? Memory: 1,502 KB of heap in use, 1,584
+at the peak.
 
 ## By hand (a controller in port 1 from the start: the game is yours)
 

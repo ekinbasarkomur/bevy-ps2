@@ -353,8 +353,8 @@ words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. Nothing is printed for a
-wrong value.
+Console status: **passed on a console**, in `thicket` (28 December 2026). Nothing is
+printed for a wrong value.
 
 ## The `HurtScale` property
 
@@ -427,8 +427,8 @@ this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. Nothing is printed for a
-wrong value.
+Console status: **passed on a console**, in `playground` (28 December 2026). Nothing is
+printed for a wrong value.
 
 ## The `Resistance` and `ResistanceKind` properties
 
@@ -499,8 +499,8 @@ words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. Nothing is printed for a
-wrong value.
+Console status: **passed on a console**, in `thicket` (28 December 2026). Nothing is
+printed for a wrong value.
 
 ## Related chapters
 

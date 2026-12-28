@@ -163,10 +163,10 @@ in its prototype; the evidence column says which.
 | What the GS does and cannot (16-bit depth) | [gs](gs.md#what-the-gs-does-and-cannot-do) | GS | built, run on a console | [Performance](../performance.md#3d) | — | — |
 | Palette textures, 8-bit and 4-bit | [gs](gs.md#palette-textures-8-bit-and-4-bit) | GS, converter | partly built | 8-bit on a console; 4-bit not built | — | `free_texture_kb`, build report |
 | Narrow frame buffer, half height | [gs](gs.md#a-narrow-frame-buffer-half-height-buffers) | GS | not built | [Roadmap](../ROADMAP.md#the-picture) | — | `free_texture_kb`, build report |
-| Mipmaps and bilinear filtering | [gs](gs.md#mipmaps-and-bilinear-filtering) | GS | partly built | bilinear measuring program and candidate; mipmaps not built | — | — |
+| Mipmaps and bilinear filtering | [gs](gs.md#mipmaps-and-bilinear-filtering) | GS | partly built | bilinear measured on a console, not offered; mipmaps not built | — | — |
 | Uploading textures in the frame, sorting by texture | [gs](gs.md#uploading-textures-within-the-frame-sorting-by-texture) | EE, GIF, GS | not built | textures stay from load to unload | **differs**: solids in arrival order on purpose | `free_texture_kb` |
 | Fewer see-through surfaces, particle budget | [gs](gs.md#fewer-see-through-surfaces-and-a-particle-budget) | GS, EE | partly built | `Emitter::MOST` (`particles.rs`); no shared budget | **differs**: a hard cap, dropped silently | `particles`, `vu1_wait_micros` |
-| Blend modes | [gs](gs.md#blend-modes) | GS | built, run on a console | `Blend` (`render.rs`); `mixes` drew the same picture on a console; `examples/blends` waits for one | — | inside `vu1_wait_micros` |
+| Blend modes | [gs](gs.md#blend-modes) | GS | built, run on a console | `Blend` (`render.rs`); `mixes` drew the same picture on a console; `examples/blends` measured the formula there | — | inside `vu1_wait_micros` |
 | Fog | [gs](gs.md#fog) | VU1, GS | built, run on a console (its picture is not a PC's to the last step of colour) | `Fog` (`render3d.rs`); on a console on the vector unit (`mesh_fog`, `mesh_lit_fog`); `examples/fog`, `examples/mist` | **differs**: merged; counted with mirrored meshes | `cpu_micros`, `cpu_meshes` |
 | Blob shadow | [gs](gs.md#blob-shadow) | EE, GS | built, run on a console | `BlobShadow` (`render3d.rs`); `dusk` 4.4 ms *(console)*; `fitted()` in `lantern` | **differs**: bends at an edge now | — |
 | Decals | [gs](gs.md#decals) | EE, GS, converter | not built | searched "decal" | — | — |

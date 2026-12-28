@@ -9,7 +9,7 @@ its milestones are done.
 
 | Version | Milestone | What it proved |
 |---|---|---|
-| 0.13 (not released) | **Behaviour from components and from Blender** | Characters, moves, hits, projectiles, blasts, sensors, ropes, ragdolls, doors and animations are set up with components or with properties in Blender; kinds, spawners and a Blender add-on. Nearly every example passed on a console on 27 December 2026. |
+| 0.13 (not released) | **Behaviour from components and from Blender** | Characters, moves, hits, projectiles, blasts, sensors, ropes, ragdolls, doors and animations are set up with components or with properties in Blender; kinds, spawners and a Blender add-on. Every example that reports checks has passed on a console (27 and 28 December 2026). |
 | 0.13 (not released) | **Large worlds** | Tiles that come and go around the player, levels of detail made by the converter, a draw distance and occluders (`examples/city`, 25 checks on a console, files through the network). |
 | 0.12.0 | **The parkour core** | Shape sweeps, a capsule character, grab points, climbing, feet and hands on points, hit queries (`walker`, `ledges`, `climb`, `feet`, `targets`). |
 | 0.11.0 | **What a whole game needs** | 2D with tile maps, menus, cameras, levels that load in parts, save slots, volume groups, tweens, blend modes, particles, fog; a console program about 430 KiB smaller. |
@@ -66,25 +66,23 @@ are targets, not measurements. Where each technique stands today is in the
 
 In this order. Each point ends with a result written down.
 
-1. **A second full run on a console.** After the run of 27 December 2026 the start-up, the
-   sound's start and the places in 2D changed for every game, and some examples have changed
-   or never ran (`thicket`, `playground`, `surfaces`, `fullcolour`, `grabs`, `lod-props`).
-   The list is in [`console-todo/`](../console-todo/README.md).
-2. **A person at the television**, with ears and a controller: the checks cannot hear a
-   crackle or see a picture shake. The same list, part 2.
-3. **Starting without a network** ("Standing alone"): a disc image, a USB stick, a launcher
+1. **A person at the television**, with ears and a controller: the checks cannot hear a
+   crackle or see a picture shake. The list is in
+   [`console-todo/`](../console-todo/README.md), part 2.
+2. **Starting without a network** ("Standing alone"): a disc image, a USB stick, a launcher
    on a memory card. Reset the I/O processor, carry the drivers inside the program, leave
    cleanly. Then time loading from a disc: `fields` and `streaming` show the figures on
    the screen.
-4. **Two things that cost more than expected**, both measured: 200 colliders (1.28 ms a frame,
+3. **Two things that cost more than expected**, both measured: 200 colliders (1.28 ms a frame,
    0.2 to 0.5 expected) and 500 copies of a thing (18.8 to 21.8 ms). Find out why; for
    the copies, a vector-unit program that takes several matrices per batch.
-5. **The graphics chip's arithmetic**: blending (`examples/blends`), fog, smoothed textures
-   (`examples/bilin`). Correct the software model where it differs, and decide about
-   [smoothed textures](#the-picture).
-6. **The first game, FFNano, on the console**, moved to components, states and properties:
+4. **The graphics chip's arithmetic.** Blending and smoothed textures are measured. Left are
+   fog, which has no measuring program yet, and a triangle's texture coordinates at zero and
+   below, which the software model has 1/64 of a texel too low (`examples/bilin`). Then decide
+   about [smoothed textures](#the-picture).
+5. **The first game, FFNano, on the console**, moved to components, states and properties:
    phase 0 above, and the end of phase 1.
-7. **A reader thread**, for music first and then for levels, so that a slow disc does not
+6. **A reader thread**, for music first and then for levels, so that a slow disc does not
    stop a frame.
 
 ## Later
@@ -107,10 +105,11 @@ work it out again.
 
 ### The picture
 
-- **Bilinear filtering for meshes.** Prepared, not measured, not offered: the measuring
-  program (`examples/bilin`, 51 probes), a fitting script (`tools/fit-bilinear.py`) and a
-  candidate in the software model that no game can reach. If the fit does not converge,
-  the feature is left out. Mipmaps after that.
+- **Bilinear filtering for meshes.** Measured, not offered: `examples/bilin` ran on a console
+  on 28 December 2026, and the software model has the chip's formula, which no game can reach.
+  To decide: whether to offer it. It wants a switch for a mesh and a property for Blender, and
+  the fill rate measured first, as a smoothed pixel reads four texels ([what it
+  takes](../console-todo/bilinear.md)). Mipmaps after that.
 - **Bit-exact textured triangles** on a PC: the last bit of a texture gradient and the depth
   across a triangle are unmeasured, and `models` and `dusk` have other checksums there than
   on a console.

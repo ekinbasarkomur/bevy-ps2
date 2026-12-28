@@ -1,19 +1,8 @@
 # The rules library (`crates/rules`) and `examples/thicket`
 
-`thicket` has **never run on a console** (built, checked on a PC and the web, linked). The
-guide is [docs/rules.md](../docs/rules.md). `hitboxes`, `projectiles`, `reactions`, `blast`
-and `moves` passed there before their rules moved to this library; none has run since, so
-they are to run again.
-
-## Run
-
-```sh
-./x ps2 thicket --release --test   # 29 checks, 60 Hz
-```
-
-- The frames a PC prints: the beetle hurt on 65 (twice), 191, 212, 233 and 254 and gone on
-  273; the gardener on 165, 225, 585 and 931; the pods' bursts on 585, 586 and 587; back at
-  the gate on 1022. If the checks pass and the frames differ by one, write both down.
+`thicket` passed on a PAL console on 28 December 2026 at 60 Hz: 29 of 29 checks. `hitboxes`,
+`projectiles`, `reactions`, `blast` and `moves` passed again with their rules in this library.
+The guide is [docs/rules.md](../docs/rules.md).
 
 ## By hand (`thicket`, after its script of about eighteen seconds)
 

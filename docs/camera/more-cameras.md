@@ -180,9 +180,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in [`cameras`](#the-cameras-example)
+  (28 December 2026); not timed there.
 - Next to nothing a frame; nothing is allocated. A rail is eight points kept inside the
   component.
 - Cameras that are not in use still watch and slide, so they are in place when their
@@ -308,9 +307,8 @@ this sentence):
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in [`cameras`](#the-cameras-example)
+  (28 December 2026); not timed there.
 - Next to nothing a frame.
 - It turns the camera only. Moving the player is the game's (or a
   [`MoveIntent`](../characters/intent.md#characters-moved-by-intent) with
@@ -439,9 +437,8 @@ this sentence):
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in [`cameras`](#the-cameras-example)
+  (28 December 2026); not timed there.
 - Nothing while it is still. `CameraShake` and `CameraBlend` share one job that looks
   at every camera once a frame, after transforms have been passed down. A game with
   neither does not have that job.
@@ -606,14 +603,13 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 348; `CameraBlend` at line 246 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
-| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 380; `Ease` at line 443 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
+| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 546; `CameraBlend` at `examples/gleamway/src/world.rs` line 380; `Ease` at line 443 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in [`cameras`](#the-cameras-example)
+  (28 December 2026); not timed there.
 - One look at each camera a frame, after transforms have been passed down. That job is
   there only in a game with a `CameraBlend` or a `CameraShake`; with priorities alone
   the renderer picks the camera as it always does.
@@ -861,9 +857,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in [`cameras`](#the-cameras-example)
+  (28 December 2026); not timed there.
 - One matrix times a point for `world_to_screen`; a rotation of one vector for
   `screen_to_ray`. The cost of a pick is the ray's
   ([Rays](../collision.md#rays)).
@@ -1231,12 +1226,11 @@ put the file back with `git checkout examples/cameras`.
 
 ### Console status
 
-Ran on a real PlayStation 2 on 27 December 2026: 17 of the 20 checks passed. The causes of
-the other three are fixed and **have not been run there again yet**: the pad's right stick
-rested at (0.03, 0.04) and turned the first-person camera (the example sets a
-[dead zone](../input.md#a-dead-zone-for-the-sticks) now), and two checks measured angles in a way that is
-too coarse for equal rotations. What a camera costs there has not been measured
-([console-todo/camera.md](../../console-todo/camera.md)).
+Passed on a console on 28 December 2026: 20 of 20 checks. A run the day before had found
+something a PC cannot show: the pad's right stick rested at (0.03, 0.04), not at zero, and
+turned the first-person camera. The example sets a [dead
+zone](../input.md#a-dead-zone-for-the-sticks) for that. What a camera costs there has not been
+measured ([console-todo/camera.md](../../console-todo/camera.md)).
 
 ### Files
 

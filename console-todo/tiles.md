@@ -1,26 +1,10 @@
 # Large worlds (`fields`, `streaming`, `lod`)
 
-On a PAL console on 27 December 2026, **with the files through the network** (`host:`):
-
-- `fields`: 15 of 15, the worst frame loading for 5.9 to 6.1 ms (26.3 before loading was
-  cut into small parts). 60,864 B of heap a tile.
-- `streaming`: 10 of 10, 6.0 ms (11.9 before). Its test is silent for 41 s.
-- `lod`: 8 of 8 on `develop`, before the new loader was merged; at most 27,692 B a version.
-  With the new loader 7 of 8, without the mended check of the pillar.
-- The breakdown by kind of part is in `docs/tiles.md`, section 4. The network's answers
-  vary by 2 or 3 ms: with longer pieces one run in two had a frame of 8,008 µs, so pieces
-  are cut for 5 ms.
-
-## Run again
-
-One rule changed after those runs (a kind of question not put yet counts as a whole
-budget), which touches the first second only:
-
-```sh
-./x ps2 fields    --release --test   # 15 checks, twice
-./x ps2 streaming --release --test   # 10 checks
-./x ps2 lod       --release --test   # 8 checks
-```
+All passed on a PAL console on 28 December 2026, **with the files through the network**
+(`host:`): `fields` 15 of 15, `streaming` 10 of 10 (its test is silent for 41 s), `lod` 8 of 8.
+The worst frame loads for about 6 ms; a tile of `fields` takes 60,864 B of heap. The breakdown
+by kind of part is in `docs/tiles.md`, section 4. The network's answers vary by 2 or 3 ms: with
+longer pieces one run in two had a frame of 8,008 µs, so pieces are cut for 5 ms.
 
 ## From a disc image and a USB stick: not tried
 

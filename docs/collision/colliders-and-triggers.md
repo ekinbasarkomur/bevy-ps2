@@ -599,7 +599,8 @@ words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - A box stays in line with the world's axes, as every
   [collider](#colliders-and-layers) does.
 

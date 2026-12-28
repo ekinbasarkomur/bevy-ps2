@@ -238,7 +238,7 @@ words looked for are the ones in this sentence):
 | [`feet`](../ik.md#the-feet-example) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 | Loads the boned figure `CH_Strider` |
 | [`fields`](../tiles/examples.md#the-fields-example) | `Scenes` at `examples/fields/src/lib.rs` line 175 | The collision of the tiles that are in |
 | [`gallery`](../examples/gallery.md) | `Scenes` at `examples/gallery/src/lib.rs` line 103; `SceneId` at line 64 | A room with `load_level`, five props by path, one shown at a time with `spawn_under` |
-| [`gleamway`](../examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 334; `SceneId` at `examples/gleamway/src/lib.rs` line 220 | The character by path; the levels come and go through `Levels`, and markers are read from them |
+| [`gleamway`](../examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 335; `SceneId` at `examples/gleamway/src/lib.rs` line 220 | The character by path; the levels come and go through `Levels`, and markers are read from them |
 | [`grabs`](../climbing.md#the-grabs-example) | `Scenes` at `examples/grabs/src/lib.rs` line 165; `SceneId` at line 119 | Loads the level `Grabs`, whose collision carries the grab points |
 | [`guards`](../sight/guards.md#the-guards-example) | `Scenes` at `examples/guards/src/lib.rs` line 478 | A floor and walls made in code |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Scenes` at `examples/hitboxes/src/lib.rs` line 157; `SceneId` at line 91 | The fencer; its blade is found by name |

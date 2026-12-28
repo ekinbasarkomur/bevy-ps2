@@ -441,8 +441,8 @@ in this sentence):
   textures together get about 0.9 MB in a 3D game and 1,520 KB in a 2D one (PAL).
 - Pictures can be any size up to 512 by 512.
 - There is no message when two files would get the same `.qoi` name.
-- Console status: **built for the console, not run on one yet**. The numbers above are
-  those of the PC and web builds, which use the software model of the graphics chip.
+- Console status: **passed on a console**, in `fullcolour` (28 December 2026): every one of
+  its 16,384 texels came out as the file has it.
 - The guide:
   [Assets: what goes in, what comes out](../assets.md#what-goes-in-what-comes-out).
 
@@ -704,9 +704,8 @@ check reports.
 
 ### Console status
 
-Built for the console, not run on one yet: the numbers are those of the PC and web
-builds, which use the software model of the graphics chip. The console build's program
-uses 1,602 KiB of main memory.
+Passed on a console on 28 December 2026: 12 of 12 checks, and its picture is the PC's
+(0xc6417c18). The program uses 1,483 KiB of main memory there.
 
 ### Files
 

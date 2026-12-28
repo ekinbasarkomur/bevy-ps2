@@ -13,9 +13,9 @@ use. Depend on it, or copy a file into your game and change it.
 
 ![The example thicket on screen](images/examples/thicket.png)
 
-Thicket has not been run on a console yet; the rules in `reactions` and `blast` have. It is
-built and checked on a PC and in the browser, and it compiles and links for the console
-([console-todo/rules.md](../console-todo/rules.md) lists what to measure there).
+Thicket passes its 29 checks on a PC, in the browser and on a console (28 December 2026);
+nobody has played it on a TV yet ([console-todo/rules.md](../console-todo/rules.md) lists what
+to measure there).
 
 | You want | The engine gives you | The rule is | In the library |
 |---|---|---|---|

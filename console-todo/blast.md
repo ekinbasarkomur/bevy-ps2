@@ -1,8 +1,8 @@
 # Blasts (`Blast`, `BlastOnHit`, `Blasts`)
 
-`blast` ran on a PAL console, which put out 60 Hz, on 27 December 2026: 26 of 26 checks;
-the patch burned on frames 61, 91, 121, 151 and 181 as on a PC; the times are in
-`docs/blast.md`. What a death sets off has moved to `crates/rules` since: **not run again**.
+`blast` ran on a PAL console, which put out 60 Hz, on 27 December 2026: 26 of 26 checks; the
+patch burned on frames 61, 91, 121, 151 and 181 as on a PC; the times are in `docs/blast.md`.
+It passed again on 28 December.
 
 ## By hand (`blast`, after its script of five seconds)
 

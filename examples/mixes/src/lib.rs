@@ -16,8 +16,8 @@
 //!
 //! Ten frames in, pixels of all of these are read back and compared with what the
 //! graphics chip's blend formula gives. On a PC and the web that formula is the
-//! software model's, taken from the chip's public documentation: it has NOT been
-//! measured on a console yet (see `docs/effects.md`).
+//! software model's; `examples/blends` measured it on a console, and it is the chip's
+//! (see `docs/effects.md`).
 #![no_std]
 extern crate alloc;
 use alloc::vec;
@@ -64,9 +64,9 @@ const FOV: f32 = 50.0;
 /// The frames the checks look at; the picture must be the same at both.
 const FIRST_LOOK: u32 = 10;
 const SECOND_LOOK: u32 = 12;
-/// Checksum of the test picture at 640x512 AS THE SOFTWARE MODEL DRAWS IT. Not a
-/// console's: the model's arithmetic for adding and taking away is from documentation
-/// and has not been measured on a console yet.
+/// Checksum of the test picture at 640x512. It is the software model's and, since a run
+/// on 27 December 2026, a console's: both draw the same picture, the glows and the
+/// shades included.
 const MODEL_CRC32: u32 = 0xc284_9311;
 
 #[derive(Resource, Default)]

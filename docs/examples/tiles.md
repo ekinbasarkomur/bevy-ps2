@@ -702,12 +702,12 @@ about and turned back.*
 
 ## Console status
 
-Ran on a real PlayStation 2 on 27 December 2026: 28 of the 29 checks passed, mirrored
-sprites, scrolling and text among them. The one that failed was the picture: the chick,
-0.003 of a pixel short of a whole one, was drawn a pixel to the left. That is fixed
-([whole pixels](../2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax)) and
-**has not been run there again yet**. What 2D costs on a console has not been measured;
-[console-todo/2d.md](../../console-todo/2d.md) lists what is still to be looked at.
+Passed on a console on 28 December 2026: 29 of 29 checks, and its picture is the PC's
+(0xce0df874). A run the day before had found the chick a pixel too far left: its place was
+0.003 of a pixel short of a whole one, which now counts as the whole one ([whole
+pixels](../2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax)). What 2D costs on a
+console has not been measured; [console-todo/2d.md](../../console-todo/2d.md) lists what is
+still to be looked at.
 
 ## Files
 

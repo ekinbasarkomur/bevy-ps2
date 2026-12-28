@@ -3,7 +3,7 @@
 Ran on a PAL console on 27 December 2026: `motor` 16 of 16 (3.1 ms of work a frame),
 `moves` 25 of 25 at 60 Hz (every dash and lunge a whole number of frames; the plunge landed
 at 20.0 m/s), `walker` 15 of 15 (2.6 ms).
-`moves` takes the push of a hit from `crates/rules` since: **not run again**.
+All passed again on 28 December.
 
 ## By hand
 

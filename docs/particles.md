@@ -15,9 +15,9 @@ burst (bottom right), and still particles that its checks read back from the scr
 
 > **Passed on a console** on 27 December 2026 (`examples/embers`, 33 checks, the same picture
 > as on a PC); the [cost table](#what-particles-cost) has its times. Particles are added to
-> the picture by default, so what is said about `Blend::Add` [in the effects
-> chapter](effects/blend-modes.md#what-is-not-confirmed) holds for them too.
-> (`examples/sparks`, which makes its particles by hand, has passed on a real PlayStation 2.)
+> the picture by default, with arithmetic that is [measured on a
+> console](effects/blend-modes.md#what-was-measured). (`examples/sparks`, which makes its
+> particles by hand, has passed on a real PlayStation 2.)
 
 ## In this chapter
 
