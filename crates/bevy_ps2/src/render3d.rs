@@ -1623,7 +1623,10 @@ pub(crate) fn draw_meshes<'a>(
     let mut solid = 0;
     for i in 0..objects.len() {
         if !see_through(&objects[i].0, objects[i].3) {
-            objects[solid..=i].rotate_right(1);
+            // (The see-through one that stood there goes to the end of its kind, whose order
+            // comes next. Moving all of them up by one instead took milliseconds in a level
+            // with a hundred.)
+            objects.swap(solid, i);
             solid += 1;
         }
     }
