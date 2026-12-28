@@ -113,6 +113,73 @@ occluders and blasts have tables of their own ([The three
 distances](distances.md#starting-values), [Occluders](occluders.md),
 [Blasts](blast.md#what-it-costs)).
 
+### A frame of an action game
+
+Measured on a console on 28 December 2026 with a third-person action game made with this
+engine: a level of 250 objects, a knight of 17 rigid meshes on 16 bones that walks, climbs,
+swings and shoots, a camera that follows, a list of controls. Means over 2,893 frames of a
+recorded run, before and after the work of that night; both runs drew the same triangles in
+every frame, and both had timers in them, which cost a little themselves:
+
+| Part of the frame | Before | After |
+|---|---|---|
+| The game's own systems (`update_micros`) | 1.04 ms | 1.05 ms |
+| Everything after them (`late_micros`) | 3.32 | 2.44 |
+| of that, passing transforms down | 0.67 | 0.40 |
+| of that, `FootIk` | 0.57 | 0.31 |
+| of that, walking (`MoveIntent`) | 0.42 | 0.20 |
+| of that, `Ragdoll` (one, mostly asleep) | 0.34 | 0.27 |
+| Listing the meshes, and skipping those out of view | 2.0 | 1.5 |
+| Cutting the meshes at the edge of the view on the main CPU (`cpu_micros`, 7 meshes) | 10.33 | 10.38 |
+| Handing 84 meshes to the vector unit (`vu1_queue_micros`) | 0.98 | 1.06 |
+| Waiting for the vector unit (`vu1_wait_micros`) | 0.11 | 0.11 |
+| 2D | 0.31 | 0.32 |
+| **Work** | **19.42** | **17.95** |
+| Frames over 20 ms, each shown for 40 | 991 | 251 |
+
+Half of that frame is the cutting: a ground of large pieces close to the camera. Without it,
+no frame of the run is over 13 ms. The vector unit is hardly waited for: this game's limit
+is the main CPU. Fewer triangles would gain nothing outside the meshes being cut; fewer
+things would.
+
+**What one more of a thing adds to a frame**, standing still in the open in the same game
+(means of 40 frames; the cutting's own time taken out):
+
+| One more | In view | Out of view |
+|---|---|---|
+| Enemy as in `guards`: model, animations by state, walking, sight, a blade, a hit area | 0.9 to 1.1 ms | 0.7 ms |
+| The same with everything the player's knight has: feet and hands placed, layers, a gun | 1.4 | 1.1 |
+| Figure of 17 meshes that only stands there | 0.45 | |
+| Ragdoll, awake | 1.2 to 1.4 | |
+
+| Effect | Adds |
+|---|---|
+| 100 particles; 300; 500 | 0.6 ms; 1.6; 2.7 |
+| The same 300 or 500, large and over much of the screen | 0.3 to 0.4 more |
+| Fire: 38 see-through squares, about ten deep, over a quarter of the screen | 1.5 |
+| `Fog` | 0.7 |
+| `Blast` that reaches six enemies | too little to see, beside its sparks |
+| Pictures of 128 x 128 in 256 colours on the ground and the knight | 0.3 |
+| A neighbouring tile while it loads (5 to 6 s through the network) | 4.8: what `Tiles::budget_micros` allows, 4,000 unless set |
+
+An enemy out of view still thinks, walks and is animated, for three quarters of its price.
+What is far away is better not there at all: that is the
+[spawn radius](distances.md#the-three-distances-in-code).
+
+**A budget from this.** In the open, that game without its cutting is at 7.3 ms (7.6 on
+average over the run, 11.0 in its worst hundredth, 12.4 at the worst). So of the 20 ms:
+
+| | In the open | At the worst moment |
+|---|---|---|
+| The game as it is, without cutting | 7.3 ms | 12.4 ms |
+| Kept free | 1 | 1 |
+| Left for cutting and for all that is new | 11.7 | 6.6 |
+
+With 10.5 ms of cutting there is 1 ms left in the open, one enemy, and nothing at the worst
+moment. Every millisecond taken off the cutting (cut the ground into smaller pieces, or see
+[3D](#3d)) is an enemy, or 180 particles. The costs add up well as long as
+`vu1_wait_micros` stays low; past that the graphics chip is a second limit.
+
 Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, out of
 26 MiB.
 
