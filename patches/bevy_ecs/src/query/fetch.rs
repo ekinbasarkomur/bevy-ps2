@@ -1856,6 +1856,45 @@ impl ReleaseStateQueryData for &Archetype {
 
 impl ArchetypeQueryData for &Archetype {}
 
+// What the queries for `&T`, `Ref<T>`, `&mut T` and `Mut<T>` do to a query's access does not
+// depend on `T`, so these are functions of their own: a program has them once.
+
+/// Adds reading a component to a query's access.
+///
+/// # Panics
+/// If the query writes the component already.
+#[inline(never)]
+#[optimize(size)]
+fn read_component(access: &mut FilteredAccess, component_id: ComponentId, name: DebugName) {
+    assert!(
+        !access.access().has_write(component_id),
+        "&{name} conflicts with a previous access in this query. Shared access cannot coincide with exclusive access.",
+    );
+    access.add_read(component_id);
+}
+
+/// Adds writing a component to a query's access, or says `true` if the query has the component
+/// already.
+#[inline(never)]
+#[optimize(size)]
+fn write_component(access: &mut FilteredAccess, component_id: ComponentId) -> bool {
+    if access.access().has_read(component_id) {
+        return true;
+    }
+    access.add_write(component_id);
+    false
+}
+
+/// The panic for a component that a query wants to write and has already.
+#[cold]
+#[inline(never)]
+#[optimize(size)]
+fn conflicting_write(before: &str, after: &str, name: DebugName) -> ! {
+    // (`Mut<T>` has always said "mut be unique".)
+    let must = if after.is_empty() { "must" } else { "mut" };
+    panic!("{before}{name}{after} conflicts with a previous access in this query. Mutable component access {must} be unique.");
+}
+
 /// The [`WorldQuery::Fetch`] type for `& T`.
 pub struct ReadFetch<'w, T: Component> {
     components: StorageSwitch<
@@ -1948,12 +1987,7 @@ unsafe impl<T: Component> WorldQuery for &T {
     }
 
     fn update_component_access(&component_id: &ComponentId, access: &mut FilteredAccess) {
-        assert!(
-            !access.access().has_write(component_id),
-            "&{} conflicts with a previous access in this query. Shared access cannot coincide with exclusive access.",
-            DebugName::type_name::<T>(),
-        );
-        access.add_read(component_id);
+        read_component(access, component_id, DebugName::type_name::<T>());
     }
 
     fn init_nested_access(
@@ -2193,12 +2227,7 @@ unsafe impl<'__w, T: Component> WorldQuery for Ref<'__w, T> {
     }
 
     fn update_component_access(&component_id: &ComponentId, access: &mut FilteredAccess) {
-        assert!(
-            !access.access().has_write(component_id),
-            "&{} conflicts with a previous access in this query. Shared access cannot coincide with exclusive access.",
-            DebugName::type_name::<T>(),
-        );
-        access.add_read(component_id);
+        read_component(access, component_id, DebugName::type_name::<T>());
     }
 
     fn init_nested_access(
@@ -2480,12 +2509,9 @@ unsafe impl<'__w, T: Component> WorldQuery for &'__w mut T {
     }
 
     fn update_component_access(&component_id: &ComponentId, access: &mut FilteredAccess) {
-        assert!(
-            !access.access().has_read(component_id),
-            "&mut {} conflicts with a previous access in this query. Mutable component access must be unique.",
-            DebugName::type_name::<T>(),
-        );
-        access.add_write(component_id);
+        if write_component(access, component_id) {
+            conflicting_write("&mut ", "", DebugName::type_name::<T>());
+        }
     }
 
     fn init_nested_access(
@@ -2709,12 +2735,9 @@ unsafe impl<'__w, T: Component> WorldQuery for Mut<'__w, T> {
     fn update_component_access(&component_id: &ComponentId, access: &mut FilteredAccess) {
         // Update component access here instead of in `<&mut T as WorldQuery>` to avoid erroneously referencing
         // `&mut T` in error message.
-        assert!(
-            !access.access().has_read(component_id),
-            "Mut<{}> conflicts with a previous access in this query. Mutable component access mut be unique.",
-            DebugName::type_name::<T>(),
-        );
-        access.add_write(component_id);
+        if write_component(access, component_id) {
+            conflicting_write("Mut<", ">", DebugName::type_name::<T>());
+        }
     }
 
     fn init_nested_access(

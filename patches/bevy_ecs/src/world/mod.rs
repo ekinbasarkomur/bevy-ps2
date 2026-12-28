@@ -32,8 +32,8 @@ pub use spawn_batch::*;
 use crate::{
     archetype::{ArchetypeCreated, ArchetypeId, Archetypes, ARCHETYPE_CREATED},
     bundle::{
-        Bundle, BundleId, BundleInfo, BundleInserter, BundleSpawner, Bundles, DynamicBundle,
-        InsertMode, NoBundleEffect,
+        Bundle, BundleId, BundleInfo, BundleInserter, BundleSpawner, BundleType, Bundles,
+        DynamicBundle, InsertMode, NoBundleEffect,
     },
     change_detection::{
         CheckChangeTicks, ComponentTicks, ComponentTicksMut, MaybeLocation, MutUntyped, Tick,
@@ -41,7 +41,7 @@ use crate::{
     component::{
         Component, ComponentDescriptor, ComponentId, ComponentIds, ComponentInfo, Components,
         ComponentsQueuedRegistrator, ComponentsRegistrator, Mutable, RequiredComponents,
-        RequiredComponentsError,
+        RequiredComponentsError, RequiredComponentsRegistrator,
     },
     entity::{Entities, Entity, EntityAllocator, EntityNotSpawnedError, SpawnError},
     entity_disabling::DefaultQueryFilters,
@@ -326,12 +326,35 @@ impl World {
     /// happens automatically during system initialization.
     #[doc(alias = "register_resource")]
     pub fn register_component<T: Component>(&mut self) -> ComponentId {
+        self.register_component_erased(
+            TypeId::of::<T>(),
+            ComponentDescriptor::new::<T>,
+            T::register_required_components,
+            ComponentHooks::update_from_component::<T>,
+        )
+    }
+
+    /// [`register_component`](Self::register_component) without the component's type, so that a
+    /// program has it once. The functions are the component's own.
+    #[inline(never)]
+    fn register_component_erased(
+        &mut self,
+        type_id: TypeId,
+        descriptor: fn() -> ComponentDescriptor,
+        register_required_components: fn(ComponentId, &mut RequiredComponentsRegistrator),
+        update_from_component: fn(&mut ComponentHooks) -> &mut ComponentHooks,
+    ) -> ComponentId {
         // This is a hot path, so return early to avoid the `Vec::new` in `ComponentsRegistrator`
-        if let Some(id) = self.component_id::<T>() {
+        if let Some(id) = self.components.get_id(type_id) {
             return id;
         }
 
-        self.components_registrator().register_component::<T>()
+        self.components_registrator().register_component_checked(
+            type_id,
+            descriptor,
+            register_required_components,
+            update_from_component,
+        )
     }
 
     /// Registers a component type as "disabling",
@@ -3481,8 +3504,15 @@ impl World {
     }
 
     pub(crate) fn register_bundle_info<B: Bundle>(&mut self) -> BundleId {
+        self.register_bundle_info_erased(BundleType::of::<B>())
+    }
+
+    /// [`register_bundle_info`](Self::register_bundle_info) without the bundle's type, so that a
+    /// program has it once.
+    #[inline(never)]
+    fn register_bundle_info_erased(&mut self, bundle: BundleType) -> BundleId {
         // This is a hot path, so return early to avoid the `Vec::new` in `ComponentsRegistrator`
-        if let Some(bundle_id) = self.bundles.get_id(TypeId::of::<B>()) {
+        if let Some(bundle_id) = self.bundles.get_id(bundle.type_id()) {
             return bundle_id;
         }
 
@@ -3493,13 +3523,20 @@ impl World {
         // SAFETY: `registrator`, `self.storages` and `self.bundles` all come from this world.
         unsafe {
             self.bundles
-                .register_info::<B>(&mut registrator, &mut self.storages)
+                .register_info(bundle, &mut registrator, &mut self.storages)
         }
     }
 
     pub(crate) fn register_contributed_bundle_info<B: Bundle>(&mut self) -> BundleId {
+        self.register_contributed_bundle_info_erased(BundleType::of::<B>())
+    }
+
+    /// [`register_contributed_bundle_info`](Self::register_contributed_bundle_info) without the
+    /// bundle's type, so that a program has it once.
+    #[inline(never)]
+    fn register_contributed_bundle_info_erased(&mut self, bundle: BundleType) -> BundleId {
         // This is a hot path, so return early to avoid the `Vec::new` in `ComponentsRegistrator`
-        if let Some(bundle_id) = self.bundles.get_contributed_bundle_id(TypeId::of::<B>()) {
+        if let Some(bundle_id) = self.bundles.get_contributed_bundle_id(bundle.type_id()) {
             return bundle_id;
         }
 
@@ -3510,7 +3547,7 @@ impl World {
         // SAFETY: `registrator`, `self.bundles` and `self.storages` are all from this world.
         unsafe {
             self.bundles
-                .register_contributed_bundle_info::<B>(&mut registrator, &mut self.storages)
+                .register_contributed_bundle_info(bundle, &mut registrator, &mut self.storages)
         }
     }
 

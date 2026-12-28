@@ -145,6 +145,8 @@ unsafe impl GlobalAlloc for Heap {
         ptr
     }
 
+    // Not inlined: a game has thousands of places where something is dropped.
+    #[inline(never)]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         unsafe { raw::dealloc(ptr, layout) };
         if !uncounted() {

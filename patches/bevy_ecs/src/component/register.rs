@@ -171,7 +171,7 @@ impl<'w> ComponentsRegistrator<'w> {
     }
 
     // This exists to cut down on monomorphized code in register_component, which reduces compile times and binary sizes.
-    fn register_component_checked(
+    pub(crate) fn register_component_checked(
         &mut self,
         type_id: TypeId,
         descriptor: fn() -> ComponentDescriptor,

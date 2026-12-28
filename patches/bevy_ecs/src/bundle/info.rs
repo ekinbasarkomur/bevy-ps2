@@ -20,6 +20,40 @@ use crate::{
     storage::{SparseSetIndex, SparseSets, Storages, Table, TableRow},
 };
 
+/// What registering a bundle needs of its type.
+#[derive(Clone, Copy)]
+pub(crate) struct BundleType {
+    type_id: TypeId,
+    name: &'static str,
+    /// Registers the bundle's components and adds their ids to the list, in bundle order.
+    component_ids: fn(&mut ComponentsRegistrator, &mut Vec<ComponentId>),
+}
+
+impl BundleType {
+    #[inline]
+    pub(crate) fn of<T: Bundle>() -> Self {
+        Self {
+            type_id: TypeId::of::<T>(),
+            name: core::any::type_name::<T>(),
+            component_ids: component_ids_of::<T>,
+        }
+    }
+
+    #[inline]
+    pub(crate) fn type_id(&self) -> TypeId {
+        self.type_id
+    }
+}
+
+#[optimize(size)]
+fn component_ids_of<T: Bundle>(components: &mut ComponentsRegistrator, ids: &mut Vec<ComponentId>) {
+    // One push after another and not `extend`, which makes a function of its own for the
+    // iterator of every bundle.
+    for id in T::component_ids(components) {
+        ids.push(id);
+    }
+}
+
 /// Hands over the components of one bundle, in bundle order, to the function it is given.
 ///
 /// This is what storing a bundle needs of its type. Everything else about an insertion or a spawn
@@ -480,54 +514,26 @@ impl Bundles {
     ///
     /// [`World`]: crate::world::World
     #[optimize(size)]
-    pub(crate) unsafe fn register_info<T: Bundle>(
+    pub(crate) unsafe fn register_info(
         &mut self,
+        bundle: BundleType,
         components: &mut ComponentsRegistrator,
         storages: &mut Storages,
     ) -> BundleId {
-        if let Some(id) = self.get_id(TypeId::of::<T>()) {
+        if let Some(id) = self.get_id(bundle.type_id) {
             return id;
         }
-        // One push after another and not `collect`, which makes a function of its own for the
-        // iterator of every bundle.
         let mut component_ids = Vec::new();
-        for id in T::component_ids(components) {
-            component_ids.push(id);
-        }
-        // SAFETY: T::component_id ensures:
-        // - its info was created
-        // - appropriate storage for it has been initialized.
-        // - it was created in the same order as the components in T
-        unsafe {
-            self.register_ids(
-                TypeId::of::<T>(),
-                core::any::type_name::<T>(),
-                components,
-                storages,
-                component_ids,
-            )
-        }
-    }
-
-    /// The part of [`register_info`](Self::register_info) that is the same for every bundle.
-    ///
-    /// # Safety
-    /// As for [`BundleInfo::new`], with the ids of the bundle whose [`TypeId`] is given.
-    #[inline(never)]
-    unsafe fn register_ids(
-        &mut self,
-        type_id: TypeId,
-        type_name: &'static str,
-        components: &Components,
-        storages: &mut Storages,
-        component_ids: Vec<ComponentId>,
-    ) -> BundleId {
+        (bundle.component_ids)(components, &mut component_ids);
         let id = BundleId(self.bundle_infos.len());
         let bundle_info =
-            // SAFETY: ensured by the caller.
-            unsafe { BundleInfo::new(type_name, storages, components, component_ids, id) };
+            // SAFETY: `Bundle::component_ids` ensures:
+            // - its info was created
+            // - appropriate storage for it has been initialized.
+            // - it was created in the same order as the components in the bundle
+            unsafe { BundleInfo::new(bundle.name, storages, components, component_ids, id) };
         self.bundle_infos.push(bundle_info);
-        self.bundle_ids.insert(type_id, id);
+        self.bundle_ids.insert(bundle.type_id, id);
         id
     }
 
@@ -541,17 +547,18 @@ impl Bundles {
     ///
     /// [`World`]: crate::world::World
     #[optimize(size)]
-    pub(crate) unsafe fn register_contributed_bundle_info<T: Bundle>(
+    pub(crate) unsafe fn register_contributed_bundle_info(
         &mut self,
+        bundle: BundleType,
         components: &mut ComponentsRegistrator,
         storages: &mut Storages,
     ) -> BundleId {
-        if let Some(id) = self.contributed_bundle_ids.get(&TypeId::of::<T>()).cloned() {
+        if let Some(id) = self.contributed_bundle_ids.get(&bundle.type_id).cloned() {
             id
         } else {
             // SAFETY: as per the guarantees of this function, components and
             // storages are from the same world as self
-            let explicit_bundle_id = unsafe { self.register_info::<T>(components, storages) };
+            let explicit_bundle_id = unsafe { self.register_info(bundle, components, storages) };
 
             // SAFETY: reading from `explicit_bundle_id` and creating new bundle in same time. Its valid because bundle hashmap allow this
             let id = unsafe {
@@ -566,7 +573,7 @@ impl Bundles {
                 // part of init_dynamic_info. No mutable references will be created and the allocation will remain valid.
                 self.init_dynamic_info(storages, components, core::slice::from_raw_parts(ptr, len))
             };
-            self.contributed_bundle_ids.insert(TypeId::of::<T>(), id);
+            self.contributed_bundle_ids.insert(bundle.type_id, id);
             id
         }
     }

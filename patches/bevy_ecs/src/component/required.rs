@@ -180,8 +180,7 @@ impl RequiredComponents {
         constructor: impl Fn() -> C + 'static,
     ) {
         // SAFETY: the caller guarantees that `component_id` is valid for the type `C`.
-        let constructor =
-            || unsafe { RequiredComponentConstructor::new(component_id, constructor) };
+        let constructor = unsafe { RequiredComponentConstructor::new(component_id, constructor) };
 
         // SAFETY:
         // - the caller guarantees that `component_id` is valid in `components`
@@ -199,13 +198,15 @@ impl RequiredComponents {
     ///
     /// - `component_id` must be a valid component in `components`;
     /// - all other components in `self` must have been registered in `components`;
-    /// - `constructor` must return a [`RequiredComponentConstructor`] that constructs a valid instance for the
+    /// - `constructor` must be a [`RequiredComponentConstructor`] that constructs a valid instance for the
     ///   component with ID `component_id`.
+    #[inline(never)]
+    #[optimize(size)]
     unsafe fn register_dynamic_with(
         &mut self,
         component_id: ComponentId,
         components: &Components,
-        constructor: impl FnOnce() -> RequiredComponentConstructor,
+        constructor: RequiredComponentConstructor,
     ) {
         // If already registered as a direct required component then bail.
         let entry = match self.direct.entry(component_id) {
@@ -215,7 +216,6 @@ impl RequiredComponents {
         };
 
         // Insert into `direct`.
-        let constructor = constructor();
         let required_component = RequiredComponent { constructor };
         entry.insert(required_component.clone());
 
@@ -650,7 +650,7 @@ impl<'a, 'w> RequiredComponentsRegistrator<'a, 'w> {
             self.required_components.register_dynamic_with(
                 component_id,
                 self.components,
-                constructor,
+                constructor(),
             );
         }
     }
