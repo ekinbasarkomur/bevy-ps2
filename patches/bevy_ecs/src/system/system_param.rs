@@ -713,7 +713,7 @@ unsafe impl<'a, T: Resource> SystemParam for Res<'a, T> {
     type Item<'w, 's> = Res<'w, T>;
 
     fn init_state(world: &mut World) -> Self::State {
-        world.register_component::<T>()
+        world.register_component_now::<T>()
     }
 
     fn init_access(
@@ -762,7 +762,7 @@ unsafe impl<'a, T: Resource<Mutability = Mutable>> SystemParam for ResMut<'a, T>
     type Item<'w, 's> = ResMut<'w, T>;
 
     fn init_state(world: &mut World) -> Self::State {
-        world.register_component::<T>()
+        world.register_component_now::<T>()
     }
 
     fn init_access(

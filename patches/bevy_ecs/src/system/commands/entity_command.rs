@@ -109,7 +109,10 @@ pub trait EntityCommand: Send + 'static {
 /// Looks up the entity of an [`EntityCommand`]. A function of its own, so that a program has it
 /// once and not in each of its commands.
 #[inline(never)]
-fn entity_of_command(world: &mut World, entity: Entity) -> Result<EntityWorldMut<'_>, EntityMutableFetchError> {
+fn entity_of_command(
+    world: &mut World,
+    entity: Entity,
+) -> Result<EntityWorldMut<'_>, EntityMutableFetchError> {
     world.get_entity_mut(entity)
 }
 

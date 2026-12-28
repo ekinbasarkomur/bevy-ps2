@@ -359,7 +359,20 @@ impl World {
         )
     }
 
-    /// The same for a component that may be waiting to be registered: it is registered now.
+    /// [`register_component`](Self::register_component) for a component that may be waiting to be
+    /// registered: it is registered now.
+    #[inline]
+    pub(crate) fn register_component_now<T: Component>(&mut self) -> ComponentId {
+        self.register_component_unqueued(
+            TypeId::of::<T>(),
+            ComponentDescriptor::new::<T>,
+            T::register_required_components,
+            ComponentHooks::update_from_component::<T>,
+        )
+    }
+
+    /// The part of [`register_component_now`](Self::register_component_now) that is the same for
+    /// every component.
     #[inline(never)]
     fn register_component_unqueued(
         &mut self,
@@ -2182,12 +2195,7 @@ impl World {
         value: R,
         caller: MaybeLocation,
     ) {
-        let component_id = self.register_component_unqueued(
-            TypeId::of::<R>(),
-            ComponentDescriptor::new::<R>,
-            R::register_required_components,
-            ComponentHooks::update_from_component::<R>,
-        );
+        let component_id = self.register_component_now::<R>();
         OwningPtr::make(value, |ptr| {
             // SAFETY: component_id was just initialized and corresponds to resource of type R.
             unsafe {
