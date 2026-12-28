@@ -68,6 +68,7 @@ changed and why. The licence is the original crate's:
 
 | Crate | Licence | Change |
 |---|---|---|
+| bevy_ecs 0.20.1 | MIT OR Apache-2.0 | What does not depend on a type is compiled once, for smaller programs ([PATCH.md](patches/bevy_ecs/PATCH.md)) |
 | bevy_transform 0.20.1 | MIT OR Apache-2.0 | `#[repr(C)]` on `Transform` ([PATCH.md](patches/bevy_transform/PATCH.md)) |
 
 Every one of them is permissive. `cargo metadata --format-version 1` gives the list for

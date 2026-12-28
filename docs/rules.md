@@ -160,7 +160,7 @@ entity.insert((
 `Health::new(5.0)` is five of five. The whole rule is this system of the library's
 (`health.rs`), which `HealthPlugin` adds:
 
-From `crates/rules/src/health.rs`, lines 176-196:
+From `crates/rules/src/health.rs`, lines 177-197:
 
 ```rust
 for hit in hits.read() {
@@ -316,7 +316,7 @@ DespawnOnDeath::after(fields.number("Stays")),
 The rule is a system that changes each hit where it lies in the list, before health
 reads it:
 
-From `crates/rules/src/resist.rs`, lines 103-112:
+From `crates/rules/src/resist.rs`, lines 104-113:
 
 ```rust
 pub fn resist(mut hits: MessageMutator<HitLanded>, resistances: Query<&Resistance>) {
@@ -427,7 +427,7 @@ A spore pod bursts when it dies. The blast is the engine's: who is in reach, how
 each is, which wall is in the way. *When* it goes off is the rule, and the rule is one
 loop of the library's (`blast.rs`):
 
-From `crates/rules/src/blast.rs`, lines 92-103:
+From `crates/rules/src/blast.rs`, lines 93-104:
 
 ```rust
 pub fn blast_on_death(
@@ -518,7 +518,7 @@ A dewdrop gives 2 health to the gardener who walks into it. The engine says who
 touches what ([`Overlaps`](collision.md)); the rule is the library's `HealOnTouch`
 (`pickup.rs`):
 
-From `crates/rules/src/pickup.rs`, lines 72-87:
+From `crates/rules/src/pickup.rs`, lines 73-88:
 
 ```rust
 for (entity, mut pickup) in &mut pickups {
@@ -676,7 +676,7 @@ library's `HurtScale(2.0)` beside the `Hurtbox`, and `HurtScalePlugin`, which
 multiplies each hit by the scale of the part it landed on, before resistance and
 health:
 
-From `crates/rules/src/part.rs`, lines 48-54:
+From `crates/rules/src/part.rs`, lines 49-55:
 
 ```rust
 pub fn scale_parts(mut hits: MessageMutator<HitLanded>, scales: Query<&HurtScale>) {

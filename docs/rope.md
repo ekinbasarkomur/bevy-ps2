@@ -597,7 +597,7 @@ in the program.
 level stops, 46 to 60.** One line added to another example,
 `commands.spawn(Rope::default());` or the same with `.colliding()`, built for release
 and compared with the unchanged program by `python3 tools/size-by-crate.py`
-([how](inside/program-size.md#8-looking-at-a-programs-size-yourself)):
+([how](inside/program-size.md#9-looking-at-a-programs-size-yourself)):
 
 | Program, and what it already has | A rope | A rope with `.colliding()` |
 |---|---|---|

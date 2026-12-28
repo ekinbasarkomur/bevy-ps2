@@ -9,7 +9,7 @@ each platform promises, see [Three platforms](PLATFORMS.md).
 game                 your code: no_std, no platform-specific code            (games/, examples/)
 rules                game rules shared by the examples: health, death, teams     (crates/rules; optional)
 bevy_ps2             Bevy plugin: runner, time, gamepad, 2D, 3D, scenes, sound (crates/bevy_ps2)
-bevy_app, bevy_ecs   Bevy's core from crates.io (two crates with a one-line patch: patches/)
+bevy_app, bevy_ecs   Bevy's core from crates.io (three crates with a patch: patches/)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
 ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)

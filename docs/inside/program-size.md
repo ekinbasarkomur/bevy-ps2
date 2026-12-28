@@ -3,14 +3,15 @@
 Part of [How Bevy runs on a PlayStation 2](../bevy-on-ps2.md). Previous chapter:
 [One game, three platforms](three-platforms.md).
 
-This is the newest chapter of the story, and it is not finished. It is about a limit
+This chapter of the story is about a limit
 only the console has: **a program may take at most 4 MiB** of the PS2's 32 MiB
 ([the budget](../bevy-on-ps2.md#the-machine-in-one-page)). On a PC nobody counts the
 megabytes of a game's code. On a PS2, every one of them is a megabyte the game cannot
 use for its levels, and at 4 MiB the build stops.
 
 **Where things stand.** Everything this chapter describes is merged on `develop` and
-is part of 0.11.0 (see the [changelog](../../CHANGELOG.md)). [Section 4](#4-the-experiments)
+is part of 0.11.0 (see the [changelog](../../CHANGELOG.md)), but for [section 8](#8-bevys-generic-code-compiled-once),
+which came with 0.13 and made programs a quarter to a third smaller again. [Section 4](#4-the-experiments)
 tells how it was found: each idea was first tried on a branch of its own, from the same
 starting point, and measured on a console ([section 5](#what-the-console-measured)). The
 four Bevy-side changes were then merged together: programs a quarter smaller and a frame
@@ -637,7 +638,7 @@ What was decided: the four Bevy-side changes were merged, each with what it give
 cost a player-visible share of the frame, so the default stays as it was and the size
 settings became a choice, `--opt=<setting>` ([Build settings](../build-settings.md)).
 
-### What a program is made of now, by crate
+### What a program was made of in 0.11.0, by crate
 
 After all of the above, in the default setting. Sizes in KiB by the crate each
 symbol's name belongs to, from `python3 tools/size-by-crate.py` on console programs
@@ -668,7 +669,90 @@ it a layer at a time to a small test program, which counts in each layer all the
 that layer wakes up inside `bevy_ecs`; its figures (the ECS layer +542 KiB, the input
 layer +672 KiB of which reflection 490) are not comparable with these, crate by crate.
 
-## 8. Looking at a program's size yourself
+## 8. Bevy's generic code, compiled once
+
+**What went wrong.** After sections 2 to 5 the engine's own examples were small enough. A real
+game was not. FFNano (a third-person action game) moved to the engine's components and Bevy's
+systems, and its program went from 2,689 KiB to **3,497**. No single thing had grown. The game
+had about 50 systems and 170 types of component, resource and message, and Bevy writes its code
+out again for each.
+
+**Finding it.** The symbols of the program, put together by the function that made them (KiB of
+the game's 3,497, on a Mac):
+
+| What | Copies | KiB |
+|---|---|---|
+| Commands that insert, spawn, remove (`CommandQueue::push` closures) | 94 | 351 |
+| Systems: the game's code and what fetches its parameters | 49 | 274 |
+| Systems: setting one up (`initialize`) | 46 | 199 |
+| Queries: finding the archetypes that match | 94 | 147 |
+| Dropping values | 121 | 114 |
+| Hash maps growing | 38 | 76 |
+| Cloning a component | 76 | 55 |
+| Registering a bundle | 43 | 49 |
+
+One `insert` of a bundle was 6 to 7 KiB. Almost none of it depended on the bundle: it finds the
+entity, finds or makes the archetype, moves the row, runs hooks and observers.
+
+**The fix.** A generic function is cut in two. The *shell* knows the type and is a few lines.
+The *body* works with ids and pointers, and there is one in the whole program. Bevy has the
+pattern in places; [`patches/bevy_ecs`](../../patches/bevy_ecs/PATCH.md) uses it for inserting,
+spawning, removing, registering, resources, messages, and for what a query does when there is a
+new archetype.
+
+The engine does it in its own code too. A component puts its job on the list with this:
+
+From `crates/bevy_ps2/src/jobs.rs`:
+
+```rust
+pub fn enlist<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Update, TypeId::of::<T>(), LAST, run);
+}
+```
+
+`enlist::<T>` is written out for every component that has a job; it is one call. `enlist_at` has
+no `<T>`, so it is there once.
+
+Two smaller things went with it. Code that runs once, at the start (setting up a system,
+building a schedule, a plugin's `build`), is marked `#[optimize(size)]`. And freeing memory
+(`dealloc`) is a call now, not a copy in each of the thousands of places where something is
+dropped.
+
+**Results.** Console programs, KiB, default build setting. *Before* is CI's figure for the
+examples; the rest was built on a Mac.
+
+| Program | Before | After | |
+|---|---|---|---|
+| FFNano | 3497 | **2387** | −32 % |
+| FFNano without its self-test | 3295 | **2229** | −32 % |
+| `gleamway` | 3245 | **2122** | −35 % |
+| `thicket` | 3214 | **2005** | −38 % |
+| `city` | 3048 | **2046** | −33 % |
+| `menu` | 2095 | **1437** | −31 % |
+| `rally` | 1958 | **1434** | −27 % |
+| `quads` | 1521 | **1186** | −22 % |
+| `hello` (no Bevy) | 204 | 204 | |
+
+What one more thing costs, tried in FFNano:
+
+| Added | Before | After |
+|---|---|---|
+| A small system: one query, the clock | 7 | **4** |
+| The same with `Commands`, a second query and an `insert` of its own component | 16 | **7** |
+| A new kind of enemy with its thinking, and a new attack | 35 | **16** |
+| The first blast in the game (`BlastOnHit`) | 53 | **26** |
+
+**The frame did not get slower.** FFNano on a console, the same recorded run, 290 samples, the
+mean of a frame's work: 19.46 and 19.47 ms before, 18.92 and 18.93 ms after. Why it is a little
+faster was not looked into; less code to keep in the 16 KiB instruction cache is a likely
+reason.
+
+**What was left alone.** Functions that came out the same, byte for byte, are still in the
+program more than once: about 45 KiB before this change, by a count over the game's object file.
+The console's linker (GNU `ld`) cannot join them. `hashbrown`, the hash map, has 72 KiB in 38
+copies of "make the table larger"; it is not a Bevy crate, and it is used as published.
+
+## 9. Looking at a program's size yourself
 
 - Every `./x ps2 <game>` build prints `elf-size: program uses N KiB of RAM (budget 4096
   KiB)` and fails over 4096 ([`tools/elf-size.py`](../../tools/elf-size.py) counts every

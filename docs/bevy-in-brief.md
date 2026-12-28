@@ -511,7 +511,7 @@ A **plugin** packs a part of a game (its resources, messages and systems) under 
 name. It is a struct with a `build` function that adds them to the app. The plugin you
 always use is the engine's own, and it is made exactly so:
 
-From `crates/bevy_ps2/src/lib.rs`, lines 353-420:
+From `crates/bevy_ps2/src/lib.rs`, lines 353-421:
 
 ```rust
 pub struct Ps2Plugin;
