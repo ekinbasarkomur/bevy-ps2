@@ -30,6 +30,7 @@ use crate::ik::{direction, parent_of, rotation_of, world_of};
 use crate::jobs::{self, State};
 use crate::near::Near;
 use crate::scene::{AnimationPlayer, Collision, SceneId, Scenes};
+use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
@@ -374,6 +375,9 @@ pub struct Ragdoll {
     /// Each bone's x axis last frame, and whether it is known yet.
     x: [Vec3A; MAX_BONES],
     x_known: bool,
+    /// Asleep: each bone as it was last put, and where the parent of one that hangs from
+    /// no other bone was. Empty while awake.
+    posed: Vec<(Transform, Affine3A)>,
     leftover: f32,
     age: f32,
     still: f32,
@@ -588,6 +592,7 @@ impl Ragdoll {
             entities: [Entity::PLACEHOLDER; MAX_BONES],
             x: [Vec3A::X; MAX_BONES],
             x_known: false,
+            posed: Vec::new(),
             leftover: 0.0,
             age: 0.0,
             still: 0.0,
@@ -1191,6 +1196,41 @@ impl Ragdoll {
         }
     }
 
+    /// Whether it sleeps with its bones already lying between its points: nothing to do,
+    /// and nothing to mark as moved (a body asleep would otherwise have the places of
+    /// all that hangs from it worked out again every frame).
+    fn lies(&self, places: &Query<(&mut Transform, Option<&ChildOf>)>) -> bool {
+        self.settled()
+            && !self.posed.is_empty()
+            && (self.posed.iter().zip(&self.bones).zip(&self.entities)).all(
+                |((&(own, above), bone), &entity)| {
+                    places.get(entity).is_ok_and(|(now, _)| *now == own)
+                        && (bone.parent.is_some() || above == place_above(entity, places))
+                },
+            )
+    }
+
+    /// Remembers, of a body asleep, how its bones have just been put, and where what
+    /// carries them is: see [`Ragdoll::lies`].
+    fn note_pose(&mut self, places: &Query<(&mut Transform, Option<&ChildOf>)>) {
+        self.posed.clear();
+        if !self.settled() {
+            return;
+        }
+        let count = self.bone_count as usize;
+        for (bone, &entity) in self.bones[..count].iter().zip(&self.entities) {
+            let Ok((own, _)) = places.get(entity) else {
+                self.posed.clear();
+                return;
+            };
+            let above = match bone.parent {
+                Some(_) => Affine3A::IDENTITY,
+                None => place_above(entity, places),
+            };
+            self.posed.push((*own, above));
+        }
+    }
+
     /// Turns the bones to lie between their points.
     fn pose_bones(&mut self, places: &mut Query<(&mut Transform, Option<&ChildOf>)>) {
         let count = self.bone_count as usize;
@@ -1206,9 +1246,7 @@ impl Ragdoll {
             let bone = self.bones[slot];
             let entity = self.entities[slot];
             let parent_place = match bone.parent {
-                None => Some(
-                    parent_of(entity, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places)),
-                ),
+                None => Some(place_above(entity, places)),
                 Some(_) => None,
             };
             let Some(y) = direction(self.now[bone.to as usize] - self.now[bone.from as usize])
@@ -1244,6 +1282,11 @@ impl Ragdoll {
             }
         }
     }
+}
+
+/// Where the parent of `entity` is in the world; no place at all if it has none.
+fn place_above(entity: Entity, places: &Query<(&mut Transform, Option<&ChildOf>)>) -> Affine3A {
+    parent_of(entity, places).map_or(Affine3A::IDENTITY, |p| world_of(p, places))
 }
 
 /// The first [`Ragdoll`] of a game puts [`drive`] on the plugin's list, after the
@@ -1347,8 +1390,9 @@ fn drive(world: &mut World, state: &mut State, delta: Duration) {
                 .level
                 .and_then(|level| scenes.as_deref()?.collision(level));
             ragdoll.advance(seconds, collision);
-            if ragdoll.found == Found::Bones {
+            if ragdoll.found == Found::Bones && !ragdoll.lies(&places) {
                 ragdoll.pose_bones(&mut places);
+                ragdoll.note_pose(&places);
             }
         }
     });
