@@ -41,6 +41,7 @@ use bevy_transform::TransformSystems;
 pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         app.init_resource::<UiInput>()
             .init_resource::<Pressed>()

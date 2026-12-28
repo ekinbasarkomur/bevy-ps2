@@ -35,6 +35,7 @@ use core::marker::PhantomData;
 pub struct AutosavePlugin;
 
 impl Plugin for AutosavePlugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         app.init_resource::<Autosave>()
             .add_message::<Autosaved>()
@@ -383,6 +384,7 @@ fn write_settings_on(
 }
 
 impl<T: Resource<Mutability = Mutable> + SaveData + Default> Plugin for SettingsPlugin<T> {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         app.init_resource::<T>()
             .insert_resource(SettingsFile::<T> {

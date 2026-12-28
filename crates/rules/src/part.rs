@@ -35,6 +35,7 @@ pub struct HurtScalePlugin;
 
 impl Plugin for HurtScalePlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

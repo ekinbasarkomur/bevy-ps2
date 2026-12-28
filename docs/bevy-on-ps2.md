@@ -107,20 +107,20 @@ And where a frame goes once the game's systems have run:
 
 ## What is patched in Bevy, and the rule
 
-Bevy itself is used as it is published on crates.io, but for two one-line patches
-(below). Everything else the console needs is done from outside, through Bevy's own
+Bevy itself is used as it is published on crates.io, but for three patches (below), two of
+them of one line. Everything else the console needs is done from outside, through Bevy's own
 ways in: plugins, cargo features, a function Bevy calls for the time
 (`Instant::set_elapsed`), a runner (`App::set_runner`), and systems of our own in
 place of some of Bevy's.
 
-Two crates are patched, both from the [size experiments](inside/program-size.md#4-the-experiments)
-and merged in 0.11.0, each a copy of the published crate with one change, used through `[patch.crates-io]` in
+Three crates are patched, each a copy of the published crate with the change, used through `[patch.crates-io]` in
 the top `Cargo.toml` and explained in its own `patches/<crate>/PATCH.md`:
 
 | Crate | The change | Why | State |
 |---|---|---|---|
 | `bevy_input` 0.20.1 | One `use` line moved behind the `#[cfg(feature = "bevy_reflect")]` that guards the rest of the file | Without it the gamepad module does not build unless reflection is on, and reflection costs about 427 KiB of every console program (measured on a Mac) | merged (0.11.0) |
 | `bevy_transform` 0.20.1 | `#[repr(C)]` on `Transform` | Each of its three fields then starts on a 16-byte boundary, so VU0 can load each with one instruction | merged (0.11.0) |
+| `bevy_ecs` 0.20.1 | What does not depend on a type is compiled once, and not once for each bundle, query and system | A game of many components was 1,110 KiB larger without it ([Program size](inside/program-size.md#8-bevys-generic-code-compiled-once)) | since 0.13 |
 
 The rule for any patch: **small, explained, and of a kind that could go to Bevy
 upstream.** A patch that only this project could want is a sign the work belongs in the

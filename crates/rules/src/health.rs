@@ -148,6 +148,7 @@ pub struct HealthPlugin;
 
 impl Plugin for HealthPlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

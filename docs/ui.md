@@ -316,7 +316,7 @@ those by hand; set the menu instead. What it leaves to you:
 Which buttons mean *confirm* and *back* is the resource
 [`UiInput`](reference.md#uiinput). These are its defaults:
 
-From `crates/bevy_ps2/src/ui/mod.rs`, lines 111-123:
+From `crates/bevy_ps2/src/ui/mod.rs`, lines 112-124:
 
 ```rust
 impl Default for UiInput {

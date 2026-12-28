@@ -75,6 +75,21 @@ built here:
 | `size-fast-frame` | 1050 | 1900 |
 | `size-fast-engine` | 1389 | |
 
+A larger game, measured the same way on 28 December 2026, after Bevy's generic code was joined
+([Program size](inside/program-size.md#8-bevys-generic-code-compiled-once)): FFNano, a
+third-person action game, over its recorded run. "Its systems" are the game's and the engine's
+together; "cutting" is meshes at the screen's edge.
+
+| Setting | Size | A frame's work | Its systems | Cutting |
+|---|---|---|---|---|
+| `default` | 2387 KiB | **18.9 ms** | 4.6 ms | 10.3 ms |
+| `size-fast-engine` | 2037 KiB (−15 %) | 19.6 ms (+3 %) | 5.1 ms | 10.3 ms |
+| `size-fast-frame` | 1734 KiB (−27 %) | 21.7 ms (+15 %) | 6.2 ms | 11.4 ms |
+| `size-one-unit` | 1721 KiB (−28 %) | 22.3 ms (+18 %) | 6.3 ms | 11.6 ms |
+
+The size settings save less than they did (the table for `rally` above is from before), and
+in a game with much code of its own each frame they cost more.
+
 The time a setting costs depends on the game: a game whose frame goes mostly to drawing
 loses less than one that runs much code of its own each frame. Build yours in all of
 them and look.

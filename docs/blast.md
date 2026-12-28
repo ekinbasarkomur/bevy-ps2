@@ -532,7 +532,7 @@ spawned, 8 KiB for `ResistancePlugin`
 health, and 87 KiB to one that has neither.** One line added to another example,
 built for the console for release, and compared with the unchanged program by
 `python3 tools/size-by-crate.py`
-([how](inside/program-size.md#8-looking-at-a-programs-size-yourself)):
+([how](inside/program-size.md#9-looking-at-a-programs-size-yourself)):
 
 | Added to | What was added | Bytes | KiB |
 |---|---|---|---|

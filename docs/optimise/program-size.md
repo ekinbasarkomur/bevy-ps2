@@ -24,7 +24,7 @@ ask the compiler for size.
 - **Runs on:** the build.
 - **For:** the program near its 4 MiB budget, or its memory wanted for levels.
 - **Our status:** **built, run on a console.** The program by crate:
-  `tools/size-by-crate.py` ([Looking at a program's size yourself](../inside/program-size.md#8-looking-at-a-programs-size-yourself)).
+  `tools/size-by-crate.py` ([Looking at a program's size yourself](../inside/program-size.md#9-looking-at-a-programs-size-yourself)).
   Four parts of Bevy left out, reflection among them (`patches/bevy_input`): `rally`
   2,823 → 2,111 KiB and its frame 7.15 → 6.96 ms *(console)*; `quads` 2,350 →
   1,633 KiB (changelog 0.11.0, Changed). Five build settings, from `default` to
@@ -41,8 +41,9 @@ ask the compiler for size.
 | 2. Turn off unused features of dependencies | Bevy's crates are used without default features (`crates/bevy_ps2/Cargo.toml`) |
 | 3. Take out reflection | Off by default, about 430 KiB (a console program, measured on a Mac); a `reflect` feature turns it on ([4.1](../inside/program-size.md#41-reflection-off)) |
 | 4. Fewer copies of generic code | The engine's features register their systems only on first use, so a game carries the generic code of the systems it uses ([unused code](#why-an-unused-features-code-stays)) |
-| 5. Shorter panic text | No builder's paths in a program ([section 3](../inside/program-size.md#no-builders-paths-in-a-program)) |
-| 6. Optimise for size | Opt-in: `./x ps2 <game> --release --opt=size-one-unit` ([Build settings](../build-settings.md)) |
+| 5. One body for all types | Bevy's insertions, queries and registrations are compiled once and not once a type (`patches/bevy_ecs`): `rally` 1,958 → 1,434 KiB, a whole game 3,497 → 2,387 ([section 8](../inside/program-size.md#8-bevys-generic-code-compiled-once)) |
+| 6. Shorter panic text | No builder's paths in a program ([section 3](../inside/program-size.md#no-builders-paths-in-a-program)) |
+| 7. Optimise for size | Opt-in: `./x ps2 <game> --release --opt=size-one-unit` ([Build settings](../build-settings.md)) |
 
 **How the repository differs.** The catalog recommends size optimisation for the whole
 release build, with only the hot crates at full speed. The engine keeps `opt-level = 2`
@@ -53,6 +54,66 @@ benchmark) was far too low. The catalog's sizes are also out of date: `quads` is
 1,677,117 bytes (1,638 KiB) and `rally` 2,165,701 bytes (2,115 KiB) on CI today
 (`tools/size-guard.txt`); in `size-one-unit`, `quads` is about 1,000 KiB (Mac build) and
 `rally` 1,229 KiB *(console)*.
+
+## How to keep a game small
+
+What grows a program is the **number of different** systems, queries and bundles. Numbers,
+objects in a level and rows of a table cost next to nothing. What each costs today, in KiB on
+the console: a small system 4; with `Commands`, a second query and an insert 7; a new kind of
+enemy with its thinking and an attack 16.
+
+**A difference in numbers is a field, not a system.** The beetle of `thicket` takes all that
+differs between two beetles from Blender:
+
+From `examples/thicket/src/kinds/beetle.rs`:
+
+```rust
+        Beetle {
+            sight: fields.number("Sight"),
+            bite_every: fields.number("BiteEvery"),
+            wait: 0.0,
+            jaws,
+        }
+```
+
+and one system moves them all:
+
+From `examples/thicket/src/kinds/beetle.rs`:
+
+```rust
+    fn systems(app: &mut App) {
+        app.add_systems(Update, hunt);
+    }
+```
+
+- Change `Sight` on one object → that beetle comes from farther, and the program is the same
+  size.
+- Write a second kind `FastBeetle` with a `hunt` of its own → both are in the program.
+
+**One `insert` with everything, not five.** `setup` of the beetle inserts its eight components as
+one tuple. Every *different* tuple is a bundle of its own with code to register it, so use the
+same tuple in two places rather than two that differ by one component.
+
+**A generic function of your own: a thin shell.** `fn react<T: Component>(...)` with forty lines
+is forty lines for every `T`. Keep the lines that need `T` in it, and call a second function
+without `<T>` for the rest. The engine's `jobs::enlist` is such a shell
+([the code](../inside/program-size.md#8-bevys-generic-code-compiled-once)).
+
+**Code that runs once can be small.** `#[optimize(size)]` on a function makes that function
+smaller and slower. Good for what runs at the start or once a level; not for what runs each
+frame. Expect little: on all of one game's plugins it gave 9 KiB of 2,389.
+
+**Leave the self-test out of what you ship.** In one game it was 158 KiB.
+
+**Measure, before and after:**
+
+```sh
+./x ps2 mygame --release
+python3 tools/size-by-crate.py before.elf target/ps2/release/mygame.elf
+```
+
+The second line lists what grew, by crate and by function. If the program is still too large,
+there is another [build setting](../build-settings.md).
 
 ## Why an unused feature's code stays
 

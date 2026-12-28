@@ -531,6 +531,7 @@ impl Saves {
 pub struct BackgroundSavesPlugin;
 
 impl Plugin for BackgroundSavesPlugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         app.add_message::<SaveWritten>()
             .add_systems(Startup, wake_card)

@@ -407,7 +407,7 @@ The yard's own door leads back: `LevelExit` = `Hall`, `SpawnAt` = `from yard`.
 `LevelExit::new(to, at)` beside a trigger collider. No example makes a door in code; the
 engine's own test shows that the two are the same:
 
-From `crates/bevy_ps2/src/level_flow.rs`, lines 546-558:
+From `crates/bevy_ps2/src/level_flow.rs`, lines 547-559:
 
 ```rust
     fn an_exit_is_read_from_properties() {

@@ -39,6 +39,7 @@ use bevy_transform::systems::{
 pub(crate) struct Ps2TransformPlugin;
 
 impl Plugin for Ps2TransformPlugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         let systems = || {
             (mark_dirty_trees, propagate, sync_simple_transforms)

@@ -71,6 +71,7 @@ pub struct BlastOnDeathPlugin;
 
 impl Plugin for BlastOnDeathPlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

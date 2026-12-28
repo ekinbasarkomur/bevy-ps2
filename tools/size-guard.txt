@@ -2,9 +2,9 @@
 # a crate (0.13). The machine every merge is checked on is CI (GitHub's Linux runners):
 # its builds differ by the paths in panic messages, so if CI's figures differ, record
 # CI's here.
-web hello 28329 2048
-web quads 1615576 6144
-web rally 2106545 6144
+web hello 27968 2048
+web quads 1231807 6144
+web rally 1523289 6144
 ps2 hello 208969 2048
-ps2 quads 1557821 6144
-ps2 rally 2004677 6144
+ps2 quads 1214397 6144
+ps2 rally 1468613 6144

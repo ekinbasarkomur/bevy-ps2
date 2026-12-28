@@ -131,7 +131,7 @@ system of the game, so every system of a frame sees the same buttons. (A system 
 in `First` that needs them goes `.after(Ps2Systems::ReadInput)`:
 [`Ps2Systems`](reference.md#ps2systems).)
 
-From `crates/bevy_ps2/src/lib.rs`, lines 410-411:
+From `crates/bevy_ps2/src/lib.rs`, lines 411-412:
 
 ```rust
             .insert_resource(input::Controllers::open())
