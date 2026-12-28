@@ -73,6 +73,13 @@ picture back, and comparing:
 - Textured triangles pick their texels with the console's own arithmetic: the 32
   pictures of `examples/texels` come out identical.
 
+**How it draws a triangle** (since 0.13). It used to ask of every pixel in the box round a triangle
+whether it is inside. Now it works out for each row of pixels where the triangle begins and ends, and
+goes along that stretch. The depth is moved on from pixel to pixel, and the colour is worked out only
+for a pixel that is not hidden. A frame of an action game took a Mac 10.4 ms before and 5.6 after. The
+video memory is the same to the last bit: a test draws two thousand primitives of every kind and
+compares them with what the version before gave.
+
 On the web the same model runs, compiled to WebAssembly; a page shows the picture and
 calls the game once per TV frame (`ps2_frame`, [chapter 2](bevy-on-the-console.md#the-runner)).
 

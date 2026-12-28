@@ -75,7 +75,7 @@ bevy_transform = { version = "0.20", default-features = false, features = ["crit
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
 ```
 
-| Runs on the console (as published, but for two one-line patches to `bevy_input` and `bevy_transform`: see [What is patched in Bevy](../bevy-on-ps2.md#what-is-patched-in-bevy-and-the-rule)) | What it does |
+| Runs on the console (as published, but for three patched crates: see [What is left out of Bevy, and what is changed](what-is-changed-in-bevy.md)) | What it does |
 |---|---|
 | `bevy_ecs` | Entities, components, systems, resources, queries, messages |
 | `bevy_app` | `App`, plugins, schedules |
@@ -269,6 +269,39 @@ already marks which trees changed; only those are walked. The results are the sa
 Bevy's.
 
 **What was found:** 0.4 ms less a frame in Pebble Rally, **measured on a console**.
+
+**What was left** (found in 0.13). A tree in which *anything* moved was still walked: each child of
+its root was asked whether it had changed. A level is one object with hundreds of children. Put a
+knight under it, and each step of the knight had the whole level asked.
+
+Now one system does it, in two passes. It goes **up** from everything that changed and writes down
+what it passes:
+
+From `crates/bevy_ps2/src/transform.rs`, lines 122-129:
+
+```rust
+/// What changed in this frame, and all that is above it.
+#[derive(Default)]
+struct Marked {
+    /// The entities without a parent.
+    roots: Vec<Entity>,
+    /// (parent, entity) of the others, in the order of the parents.
+    under: Vec<(Entity, Entity)>,
+}
+```
+
+Then it goes **down** from `roots`. Under an entity whose place came out different, all children are
+worked out again. Under one that stayed where it was, only those in `under` are visited; the
+others are not even asked. The knight costs its own bones.
+
+| Passing places down, action game with 250 level objects, a frame *(console)* | |
+|---|---|
+| Before | 0.67 ms |
+| Now | 0.40 ms |
+
+**What this means for your game:** a thing that stands still is free, wherever it hangs. Writing a
+`Transform` every frame is not, even with the same value: Bevy marks it as changed. Write only what
+moves.
 
 ## 6. The first measurements
 

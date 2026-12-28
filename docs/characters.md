@@ -469,6 +469,8 @@ when nothing is changed).
 - Measured on a PC only (the same test as [above](#what-it-costs)): the capsule about
   0.5 µs a walk against the ball's 0.1 µs; the ledge guard adds one floor lookup (and,
   when it refuses, one or two more moves). On the console: expected, not measured.
+- On a console, a knight walked by `MoveIntent` in an action game took 0.20 ms a frame on average
+  (28 December 2026; 0.42 before the sweep down to the floor became cheaper).
 - A capsule walk is three to six sweeps and up to two floor lookups.
   [`CollisionStats`](reference.md#collisionstats) counts them
   ([Collision and movement](collision.md) has the costs of a sweep).

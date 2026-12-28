@@ -671,6 +671,9 @@ layer +672 KiB of which reflection 490) are not comparable with these, crate by 
 
 ## 8. Bevy's generic code, compiled once
 
+(The change itself, with its code before and after, and everything else that differs from Bevy as
+published: [What is left out of Bevy, and what is changed](what-is-changed-in-bevy.md).)
+
 **What went wrong.** After sections 2 to 5 the engine's own examples were small enough. A real
 game was not. FFNano (a third-person action game) moved to the engine's components and Bevy's
 systems, and its program went from 2,689 KiB to **3,497**. No single thing had grown. The game

@@ -310,7 +310,10 @@ points, so a limb can look a few centimetres off its joint mid-fall. More `round
 little (12 rounds: 3.6 % median).
 
 **On a console** (`examples/ragdoll`, a 17-point figure falling onto the steps and lying
-there, 200 steps timed): 816 µs a step, 1 033 µs the worst; a PAL frame has 20 000. Where
+there, 200 steps timed): 816 µs a step, 1 033 µs the worst; a PAL frame has 20 000. **Asleep** it is not stepped, and its bones are left alone, so
+nothing under them is worked out again either (writing the same values every frame would count as a
+change). In an action game with one body, mostly asleep, leaving them alone took the ragdoll from 0.34
+to 0.27 ms a frame. Where
 a step goes, in thousands of the CPU's 295 million cycles a second:
 
 | | First run | Now, falling | Now, lying |

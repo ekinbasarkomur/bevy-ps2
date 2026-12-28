@@ -154,6 +154,11 @@ triangle is sorted into "safely inside" (the vector unit has drawn it), "all out
 disagree by a hair about a triangle right at the boundary, both draw it. See-through
 meshes at the edge are left to the CPU alone, since drawing one twice would show.
 
+VU1 draws the solid meshes while the CPU is still going through them (`Vu1::start`): there are
+two chains, one being read and one being written. Until `Vu1::wait` has returned, the CPU sends the
+graphics chip nothing itself, because each would change the other's settings; what it has cut
+waits in its packet ([Early kick](optimise/vu1.md#early-kick)).
+
 `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
 `examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time
 limit: if it does not answer, rendering continues on the CPU.

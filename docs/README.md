@@ -263,6 +263,7 @@ quotes `examples/workflow`.
 | [3. Drawing without a graphics API](inside/drawing.md) | How a picture is made: lists of commands for the graphics chip, sent by DMA, with the vector unit doing the 3D maths |
 | [4. One game, three platforms](inside/three-platforms.md) | How the PC and the browser keep the console's limits and imitate its graphics chip, so that a test gives the same answer on all three |
 | [5. Program size](inside/program-size.md) | Why a game's program must stay small on this console, what was changed to make it smaller, and what is still being measured |
+| [What is left out of Bevy, and what is changed](inside/what-is-changed-in-bevy.md) | Every part of Bevy that is switched off, replaced or patched: why, what it saves, and what you notice in your game |
 | [Architecture](ARCHITECTURE.md) | The layers of the engine, how a PS2 build is made, the vector unit, assets and video memory |
 
 ## Platforms and building

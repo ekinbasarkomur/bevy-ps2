@@ -360,7 +360,8 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   `gleamway` 3245 to 2122. What one more system costs is about half. Nothing changes in how you
   use it. For this a third Bevy crate is patched (`patches/bevy_ecs`): a game that names
   `bevy_ecs` itself gets the patched one through `./x`.
-  ([How](docs/inside/program-size.md#8-bevys-generic-code-compiled-once),
+  ([All that differs from Bevy as published](docs/inside/what-is-changed-in-bevy.md),
+  [how](docs/inside/program-size.md#8-bevys-generic-code-compiled-once),
   [How to keep a game small](docs/optimise/program-size.md#how-to-keep-a-game-small).)
 - **Older examples use the new components**: `bricks` (states; 1551 to 1807 KiB), `hopper`
   (2239 KiB, from 1961), `bumps`, `gleamway`, `levels`. What they show is the same; `walker`

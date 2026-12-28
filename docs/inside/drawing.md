@@ -111,6 +111,8 @@ How the data gets there each frame:
 | 0.8.0 | Meshes completely in view go to VU1 | `cubes`: 2.9 ms of work a frame becomes 1.7 ms, the picture identical |
 | 0.9.0 | Every mesh in view, textured and lit, from data laid out once | 900 triangles in 3.2 ms |
 | 0.10 | A program that never waits on itself, and a cheaper transform pass | The program takes **70 cycles a triangle**, from about 300; Pebble Rally 6.4 ms a frame (was 13.6 ms); `models` 2.5 ms (was 3.2) |
+| 0.13 | Boxes round groups of triangles, to find those that must be cut at the edge ([how](../optimise/vu1.md#clipping-and-the-guard-band)) | An action game with a large level: 19.1 ms of work a frame becomes 13.5 |
+| 0.13 | VU1 draws while the CPU still works ([how](../optimise/vu1.md#early-kick)) | The same game with textures, grass and particles: 21.7 ms becomes 17.0 |
 
 The 70 comes from scheduling: a result on the vector unit can be read only four
 instructions after it is computed, so the program works on the three corners and on the
@@ -123,8 +125,9 @@ because the GS cannot draw a triangle more than 2047 pixels across (below), so t
 engine keeps every corner within 1023 pixels of the screen's centre, and a corner
 behind the camera cannot be projected at all. One VU1 instruction, `clipw`, tests a
 corner against all the edges at once. Triangles wholly outside are dropped there;
-meshes that cross an edge are also gone through on the CPU, which cuts only the
-triangles that cross and draws the pieces.
+for a mesh that crosses an edge the CPU looks for the triangles that cross, cuts them and
+draws the pieces. It does not look at every triangle: boxes round groups of them tell which
+groups can matter.
 
 **What went wrong on the way** (0.8.0, all found on a console):
 
@@ -133,6 +136,9 @@ triangles that cross and draws the pieces.
   model refuses oversized triangles so the problem shows up on a PC.
 - Batches run back to back overwrote output the GS was still reading. Each batch now
   waits for the GS to finish with the previous one.
+- For a long time VU1 started only when the CPU had gone through all solid meshes, and then the
+  CPU waited for it. No counter showed that wait in the middle of the frame. It was found in 0.13,
+  when a frame's parts added up to 7 ms less than the frame.
 - Resetting VU1 through the kernel switched the vertical-blank interrupt off, after which
   waiting for the next frame never returned. The interrupt is now turned back on after
   the reset.

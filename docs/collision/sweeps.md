@@ -183,7 +183,9 @@ Console status: **passed on a console**, in `sweeps` and `ledges` (27 December 2
 A sweep looks at every lookup square under the box round the whole move: a step of a
 body or a camera costs little; one across the whole level costs as much as the level.
 A capsule sweep costs about six ball sweeps (it tries each triangle stretched up and
-down). The measured times are in [Choosing the cell size](costs.md#choosing-the-cell-size).
+down). The sweep that puts a capsule down on a floor is cheaper: the floor it comes
+down on is found first, with a short sum, and most other triangles are then out of reach. The answer
+is the same to the last bit. The measured times are in [Choosing the cell size](costs.md#choosing-the-cell-size).
 
 ## The nearest surface, and overlaps
 

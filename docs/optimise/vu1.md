@@ -69,11 +69,10 @@ frame *(console)*. The rest is writing headers, moving data, filling pixels and 
 So "fewer triangles" may gain less than expected: look at which counter holds the time
 first.
 
-**How the repository differs.** The catalog describes the CPU waiting for VU1 before it
-sends each next batch. Here the CPU queues every batch of the frame into one DMA chain
-and waits once, at the end (`crates/bevy_ps2/src/render3d.rs`). Both ways
-are written here; only a measurement of a frame with many batches would tell which
-waits less on this engine.
+**How the engine feeds it.** The CPU does not wait for VU1 before it sends the next batch. It
+queues the batches of many meshes in one list (a DMA chain), hands the list over whenever the one
+before has been read, and goes on with the next meshes meanwhile. It waits once, when all solid
+meshes are through: [Early kick](#early-kick) has the code and what it gains.
 
 ## Sending data without copying
 
@@ -122,6 +121,12 @@ A mesh whose bounding ball is wholly outside the view is never sent.
 is tested against the six planes of the view (a cut-off pyramid). If it is wholly
 outside any one plane, none of the mesh's triangles is sent: six dot products drop
 hundreds of triangles.
+
+The question is asked twice. The renderer asks it of every mesh in its list. Before that,
+`Sight::may_show` (`crates/bevy_ps2/src/render3d/in_view.rs`) asks it while the list is made, of a ball
+a hair larger, so that a mesh out of view is not even copied into the list (128 bytes each). The hair
+is for rounding: in doubt the mesh is listed, and the renderer decides. In a level of 250 objects,
+listing and skipping went from 2.0 to 1.5 ms a frame *(console)*.
 
 **The catch.** It only helps when the level is in pieces. A level that is one mesh has a
 ball that is always in view, and nothing is ever skipped. Splitting a level is the
@@ -189,8 +194,9 @@ of 290 frames spread over its self-play, two runs each, about 7 meshes at the ed
 | The whole frame's work, most | 25,630 | 16,420 |
 | Frames over 20,000 | 66 and 69 of 290 | 0 |
 
-About 3,200 of the 5,047 that are left are one wait: a see-through mesh at the edge is
-drawn by the CPU after everything solid, so VU1 has to finish first. Part of the gain is
+About 3,200 of the 5,047 that are left were one wait: a see-through mesh at the edge is
+drawn by the CPU after everything solid, so VU1 has to finish first. Since VU1
+[starts early](#early-kick) most of that wait is gone. Part of the gain is
 in the cutting itself: its sums use `ps2_rt::float`, because the compiler wraps plain
 `f32` sums in moves that cost more than the sum.
 
@@ -300,8 +306,7 @@ the graphics chip draw.
 
 The screen buffers are swapped at the next vertical blank, as now.
 
-**What is built.** Whenever the last transfer has ended and enough has been queued, the next
-one starts, without a wait:
+### What is built: VU1 draws while the CPU is still busy
 
 ```
  before: [ solid meshes: queue, cut ][ wait ][ see-through ]
@@ -310,20 +315,103 @@ one starts, without a wait:
              [ VU1 ][ VU1 ][ VU1 ]
 ```
 
-VU1 and the CPU both write the graphics chip's settings, so they must not send at the same
-time. What the CPU cuts of the solid meshes therefore waits in its packet until VU1 has
-drawn the last of them, and see-through meshes, whose order matters, begin after that. A
-packet that grows past 30,000 quadwords no longer waits; the rest of that frame is drawn as
-before.
+After each solid mesh the renderer calls this:
 
-In an action game with a textured level, 9,000 triangles in 146 meshes a frame and see-through
-grass, water and particles, a frame's work went from 21.7 ms to 16.9 on average, and frames
-over 20 ms from 198 in 290 to 7 (console, 28 December 2026). A game whose CPU waited for
-VU1 only at the end of the frame, and little there, gains little.
+From `crates/ps2-gs/src/vu1.rs`, lines 1306-1319:
 
-**Costs.** The shape of the frame changes, and what is being drawn must not be touched
-by the next frame's logic (a bent character's corners, for one). The picture is one
-frame late.
+```rust
+        /// Sends what is queued, if there is enough of it and the transfer before has
+        /// ended, and does not wait: VU1 draws while the CPU gets the next batches ready.
+        /// What the batches lie in must stay as it is until [`Vu1::flush`] has returned.
+        ///
+        /// Between this and the end of [`Vu1::flush`] and [`Vu1::wait`], nothing may be sent
+        /// to the GS another way: it would land between two batches, and each changes the
+        /// settings the other counts on.
+        pub fn start(&mut self) {
+            // (Each transfer costs a call to the kernel, to write the cache out.)
+            const ENOUGH: usize = 100;
+            if self.queued.len() >= ENOUGH && D1_CHCR.read() & crate::regs::CHCR_START == 0 {
+                self.send_queue();
+            }
+        }
+```
+
+- `queued` is the list being written. `D1_CHCR` is the register of the DMA channel to VU1: its start
+  bit is on for as long as a list is being read.
+- `send_queue` swaps two lists. The hardware reads `running`, the CPU goes on writing in `queued`.
+  With one list the CPU would write over what is being read.
+- `ENOUGH` is in quadwords (16 bytes), about five meshes. Handing over a list costs a call to the
+  console's kernel, so it is not done for every mesh.
+
+**The rule that makes it safe.** VU1 and the CPU both draw through the graphics chip, and the chip
+has one set of settings: one texture, one kind of depth test. If the CPU sent a triangle between two
+batches, it would be drawn with a batch's texture, and the batch after it with the CPU's. So **while
+VU1 runs, the CPU sends nothing**. The triangles it cuts from solid meshes wait in a packet:
+
+From `crates/bevy_ps2/src/render3d.rs`, lines 2154-2172:
+
+```rust
+/// Has every solid mesh on screen: waits for the vector unit to draw the rest of them, and
+/// sends the triangles the CPU has cut (`early`: they come after the vector unit's).
+#[inline(never)]
+#[optimize(size)]
+fn finish_solid(
+    packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
+    early: bool,
+    profile: &mut crate::render::Profile,
+) {
+    use ps2_rt::time::{cycles, micros};
+    let started = cycles();
+    if !early {
+        packet.send();
+    }
+    finish_queue(vu1);
+    packet.send();
+    profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
+}
+```
+
+`finish_queue` sends the rest and waits for VU1; then the packet goes out. See-through meshes and
+particles come after that, in their old order, because for them the order is the picture. If the
+packet grows past 30,000 quadwords, it cannot wait any longer (`early` is then `false`), and the rest
+of that frame is drawn as it was before.
+
+**What you see of it:** nothing. Where a triangle cut by the CPU and one of VU1's cover the same
+pixel at the same depth, the CPU's is on top now, and before it was VU1's. The two work out a colour
+in slightly different ways, so it can differ by 1 in 255. `mist` has 3,532 such pixels of 327,680; its
+checksum changed for that reason. The six reference pictures and `city` did not change.
+
+**What it gains** depends on how much there is for both to do. The big case, an action game with a
+textured level: 9,000 triangles in 146 meshes a frame, with grass, water and particles.
+
+| Console, 290 frames, 28 December 2026 | Before | Now |
+|---|---|---|
+| A frame's work, mean | 21.7 ms | 17.0 ms |
+| The most | 26.2 ms | 21.6 ms |
+| Frames over 20 ms | 198 | 7 |
+| Waiting for VU1 in the middle of the frame, mean | 4.8 ms | 0.1 ms |
+
+That wait had been in no counter: `vu1_wait_micros` was only the wait at the end of the frame, 0.04
+ms, and the game looked as if VU1 had nothing to do with it. The wait for the solid meshes is
+counted there now. **A sum of the counters well below `work_micros` means that something is not
+counted**, and is worth a look of its own.
+
+**Try changing it.** `ENOUGH` in `crates/ps2-gs/src/vu1.rs`, with `./x ps2 stress --release --test` on
+a console, in microseconds. Each line of `stress` is a scene of its own:
+
+| `ENOUGH` | 64 small meshes, 768 triangles: queueing; waiting; work | 36 meshes, 2,880 triangles: queueing; waiting; work |
+|---|---|---|
+| `usize::MAX` (never early) | 656; 400; 5,250 | 378; 1,352; 4,811 |
+| **100** (as it is) | 830; 26; **5,104** | 447; 959; **4,634** |
+| 1 (as often as it can) | 1,111; 5; 5,397 | 455; 925; 4,612 |
+
+With many small meshes, handing over every little list costs more than it gains. With few large
+ones it makes no difference. In both, VU1 waits less than it did. These scenes gain only 3 to 4 per
+cent: the CPU has little to do in them that VU1 could work beside.
+
+**What is not built:** going on to the next frame's game logic while VU1 still draws this one (the
+diagram at the top of this section).
 
 ## Triangle strips
 

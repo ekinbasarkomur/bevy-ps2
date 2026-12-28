@@ -279,9 +279,10 @@ sentence):
 
 ### What it costs
 
-Console status: **passed on a console**, in `feet` (27 December 2026). Its cost on a console
-is expected to be a few hundred float operations a character a frame, **not
-measured**.
+Console status: **passed on a console**, in `feet` (27 December 2026). Measured there on 28
+December 2026 on a knight of 16 bones: 0.31 ms a frame. It was 0.57 while the way from a
+joint up to the root was climbed again for each joint; now it is climbed once for a leg, from the foot,
+and the shin and the thigh are found on the way.
 
 For each character, each frame: two floor lookups
 ([what a lookup costs](collision/costs.md#what-collision-costs-and-its-limits)), about
