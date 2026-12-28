@@ -743,7 +743,8 @@ What one more thing costs, tried in FFNano:
 | The first blast in the game (`BlastOnHit`) | 53 | **26** |
 
 **The frame did not get slower.** FFNano on a console, the same recorded run, 290 samples, the
-mean of a frame's work: 19.46 and 19.47 ms before, 18.92 and 18.93 ms after. Why it is a little
+mean of a frame's work: 19.46 and 19.47 ms before, 18.92 and 18.93 ms after. `rally`, 300 frames,
+two runs each: 6.64 and 6.60 ms before, 6.63 and 6.66 after, which is the same. Why FFNano is a little
 faster was not looked into; less code to keep in the 16 KiB instruction cache is a likely
 reason.
 
