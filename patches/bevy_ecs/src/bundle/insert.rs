@@ -8,7 +8,7 @@ use crate::{
         ComponentStatus, ARCHETYPE_CREATED,
     },
     bundle::{
-        with_components, ArchetypeMoveType, Bundle, BundleId, BundleInfo, DynamicBundle,
+        with_components, ArchetypeMoveType, BundleId, BundleInfo, DynamicBundle,
         ErasedComponents, InsertMode,
     },
     change_detection::{MaybeLocation, Tick},
@@ -35,20 +35,6 @@ pub(crate) struct BundleInserter<'w> {
 }
 
 impl<'w> BundleInserter<'w> {
-    /// # Safety
-    /// - `archetype_id` must correspond to a valid archetype in `world`.
-    #[inline]
-    pub(crate) unsafe fn new<T: Bundle>(
-        world: &'w mut World,
-        archetype_id: ArchetypeId,
-        change_tick: Tick,
-    ) -> Self {
-        let bundle_id = world.register_bundle_info::<T>();
-
-        // SAFETY: We just ensured this bundle exists
-        unsafe { Self::new_with_id(world, archetype_id, bundle_id, change_tick) }
-    }
-
     /// Creates a new [`BundleInserter`].
     ///
     /// # Safety

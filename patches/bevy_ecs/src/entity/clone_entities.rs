@@ -412,22 +412,6 @@ impl<'a> BundleScratchSpace<'a> {
         self.component_ptrs.push(ptr);
     }
 
-    /// Pushes the `C` component onto this storage with the given `id` [`ComponentId`], using the given `bump` allocator.
-    ///
-    /// # Safety
-    /// The `id` [`ComponentId`] must match the component `C` for whatever [`World`] this scratch will
-    /// be written to.
-    pub(crate) unsafe fn push<C: Component>(
-        &mut self,
-        allocator: &'a Bump,
-        id: ComponentId,
-        component: C,
-    ) {
-        let component_ref = allocator.alloc(component);
-        self.component_ids.push(id);
-        self.component_ptrs.push(PtrMut::from(component_ref));
-    }
-
     /// Writes the scratch components to the given entity in the given world.
     ///
     /// # Safety

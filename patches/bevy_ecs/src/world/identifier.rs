@@ -38,7 +38,10 @@ impl WorldId {
                 .map(WorldId)
                 .ok()
         }
+        // (Allowed, and not renamed: `portable_atomic`, which stands in for it here and there, may
+        // not have the new name. A crate from a path shows its warnings; one from crates.io does not.)
         #[cfg(not(feature = "std"))]
+        #[allow(deprecated)]
         {
             MAX_WORLD_ID
                 // We use `Relaxed` here since this atomic only needs to be consistent with itself
