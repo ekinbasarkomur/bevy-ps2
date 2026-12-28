@@ -9,7 +9,9 @@
 //!
 //! Nothing here touches the mesh loop: the pieces are cut to the view and handed to the
 //! graphics chip by functions of this module's own.
-use super::{NOWHERE, PLANES, Plane, Point, Polygon, SHADOW_LIFT, SHADOW_NEARER, on_screen};
+use super::{
+    NOWHERE, PLANES, Plane, Point, Polygon, SHADOW_LIFT, SHADOW_NEARER, on_screen, shadow_triangle,
+};
 use bevy_math::{Mat4, Vec3};
 use ps2_gs::{Packet, Screen};
 
@@ -277,25 +279,16 @@ pub(crate) fn draw(screen: &Screen, packet: &mut Packet, fan: &Fan, to_clip: Mat
                 corner(polygon.corners[i]),
                 corner(polygon.corners[i + 1]),
             ];
-            triangle(screen, packet, corners);
+            shadow_triangle(screen, packet, corners);
             drawn += 1;
         }
     });
     drawn
 }
 
-/// One see-through triangle of a shadow, to the graphics chip. (A function of the
-/// shadows' own, kept out of line: the meshes' drawing stays the only code built
-/// around its own call.)
-#[inline(never)]
-fn triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
-    screen.triangle_3d_shaded(packet, corners, false, true);
-}
-
 /// Keeps the part of a shadow's polygon on the positive side of `plane`. (The same
-/// steps as the meshes' own cutting, written out again here: a second caller of that
-/// one would stop the compiler building it into the mesh loop, which costs the console
-/// time on every mesh at the edge of the view.)
+/// steps as the meshes' own cutting, written out again here with nothing but the alpha
+/// to carry along.)
 #[inline(never)]
 fn cut(polygon: &Polygon, plane: Plane) -> Polygon {
     let mut out = Polygon {
@@ -503,7 +496,8 @@ mod tests {
         let kept = cut(&polygon, bevy_math::Vec4::new(1.0, 0.0, 0.0, 1.0));
         assert_eq!(kept.len, 4);
         // The same answer as the meshes' own cutting.
-        let theirs = polygon.cut(bevy_math::Vec4::new(1.0, 0.0, 0.0, 1.0));
+        let mut theirs = Polygon::EMPTY;
+        polygon.cut(&bevy_math::Vec4::new(1.0, 0.0, 0.0, 1.0), &mut theirs);
         assert_eq!(theirs.len, kept.len);
         for (ours, theirs) in kept.corners.iter().zip(&theirs.corners) {
             assert_eq!(ours.clip, theirs.clip);

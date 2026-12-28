@@ -281,7 +281,7 @@ one square root and a walk up to its parents), and the renderer looks each mesh 
 the list of what is left out. What it saves is everything after that for a mesh out of
 range: the test against the view and all of its corners.
 
-**Measured on a console** (PAL, 50 Hz, a release build, 27 December 2026; each number
+**Measured on a console** (PAL, 50 Hz, a release build, 28 December 2026; each number
 is the mean of 50 frames). The camera stands at the start of the example's flight and
 looks along the ground of 512 m; only the ground being measured is in the level, and
 "off" is a game that has never had a `DrawDistance`. A frame at 50 Hz has 20,000
@@ -291,17 +291,20 @@ The whole frame's work, in microseconds:
 
 | Ground | Meshes in the level | Off | 40 m | 60 m | 80 m | 120 m |
 |---|---|---|---|---|---|---|
-| Whole | 230 | 27,660 | 22,237 | 22,339 | 22,684 | 23,356 |
-| 64 m | 293 | 18,787 | **7,306** | **7,551** | 9,616 | 10,809 |
-| 32 m | 485 | 18,332 | 8,340 | 8,615 | **9,183** | **10,349** |
-| 16 m | 1,253 | 27,613 | 13,237 | 13,588 | 14,009 | 15,369 |
+| Whole | 230 | 17,516 | 11,631 | 11,884 | 12,174 | 12,970 |
+| 64 m | 293 | **16,614** | **6,201** | **6,399** | **7,746** | **8,772** |
+| 32 m | 485 | 17,845 | 7,624 | 7,911 | 8,441 | 9,571 |
+| 16 m | 1,253 | 28,080 | 13,053 | 13,405 | 13,821 | 15,203 |
 
-- **It is worth having.** With pieces of 32 m, 60 m takes 8.6 ms where the whole view
-  takes 18.3.
-- **A ground left whole gains little**: 13.6 ms of its frame is one mesh of 8,192
-  triangles cut at the edge of the view on the main CPU, with a distance or without.
-- **Pieces of 16 m are the slowest**, by 4 to 5 ms, although they draw the fewest
-  triangles: there are 1,253 meshes to look at. 64 m and 32 m are within 1.1 ms of each
+- **It is worth having.** With pieces of 32 m, 60 m takes 7.9 ms where the whole view
+  takes 17.8.
+- **A ground left whole takes 4 to 5 ms more** than one in pieces of 64 m: its 8,192
+  triangles always go to the vector unit, and looking through it for the ones to cut at
+  the edge of the view takes the main CPU 3.3 ms, with a distance or without. (It took
+  13.6 ms until the engine kept
+  [boxes round groups of triangles](optimise/vu1.md#clipping-and-the-guard-band).)
+- **Pieces of 16 m are the slowest**, by 5 to 7 ms, although they draw the fewest
+  triangles: there are 1,253 meshes to look at. 64 m and 32 m are within 1.6 ms of each
   other. This ground is a bare one: a piece of 32 m has 32 triangles, one of 64 m 128.
 
 **The job itself**, for pieces of 32 m at 60 m: the engine's work before drawing
@@ -309,19 +312,19 @@ The whole frame's work, in microseconds:
 
 | | Before drawing | Whole frame |
 |---|---|---|
-| Off | 1,006 | 18,332 |
-| `every` 1 (485 things measured a frame) | 3,405 | 8,615 |
-| `every(4)` (121 a frame) | 2,339 | 7,739 |
-| `every(8)` (61 a frame) | 2,128 | 7,530 |
+| Off | 1,025 | 17,845 |
+| `every` 1 (485 things measured a frame) | 3,433 | 7,911 |
+| `every(4)` (121 a frame) | 2,366 | 6,975 |
+| `every(8)` (61 a frame) | 2,152 | 6,774 |
 
 So it costs about 5 microseconds for each mesh in the level: 2.4 ms with 485 meshes,
-6.6 ms with 1,253 (4,409 and 3,793 before drawing with `every` 4 and 8, from 7,637).
+6.7 ms with 1,253 (4,455 and 3,831 before drawing with `every` 4 and 8, from 7,714).
 `every(4)` takes off nearly half and lets a thing leave or come back up to four frames
 late: use it when a level has a few hundred meshes or more. The renderer's look-up does not show: listing what
-to draw takes less time with a distance than without (999 against 1,155).
+to draw takes less time with a distance than without (1,011 against 1,173).
 
-**Fog** that ends at 90 % of the distance, over pieces of 32 m: 0.48 ms more at 60 m
-(643 triangles), 0.53 ms at 120 m (1,439), and 3.5 ms with no draw distance (8,853).
+**Fog** that ends at 90 % of the distance, over pieces of 32 m: 0.39 ms more at 60 m
+(643 triangles), 0.63 ms at 120 m (1,439), and 3.9 ms with no draw distance (8,853).
 
 To repeat it: `./x ps2 draw-distance --release --features=measure --test` prints the
 whole table (`examples/draw-distance/src/measure.rs`). A normal build has none of that.

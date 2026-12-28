@@ -42,6 +42,27 @@ impl Packet {
         }
     }
 
+    /// Adds several register writes: what as many calls of [`Packet::reg`] would add, in
+    /// a fraction of the time on a console. For the innermost loop of drawing.
+    #[inline(always)]
+    pub fn regs<const N: usize>(&mut self, writes: [(u8, u64); N]) -> &mut Self {
+        match self.open {
+            Some(tag) if self.q.len() - tag - 1 + N <= TAG_LIMIT => {
+                self.q
+                    .extend(writes.map(|(reg, value)| value as u128 | (reg as u128) << 64));
+                self.q[tag] += N as u128;
+                self.writes += N;
+            }
+            // The first writes, or a new tag on the way: one after the other.
+            _ => {
+                for (reg, value) in writes {
+                    self.reg(reg, value);
+                }
+            }
+        }
+        self
+    }
+
     /// Adds "write `value` to general register `reg`".
     pub fn reg(&mut self, reg: u8, value: u64) -> &mut Self {
         let tag = match self.open {
@@ -237,5 +258,21 @@ mod tests {
         packet.reg(0x3f, 0).reg(0x3f, 0);
         assert!(!packet.is_empty());
         assert_eq!((packet.len(), packet.writes()), (3, 2));
+    }
+
+    #[test]
+    fn several_writes_at_once_are_the_same_packet_as_one_by_one() {
+        let writes: [(u8, u64); 7] = core::array::from_fn(|i| (i as u8, i as u64 * 0x1_0001));
+        // Past the longest tag, so that a new one is opened in the middle of some seven.
+        let (mut together, mut apart) = (Packet::new(), Packet::new());
+        for _ in 0..TAG_LIMIT / 7 + 3 {
+            together.regs(writes);
+            for (reg, value) in writes {
+                apart.reg(reg, value);
+            }
+        }
+        assert_eq!(together.writes(), apart.writes());
+        assert!(together.q == apart.q);
+        assert_eq!(together.q.len(), together.writes() + 2);
     }
 }

@@ -395,7 +395,7 @@ Three more to make yourself (these were not run for this page):
 ### Console status
 
 Its 25 checks passed on a real PlayStation 2 on 27 December 2026 (3,004 KiB of RAM of
-4,096), where it keeps 50 frames a second: 14.4 ms of work a frame at the street corner,
+4,096), where it keeps 50 frames a second: 11.8 ms of work a frame at the street corner,
 of 20 ([the times](distances.md#timed-on-a-console)). What is still to be looked at there
 is in [console-todo/city.md](../console-todo/city.md).
 

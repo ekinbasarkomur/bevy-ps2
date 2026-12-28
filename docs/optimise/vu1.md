@@ -162,6 +162,38 @@ edge of that wide band are cut, on the main CPU.
 3. A corner behind the camera gives nonsense when divided by depth, which is why the
    near distance must be cut and not just guarded.
 
+**Finding the triangles to cut.** Of a ground with 823 triangles, some 35 cross an edge.
+The CPU has to find them itself, since VU1 sends nothing back. It does not test every
+corner (`crates/bevy_ps2/src/render3d/cutting.rs`):
+
+1. The first time a mesh is at the edge, its triangles are sorted along a curve that
+   fills space, so that neighbours come together, and get a box round every 8 and a
+   larger one round every 64. That takes 5.5 bytes a triangle, only for such meshes, and
+   once 2.4 microseconds a triangle. A frame that has done it for 256 triangles leaves
+   the other meshes for the next; until then all of their corners are tested.
+2. Each frame the planes in reach are brought into the mesh's own space, and the boxes
+   are tested. A box wholly beyond one plane, or wholly inside all of them, needs
+   nothing. A plane that a box is inside of is not tested again for its triangles.
+3. Only the corners of what is left are moved and tested one by one. The triangles come
+   out in the mesh's own order, so the picture is the same to the bit. Boxes leave room
+   for rounding: in doubt, a box is looked into.
+
+Measured in a game with a large level (FFNano, a PAL console, 28 December 2026; the mean
+of 290 frames spread over its self-play, two runs each, about 7 meshes at the edge):
+
+| Microseconds | Every corner tested | With boxes |
+|---|---|---|
+| `cpu_micros`, mean | 10,476 | 5,047 |
+| `cpu_micros`, most | 16,072 | 6,997 |
+| The whole frame's work, mean | 19,150 | 13,540 |
+| The whole frame's work, most | 25,630 | 16,420 |
+| Frames over 20,000 | 66 and 69 of 290 | 0 |
+
+About 3,200 of the 5,047 that are left are one wait: a see-through mesh at the edge is
+drawn by the CPU after everything solid, so VU1 has to finish first. Part of the gain is
+in the cutting itself: its sums use `ps2_rt::float`, because the compiler wraps plain
+`f32` sums in moves that cost more than the sum.
+
 [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1) has the details of the engine's
 program.
 
@@ -174,17 +206,20 @@ Rules for the artist that keep meshes off the CPU's cutting path.
 - **Our status:** **partly built.** The rules are written
   ([Performance](../performance.md#3d), [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take),
   [Fog by distance](../effects/fog.md#cut-long-surfaces-into-pieces)) and the counters exist; the
-  converter does not cut the ground into tiles itself.
+  converter cuts a ground into tiles where `DrawCell` asks for it.
 - **Used in:** no sourced example.
 
 **Why it happens.** A big ground mesh under the camera always reaches the near distance,
-so the whole mesh counts as "at the edge" and the CPU goes through all of it.
+so the whole mesh counts as "at the edge". The CPU then tests its boxes
+([above](#clipping-and-the-guard-band)) and cuts the triangles under the camera. A
+mirrored mesh it draws whole.
 
-**What to do.** Cut the ground into tiles of 10 to 20 metres, so that only a few cross
-the near distance at once. Apply a negative scale in Blender (Apply Scale) instead of
-leaving it on the object: a mirrored mesh is drawn on the CPU. Keep see-through meshes
-small. Measured: cutting the ground of the walk-around example costs 0.3 ms
-*(console)*.
+**What to do.** Tiles are no longer needed for this: a large ground costs the CPU little
+more than a tile does. They still help to leave out what is out of view or
+[too far away](../draw-distance.md). Do not divide a flat ground into more triangles
+than it needs: those under the camera are the ones cut. Apply a negative scale in
+Blender (Apply Scale) instead of leaving it on the object: a mirrored mesh is drawn on
+the CPU. Keep see-through meshes small.
 
 ## Merging static pieces
 

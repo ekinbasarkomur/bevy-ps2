@@ -35,7 +35,7 @@ pub mod regs;
 mod texture;
 pub mod vu1;
 
-pub use display::{Corner, Region, Screen};
+pub use display::{Corner, ReadyCorner, Region, Screen};
 pub use font::Font;
 pub use packet::Packet;
 pub use texture::{Texture, TextureMark};

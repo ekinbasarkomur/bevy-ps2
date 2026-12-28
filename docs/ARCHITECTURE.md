@@ -146,7 +146,9 @@ A mesh is laid out for the program once (`Mesh::prepare_for_vu1`, 144 bytes a tr
 Each frame the CPU writes only 16 quadwords of settings per batch of up to 110 triangles;
 the triangles are named by reference in a DMA chain and read by the hardware from where
 they lie. Every solid mesh in view goes this way. One that reaches the near distance or
-the sides is also transformed on the CPU, in the same squeezed clip space, where each
+the sides is also looked through on the CPU: first the boxes round groups of its
+triangles (`crates/bevy_ps2/src/render3d/cutting.rs`), then the corners of the few groups
+that can matter, in the same squeezed clip space, where each
 triangle is sorted into "safely inside" (the vector unit has drawn it), "all out", or
 "crosses an edge": only the last kind is cut and drawn by the CPU. Where the two could
 disagree by a hair about a triangle right at the boundary, both draw it. See-through
