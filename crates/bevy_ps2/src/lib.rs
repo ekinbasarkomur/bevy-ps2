@@ -353,6 +353,7 @@ fn time_plugin(app: &mut App) {
 pub struct Ps2Plugin;
 
 impl Plugin for Ps2Plugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         time::install();
         // However the program ends (a panic too), no controller is left rumbling.

@@ -1097,7 +1097,7 @@ impl<'w> EntityWorldMut<'w> {
     /// - If the bundle's effect is not a [`NoBundleEffect`](crate::bundle::NoBundleEffect), it must
     ///   be applied after this function returns.
     #[inline(never)]
-    unsafe fn insert_erased(
+    pub(crate) unsafe fn insert_erased(
         &mut self,
         bundle_id: BundleId,
         components: &mut ErasedComponents<'_>,

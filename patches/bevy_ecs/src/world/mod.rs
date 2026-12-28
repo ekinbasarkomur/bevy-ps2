@@ -32,8 +32,8 @@ pub use spawn_batch::*;
 use crate::{
     archetype::{ArchetypeCreated, ArchetypeId, Archetypes, ARCHETYPE_CREATED},
     bundle::{
-        Bundle, BundleId, BundleInfo, BundleInserter, BundleSpawner, BundleType, Bundles,
-        DynamicBundle, InsertMode, NoBundleEffect,
+        with_components, Bundle, BundleId, BundleInfo, BundleInserter, BundleSpawner, BundleType,
+        Bundles, ErasedComponents, InsertMode, NoBundleEffect,
     },
     change_detection::{
         CheckChangeTicks, ComponentTicks, ComponentTicksMut, MaybeLocation, MutUntyped, Tick,
@@ -43,7 +43,9 @@ use crate::{
         ComponentsQueuedRegistrator, ComponentsRegistrator, Mutable, RequiredComponents,
         RequiredComponentsError, RequiredComponentsRegistrator,
     },
-    entity::{Entities, Entity, EntityAllocator, EntityNotSpawnedError, SpawnError},
+    entity::{
+        Entities, Entity, EntityAllocator, EntityLocation, EntityNotSpawnedError, SpawnError,
+    },
     entity_disabling::DefaultQueryFilters,
     error::{ErrorHandler, FallbackErrorHandler},
     lifecycle::{
@@ -349,6 +351,23 @@ impl World {
             return id;
         }
 
+        self.register_component_unqueued(
+            type_id,
+            descriptor,
+            register_required_components,
+            update_from_component,
+        )
+    }
+
+    /// The same for a component that may be waiting to be registered: it is registered now.
+    #[inline(never)]
+    fn register_component_unqueued(
+        &mut self,
+        type_id: TypeId,
+        descriptor: fn() -> ComponentDescriptor,
+        register_required_components: fn(ComponentId, &mut RequiredComponentsRegistrator),
+        update_from_component: fn(&mut ComponentHooks) -> &mut ComponentHooks,
+    ) -> ComponentId {
         self.components_registrator().register_component_checked(
             type_id,
             descriptor,
@@ -1128,25 +1147,22 @@ impl World {
         bundle: MovingPtr<'_, B>,
         caller: MaybeLocation,
     ) -> EntityWorldMut<'_> {
-        let change_tick = self.change_tick();
-        let mut bundle_spawner = BundleSpawner::new::<B>(self, change_tick);
+        let bundle_id = self.register_bundle_info::<B>();
         let (bundle, entity_location) = bundle.partial_move(|bundle| {
             // SAFETY:
-            // - `B` matches `bundle_spawner`'s type
+            // - `bundle_id` was just registered for `B`, whose components are handed over
             // -  `entity` is allocated but non-existent
+            // - `spawn_erased` calls the function it is given exactly once
             // - `B::Effect` is unconstrained, and `B::apply_effect` is called exactly once on the bundle after this call.
             // - This function ensures that the value pointed to by `bundle` must not be accessed for anything afterwards by consuming
             //   the `MovingPtr`. The value is otherwise only used to call `apply_effect` within this function, and the safety invariants
             //   of `DynamicBundle` ensure that only the elements that have not been moved out of by this call are accessed.
-            unsafe { bundle_spawner.spawn_at::<B>(entity, bundle, caller) }
+            unsafe {
+                with_components(bundle, |components| {
+                    self.spawn_erased(entity, bundle_id, components, caller)
+                })
+            }
         });
-
-        let mut entity_location = Some(entity_location);
-
-        if !self.command_queue_is_empty() {
-            self.flush();
-            entity_location = self.entities().get_spawned(entity).ok();
-        }
 
         // SAFETY: The entity and location started as valid.
         // If they were changed by commands, the location was updated to match.
@@ -1278,6 +1294,35 @@ impl World {
         let entity = self.entity_allocator.alloc();
         // This was just spawned from null, so it shouldn't panic.
         self.spawn_at_unchecked(entity, bundle, caller)
+    }
+
+    /// The part of spawning that is the same for every bundle, so that a program has it once:
+    /// puts the components in their storage and carries out the commands that asked for. Returns
+    /// where the entity is after that, if it is anywhere.
+    ///
+    /// # Safety
+    /// - `entity` must be allocated but not yet spawned.
+    /// - `bundle_id` must be the registered bundle whose components `components` hands over.
+    /// - If the bundle has an effect, it must be applied after this function returns.
+    #[inline(never)]
+    unsafe fn spawn_erased(
+        &mut self,
+        entity: Entity,
+        bundle_id: BundleId,
+        components: &mut ErasedComponents<'_>,
+        caller: MaybeLocation,
+    ) -> Option<EntityLocation> {
+        let change_tick = self.change_tick();
+        // SAFETY: `bundle_id` is registered per precondition, and the caller upholds the rest.
+        let entity_location = unsafe {
+            BundleSpawner::new_with_id(self, bundle_id, change_tick)
+                .spawn_at_erased(entity, components, caller)
+        };
+        if self.command_queue_is_empty() {
+            return Some(entity_location);
+        }
+        self.flush();
+        self.entities().get_spawned(entity).ok()
     }
 
     /// Spawns a new [`Entity`] and returns a corresponding [`EntityWorldMut`], which can be used
@@ -2035,25 +2080,72 @@ impl World {
     ) -> (ComponentId, EntityWorldMut<'_>) {
         let resource_id = self.register_component::<R>();
 
-        if let Some(entity) = self.resource_entities.get(resource_id) {
-            let entity_ref = self.get_entity(entity).expect("ResourceCache is in sync");
-            if !entity_ref.contains_id(resource_id) {
+        let entity = match self.find_resource(resource_id) {
+            Ok(entity) => entity,
+            Err(entity) => {
                 let resource = func(self);
+                let bundle_id = self.register_bundle_info::<R>();
                 move_as_ptr!(resource);
-                self.entity_mut(entity).insert_with_caller(
-                    resource,
+                // SAFETY:
+                // - `bundle_id` was just registered for `R`, whose one component is handed over.
+                // - `insert_missing_resource` calls the function it is given exactly once.
+                // - A component has no effect to apply.
+                unsafe {
+                    with_components(resource, |components| {
+                        self.insert_missing_resource(entity, bundle_id, components, caller)
+                    })
+                }
+            }
+        };
+        (resource_id, self.entity_mut(entity))
+    }
+
+    /// Looks for a resource: `Ok` is the entity that has it, `Err` the entity that is kept for it
+    /// and does not have it now, if there is one.
+    #[inline(never)]
+    fn find_resource(&self, resource_id: ComponentId) -> Result<Entity, Option<Entity>> {
+        let Some(entity) = self.resource_entities.get(resource_id) else {
+            return Err(None);
+        };
+        let entity_ref = self.get_entity(entity).expect("ResourceCache is in sync");
+        if entity_ref.contains_id(resource_id) {
+            Ok(entity)
+        } else {
+            Err(Some(entity))
+        }
+    }
+
+    /// Gives a resource that [`find_resource`](Self::find_resource) has not found to the entity
+    /// kept for it, or to a new one. Without the resource's type, so that a program has it once.
+    ///
+    /// # Safety
+    /// `bundle_id` must be the registered bundle of the resource alone, which `components` hands
+    /// over.
+    #[inline(never)]
+    unsafe fn insert_missing_resource(
+        &mut self,
+        entity: Option<Entity>,
+        bundle_id: BundleId,
+        components: &mut ErasedComponents<'_>,
+        caller: MaybeLocation,
+    ) -> Entity {
+        if let Some(entity) = entity {
+            // SAFETY: ensured by the caller.
+            unsafe {
+                self.entity_mut(entity).insert_erased(
+                    bundle_id,
+                    components,
                     InsertMode::Replace,
                     caller,
                     RelationshipHookMode::Run,
                 );
             }
-            return (resource_id, self.entity_mut(entity));
+            return entity;
         }
-
-        let resource = func(self);
-        move_as_ptr!(resource);
-        let entity_mut = self.spawn_with_caller(resource, caller); // ResourceCache is updated automatically
-        (resource_id, entity_mut)
+        let entity = self.entity_allocator.alloc();
+        // SAFETY: the entity was just allocated; the rest is ensured by the caller.
+        unsafe { self.spawn_erased(entity, bundle_id, components, caller) }; // ResourceCache is updated automatically
+        entity
     }
 
     /// Initializes a new resource and returns the [`ComponentId`] created for it.
@@ -2090,7 +2182,12 @@ impl World {
         value: R,
         caller: MaybeLocation,
     ) {
-        let component_id = self.components_registrator().register_component::<R>();
+        let component_id = self.register_component_unqueued(
+            TypeId::of::<R>(),
+            ComponentDescriptor::new::<R>,
+            R::register_required_components,
+            ComponentHooks::update_from_component::<R>,
+        );
         OwningPtr::make(value, |ptr| {
             // SAFETY: component_id was just initialized and corresponds to resource of type R.
             unsafe {
@@ -2987,48 +3084,14 @@ impl World {
 
                 move_as_ptr!(value);
 
-                // See EntityWorldMut::insert_with_caller for the original code.
-                // This is copied here to update the change ticks. This way we can ensure that the commands
-                // ran during self.flush(), interact with the correct ticks on the resource component.
-                {
-                    let location = entity_mut.location();
-                    // SAFETY:
-                    // - We update the entity location like in `EntityWorldMut::insert_with_caller`.
-                    let world = unsafe { entity_mut.world_mut() };
-                    let tick = world.change_tick();
-                    // SAFETY:
-                    // - `location.archetype_id` is part of a valid `EntityLocation`.
-                    let mut bundle_inserter =
-                        unsafe { BundleInserter::new::<R>(world, location.archetype_id, tick) };
-                    // SAFETY:
-                    // - `location` matches current entity and thus must currently exist in the source
-                    //   archetype for this inserter and its location within the archetype.
-                    // - `T` matches the type used to create the `BundleInserter`.
-                    // - `apply_effect` is called exactly once after this function.
-                    // - The value pointed at by `bundle` is not accessed for anything other than `apply_effect`
-                    //   and the caller ensures that the value is not accessed or dropped after this function
-                    //   returns.
-                    let (bundle, _) = value.partial_move(|bundle| unsafe {
-                        bundle_inserter.insert(
-                            self.entity,
-                            location,
-                            bundle,
-                            InsertMode::Replace,
-                            self.caller,
-                            RelationshipHookMode::Run,
-                        )
-                    });
-                    entity_mut.update_location();
-
-                    // SAFETY: We update the entity location afterwards.
-                    unsafe { entity_mut.world_mut() }.flush();
-
-                    entity_mut.update_location();
-                    // SAFETY:
-                    // - This is called exactly once after the `BundleInsert::insert` call before returning to safe code.
-                    // - `bundle` points to the same `B` that `BundleInsert::insert` was called on.
-                    unsafe { R::apply_effect(bundle, &mut entity_mut) };
-                }
+                // This also updates the change ticks, so that commands that run in it see the
+                // resource with the right ones.
+                entity_mut.insert_with_caller(
+                    value,
+                    InsertMode::Replace,
+                    self.caller,
+                    RelationshipHookMode::Run,
+                );
             }
         }
 
@@ -3098,7 +3161,6 @@ impl World {
     ///
     /// # Safety
     /// The value referenced by `value` must be valid for the given [`ComponentId`] of this world.
-    #[inline]
     #[track_caller]
     pub unsafe fn insert_resource_by_id(
         &mut self,

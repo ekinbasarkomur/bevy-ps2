@@ -56,6 +56,7 @@ use ps2_rt::time;
 pub struct DebugPlugin;
 
 impl Plugin for DebugPlugin {
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         app.init_resource::<DebugDraw>()
             .init_resource::<DebugOverlay>()

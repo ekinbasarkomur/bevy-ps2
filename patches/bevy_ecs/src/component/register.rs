@@ -159,7 +159,8 @@ impl<'w> ComponentsRegistrator<'w> {
     ///
     /// * [`Components::component_id()`]
     /// * [`ComponentsRegistrator::register_component_with_descriptor()`]
-    #[inline]
+    // (Not inlined: every component that requires `T` has a call of this.)
+    #[inline(never)]
     #[optimize(size)]
     pub fn register_component<T: Component>(&mut self) -> ComponentId {
         self.register_component_checked(

@@ -130,7 +130,7 @@ impl<'w> BundleSpawner<'w> {
     /// As for [`spawn_at`](Self::spawn_at), with `components` handing over the components of the
     /// bundle this [`BundleSpawner`] was created for.
     #[inline(never)]
-    unsafe fn spawn_at_erased(
+    pub(crate) unsafe fn spawn_at_erased(
         &mut self,
         entity: Entity,
         components: &mut ErasedComponents<'_>,

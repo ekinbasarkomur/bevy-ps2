@@ -284,6 +284,7 @@ pub struct LevelFlowPlugin;
 
 impl Plugin for LevelFlowPlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         let world = app.world_mut();
         install(world);

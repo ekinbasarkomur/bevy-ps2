@@ -72,6 +72,7 @@ pub struct ComeBackPlugin;
 
 impl Plugin for ComeBackPlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_message::<Died>()
@@ -165,6 +166,7 @@ pub struct TellRevivedPlugin;
 
 impl Plugin for TellRevivedPlugin {
     #[inline]
+    #[optimize(size)]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_message::<Died>()

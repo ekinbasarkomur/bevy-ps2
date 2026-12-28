@@ -49,16 +49,23 @@ impl MessageRegistry {
         // By initializing the resource here, we can be sure that it is present,
         // and receive the correct, up-to-date `ComponentId` even if it was previously removed.
         let component_id = world.init_resource::<Messages<T>>();
+        Self::add(world, component_id, |ptr| {
+            // SAFETY: The resource was initialized with the type Messages<T>.
+            unsafe { ptr.with_type::<Messages<T>>() }
+                .bypass_change_detection()
+                .update();
+        });
+    }
+
+    /// The part of registering a message that is the same for all of them.
+    #[inline(never)]
+    #[optimize(size)]
+    fn add(world: &mut World, messages_component: ComponentId, update: unsafe fn(MutUntyped)) {
         let mut registry = world.get_resource_or_init::<Self>();
         registry.message_updates.push(RegisteredMessage {
-            messages_component: component_id,
+            messages_component,
             previously_updated: false,
-            update: |ptr| {
-                // SAFETY: The resource was initialized with the type Messages<T>.
-                unsafe { ptr.with_type::<Messages<T>>() }
-                    .bypass_change_detection()
-                    .update();
-            },
+            update,
         });
     }
 
