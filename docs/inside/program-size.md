@@ -748,7 +748,8 @@ faster was not looked into; less code to keep in the 16 KiB instruction cache is
 reason.
 
 **What was left alone.** Functions that came out the same, byte for byte, are still in the
-program more than once: about 45 KiB before this change, by a count over the game's object file.
+program more than once: about 45 KiB before this change and 23 after it, by two counts over the
+game.
 The console's linker (GNU `ld`) cannot join them. `hashbrown`, the hash map, has 72 KiB in 38
 copies of "make the table larger"; it is not a Bevy crate, and it is used as published.
 
