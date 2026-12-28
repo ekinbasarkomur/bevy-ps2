@@ -1760,11 +1760,7 @@ pub(crate) fn draw_meshes<'a>(
             // what waits in the packet), then the register is written. Meshes with the
             // same `Blend` that follow each other pay this once.
             packet.send();
-            if let Some(unit) = vu1
-                && (!unit.flush() || !unit.wait())
-            {
-                give_up(vu1);
-            }
+            finish_queue(vu1);
             screen.blending(packet, blend.register());
             packet.send();
             mixing = *blend;
@@ -1992,11 +1988,7 @@ pub(crate) fn draw_meshes<'a>(
             // goes: what was queued for the vector unit before this one must be on screen
             // first (and so must what is still waiting in the packet before that).
             packet.send();
-            if let Some(unit) = vu1
-                && (!unit.flush() || !unit.wait())
-            {
-                give_up(vu1);
-            }
+            finish_queue(vu1);
             state = None;
         }
         if let Some(texture) = &texture {
@@ -2116,11 +2108,7 @@ pub(crate) fn draw_meshes<'a>(
             if packet.quadwords() > crate::render::PACKET_LIMIT {
                 if early && !blended {
                     early = false;
-                    if let Some(unit) = vu1
-                        && (!unit.flush() || !unit.wait())
-                    {
-                        give_up(vu1);
-                    }
+                    finish_queue(vu1);
                 }
                 packet.send();
             }
@@ -2154,12 +2142,7 @@ pub(crate) fn draw_meshes<'a>(
     // tests and depth writing it needs itself: see `Screen::begin_2d`.)
     packet.send();
     let started = cycles();
-    if let Some(unit) = vu1 {
-        // One transfer for all of this frame's batches, then wait for the last triangle.
-        if !unit.flush() || !unit.wait() {
-            give_up(vu1);
-        }
-    }
+    finish_queue(vu1);
     profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
     if mixing != Blend::Over {
         screen.blending(packet, Blend::Over.register());
@@ -2171,6 +2154,7 @@ pub(crate) fn draw_meshes<'a>(
 /// Has every solid mesh on screen: waits for the vector unit to draw the rest of them, and
 /// sends the triangles the CPU has cut (`early`: they come after the vector unit's).
 #[inline(never)]
+#[optimize(size)]
 fn finish_solid(
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
@@ -2182,11 +2166,7 @@ fn finish_solid(
     if !early {
         packet.send();
     }
-    if let Some(unit) = vu1
-        && (!unit.flush() || !unit.wait())
-    {
-        give_up(vu1);
-    }
+    finish_queue(vu1);
     packet.send();
     profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
 }
@@ -2224,11 +2204,7 @@ fn draw_others(
             // What is behind them must be on screen first: the triangles still waiting
             // in the packet and in the vector unit's queue.
             packet.send();
-            if let Some(unit) = vu1
-                && (!unit.flush() || !unit.wait())
-            {
-                give_up(vu1);
-            }
+            finish_queue(vu1);
             screen.cutout(packet, None);
             screen.depth_write(packet, false);
         }
@@ -2327,11 +2303,7 @@ fn draw_shadows(
     // What the shadows fall on must be on screen first: the triangles still waiting in
     // the packet and in the vector unit's queue.
     packet.send();
-    if let Some(unit) = vu1
-        && (!unit.flush() || !unit.wait())
-    {
-        give_up(vu1);
-    }
+    finish_queue(vu1);
     screen.cutout(packet, None);
     screen.depth_write(packet, false);
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
@@ -2415,6 +2387,17 @@ fn draw_shadows(
 #[optimize(speed)]
 fn shadow_triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
     screen.triangle_3d_shaded(packet, corners, false, true);
+}
+
+/// Sends what is queued for the vector unit and waits until all of it is on screen.
+#[inline(never)]
+#[optimize(size)]
+fn finish_queue(vu1: &mut Option<Vu1>) {
+    if let Some(unit) = vu1
+        && (!unit.flush() || !unit.wait())
+    {
+        give_up(vu1);
+    }
 }
 
 /// VU1 is stuck: say so once and draw on the CPU from now on.

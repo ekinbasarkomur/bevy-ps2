@@ -180,6 +180,18 @@ moment. Every millisecond taken off the cutting (cut the ground into smaller pie
 [3D](#3d)) is an enemy, or 180 particles. The costs add up well as long as
 `vu1_wait_micros` stays low; past that the graphics chip is a second limit.
 
+**Later the same day**, on the same recorded run, the cutting took half as long (`cpu_micros`
+5.0 ms) and the vector unit began to draw while the main CPU was still working
+([Early kick](optimise/vu1.md#early-kick)). The game had been given textures, a sky, haze,
+grass, blob shadows and particles for its attacks in the meantime, 9,000 triangles a frame
+instead of 5,200:
+
+| Every tenth frame of the run | Work, mean | Worst | Over 20 ms |
+|---|---|---|---|
+| The plain game, with the faster cutting | 13.6 ms | 16.5 ms | 0 of 290 |
+| The textured one with particles | 21.7 | 26.3 | 202 |
+| The same, with the early start of the vector unit | 16.9 | 21.7 | 7 |
+
 Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, out of
 26 MiB.
 
