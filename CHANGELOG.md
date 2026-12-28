@@ -288,6 +288,10 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   gives them back, with collision and grab points across the seams as in one level. Memory
   is in fixed slots. On a console with files through the network the worst frame spent
   about 6 ms loading; from a disc it has not been timed. ([Large worlds](docs/tiles.md).)
+- **One picture for all tiles.** An image called `SHARED_...` in Blender is in video memory once,
+  whichever tiles and props have it, and is read once. An island of nine tiles with 197 KB of
+  pictures each needs 197 KB, not four slots of that size.
+  ([How](docs/tiles.md#one-picture-for-all-tiles).)
 - **Objects and props by distance**: inside tiles, objects are spawned within `SpawnRadius`,
   prop files read within `LoadRadius`, and versions of a prop (`_LOD1`, `_LOD2`, ...) loaded
   only near their distance. ([Radii](docs/tiles/radii.md).)
@@ -387,6 +391,9 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   to a tenth of a millisecond, measured over 2,839 frames. `PS2_PACE=<file>` writes how even a
   run was. ([Does it run evenly?](docs/PLATFORMS.md#does-it-run-evenly).)
 
+- **`vault_check` stopped a game made of tiles.** Near a ledge it looked for it in the list of a
+  single level, which a world of [`Tiles`](docs/tiles.md) does not have. Vaulting, grabbing and
+  climbing now work there.
 - **Falling through the ground of a wide level.** Collision beyond the 64th cell (256 m at 4 m
   cells) was not found. The cells now grow with the level.
 - **No sound at 60 Hz on a console.** The driver was never handed anything.

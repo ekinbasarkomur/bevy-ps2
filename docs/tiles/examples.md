@@ -53,7 +53,7 @@ The script writes each tile around the tile's own middle and takes the ground's 
 from one function of the *world's* x and z, so that two tiles have the same heights
 where they meet:
 
-From `examples/fields/make-assets.py`, lines 153-159:
+From `examples/fields/make-assets.py`, lines 156-162:
 
 ```python
     ox, oz = tile[0] * TILE, tile[1] * TILE
@@ -183,7 +183,7 @@ so far. These lines are for a run from a disc or a USB stick, which has nowhere 
 
 ### What it checks
 
-15 checks (`./x pc fields --test`); the program prints each with `ok` or `FAIL`:
+16 checks (`./x pc fields --test`); the program prints each with `ok` or `FAIL`:
 
 - the runner crossed four tiles to the end
 - tiles came in (the sea to the west among them) and went again
@@ -198,6 +198,7 @@ so far. These lines are for a run from a disc or a USB stick, which has nowhere 
 - the beacon was drawn coarsest, finer, finest, then coarser and coarsest again
 - standing at 70 m and swaying 3 m, its version did not flicker
 - the post was spawned, despawned walking away, then given back
+- the four tiles draw with one picture of grass: none of it in a tile's own memory
 - memory stayed in its budgets
 - something was drawn
 

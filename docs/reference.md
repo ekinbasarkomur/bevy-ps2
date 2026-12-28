@@ -3109,6 +3109,7 @@ What streaming did and holds, from `Tiles::stats()`.
 | `most_device_micros`, `most_part_micros` | The longest single part so far: one question to the disc, stick or network (a file opened, a piece read); one piece of the engine's own work |
 | `tile_heap`, `prop_heap` | The most heap one tile, one prop version kept (bytes) |
 | `tile_video_kb`, `prop_video_kb` | The most video memory one tile, one prop version used |
+| `shared` | Pictures in memory once for all tiles and props ([`SHARED_...`](tiles.md#one-picture-for-all-tiles)) |
 | `waits`, `over_budget`, `errors` | Versions that waited for a slot; slots over their heap budget; files that failed |
 
 ## Collision and movement

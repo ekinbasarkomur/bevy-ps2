@@ -258,7 +258,7 @@ Barrel:     PropSpawn = Barrel   LoadRadius = 200.0
 
 In `examples/fields`, the beacon of tile (2, 0) (`assets/levels/LVL_Field_12x20.glb`):
 
-From `examples/fields/make-assets.py`, lines 235-238:
+From `examples/fields/make-assets.py`, lines 239-242:
 
 ```python
     for (place, prop, extras) in ((POST, "Post", {}), (BEACON, "Beacon", {"PropLodDistances": "30,70"})):
@@ -343,7 +343,7 @@ files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `"SpawnRadius"` in `examples/city/assets/levels/LVL_City_0x0.glb`; `"PropLodDistances"` in `examples/city/assets/levels/LVL_City_2x0.glb` | Bins at 40 m, blocks at 220 m; the towers' versions |
-| [`fields`](examples.md#the-fields-example) | `"PropLodDistances"` at `examples/fields/make-assets.py` line 235 | The beacon: versions from 30 and 70 m |
+| [`fields`](examples.md#the-fields-example) | `"PropLodDistances"` at `examples/fields/make-assets.py` line 239 | The beacon: versions from 30 and 70 m |
 | [`streaming`](examples.md#the-streaming-example) | `"SpawnRadius"` at `examples/streaming/make-assets.py` line 50; `"LoadRadius"` at line 52 | One crate that exists only within 30 m; the barrel's file from 200 m |
 
 ### Limits and messages
@@ -372,7 +372,7 @@ says that it is a version: the name is the whole rule. `examples/fields` writes 
 beacon three times, as a ball of 16 by 12 squares on a stand, a ball of 8 by 6, and a
 bare box:
 
-From `examples/fields/make-assets.py`, lines 263-273:
+From `examples/fields/make-assets.py`, lines 267-277:
 
 ```python
     for suffix, around, up in (("", 16, 12), ("_LOD1", 8, 6), ("_LOD2", 0, 0)):
@@ -458,9 +458,9 @@ by an edit to `make-assets.py` and running it again.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `src/lib.rs`: `.load_radius(LOAD_RADIUS)` → `.load_radius(60.0)` | The beacon's files are asked for 60 m away, nearer than where the coarsest version is meant to be seen: that one never shows | 13 passed, 2 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again" |
-| `src/lib.rs`: `.prop_budget(6, 4, 64)` → `(1, 4, 64)` | One slot, one version: whichever came first, the middle one, is drawn at every distance | 12 passed, 3 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again", "memory stayed in its budgets" |
-| `make-assets.py`: `"PropLodDistances": "30,70"` → `"30"` | Two versions in use: the third is never drawn, whatever the distance | 14 passed, 1 failed: "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again" |
+| `src/lib.rs`: `.load_radius(LOAD_RADIUS)` → `.load_radius(60.0)` | The beacon's files are asked for 60 m away, nearer than where the coarsest version is meant to be seen: that one never shows | 14 passed, 2 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again" |
+| `src/lib.rs`: `.prop_budget(6, 4, 64)` → `(1, 4, 64)` | One slot, one version: whichever came first, the middle one, is drawn at every distance | 13 passed, 3 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again", "memory stayed in its budgets" |
+| `make-assets.py`: `"PropLodDistances": "30,70"` → `"30"` | Two versions in use: the third is never drawn, whatever the distance | 15 passed, 1 failed: "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again" |
 
 ### Common mistakes
 

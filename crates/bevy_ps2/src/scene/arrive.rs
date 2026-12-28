@@ -93,6 +93,13 @@ impl Link {
     }
 }
 
+/// The folder of the pictures several scenes have in common (images called `SHARED_...` in
+/// Blender: `tools/gltf2scene.py`).
+const SHARED: &str = "shared/";
+
+/// The shared pictures that are in video memory, by their path. They stay.
+pub(crate) type SharedPictures = Vec<(String, TextureId)>;
+
 /// Which of the scene's files is being read.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum For {
@@ -277,9 +284,16 @@ impl Arriving {
         }
     }
 
-    /// After a texture, or before the first: the next one, or the meshes.
-    fn textures_or_meshes(&self) -> Next {
+    /// After a texture, or before the first: the next one that is not there yet, or the
+    /// meshes.
+    fn textures_or_meshes(&mut self, shared: &SharedPictures) -> Next {
         let textures = &self.job.parsed.as_ref().unwrap().textures;
+        while let Some((path, repeat)) = textures.get(self.job.next)
+            && let Some((_, texture)) = shared.iter().find(|(known, _)| known == path)
+        {
+            self.job.textures.push((*texture, *repeat));
+            self.job.next += 1;
+        }
         match self.job.next < textures.len() {
             true => Next::Open(For::Texture),
             false => Next::Meshes,
@@ -293,6 +307,7 @@ impl Arriving {
         scenes: &mut Scenes,
         display: &mut Display,
         meshes: &mut Meshes,
+        shared: &mut SharedPictures,
         link: &mut Link,
         budget: u32,
     ) -> Result<Option<SceneId>, SceneError> {
@@ -363,7 +378,7 @@ impl Arriving {
                 let parsed = self.job.parsed.take().unwrap();
                 self.job.with_props = false;
                 self.job.take_over(parsed);
-                self.textures_or_meshes()
+                self.textures_or_meshes(shared)
             }
             Next::Decode => {
                 let bad = |error| SceneError::Texture(ImageError::Format(error));
@@ -401,6 +416,12 @@ impl Arriving {
             Next::Upload => {
                 let (decoder, canvas) = (self.decoder.take().unwrap(), self.canvas.take().unwrap());
                 let image = &decoder.image;
+                let (path, repeat) =
+                    self.job.parsed.as_ref().unwrap().textures[self.job.next].clone();
+                // A shared picture stays when this scene goes: it is not put into the
+                // scene's own stretch of video memory.
+                let stays = path.starts_with(SHARED);
+                let stretch = stays.then(|| display.set_texture_stretch(None));
                 let texture = match self.indexer.take() {
                     Some(found) => display.load_indexed(
                         (image.width, image.height),
@@ -409,10 +430,13 @@ impl Arriving {
                     ),
                     None => display.load_image(image),
                 };
-                let repeat = self.job.parsed.as_ref().unwrap().textures[self.job.next].1;
+                if let Some(stretch) = stretch {
+                    display.set_texture_stretch(stretch);
+                    shared.push((path, texture));
+                }
                 self.job.textures.push((texture, repeat));
                 self.job.next += 1;
-                self.textures_or_meshes()
+                self.textures_or_meshes(shared)
             }
             Next::Meshes => {
                 if !self.make_meshes(meshes) {

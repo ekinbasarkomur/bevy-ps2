@@ -463,6 +463,10 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
         ),
     );
     t.check(
+        "the four tiles draw with one picture of grass: none of it in a tile's own memory",
+        s.shared == 1 && s.tile_video_kb == 0,
+    );
+    t.check(
         "memory stayed in its budgets",
         s.over_budget == 0
             && s.waits == 0

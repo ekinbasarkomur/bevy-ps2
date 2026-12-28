@@ -1058,7 +1058,7 @@ fn is_unseen(object: &Object) -> bool {
 
 /// Loading for streaming.
 mod arrive;
-pub(crate) use arrive::{Arriving, Link};
+pub(crate) use arrive::{Arriving, Link, SharedPictures};
 
 /// Bytes of a file read in one part of a [`Loading`].
 const PIECE: usize = 64 * 1024;
@@ -2060,12 +2060,14 @@ impl Scenes {
     /// the props it placed: those are scenes of their own). Its entities are despawned
     /// before the frame is drawn, as after [`Scenes::unload_since`]. The video memory of
     /// its textures is the caller's to empty (a slot's stretch, see [`crate::Tiles`]).
+    /// The pictures in `shared` stay: other scenes draw with them.
     /// False if the scene cannot be released (loaded before streaming began, or gone).
     pub(crate) fn release(
         &mut self,
         scene: SceneId,
         display: &mut Display,
         meshes: &mut Meshes,
+        shared: &SharedPictures,
     ) -> bool {
         if !self.scenes.can_free(scene.0) {
             return false;
@@ -2078,7 +2080,9 @@ impl Scenes {
             meshes.free(mesh);
         }
         for material in &data.materials {
-            if let Some((texture, _)) = material.texture {
+            if let Some((texture, _)) = material.texture
+                && !shared.iter().any(|&(_, stays)| stays == texture)
+            {
                 display.free_texture(texture);
             }
         }

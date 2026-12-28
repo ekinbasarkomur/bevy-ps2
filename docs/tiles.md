@@ -252,9 +252,9 @@ put the file back.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `.limits(TileCoord::new(-1, 0), ..)` → `TileCoord::new(0, 0)` | Tile (−1, 0), the sea, is now outside the world and is never asked for | 14 passed, 1 failed: "tiles came in (the sea to the west among them) and went again" |
-| `.load_radius(LOAD_RADIUS)` → `.around(1)` | The tile the runner is on and its neighbours, however far their edges are: 300 m away the beacon's tile, and so its prop, is not in memory yet | 14 passed, 1 failed: "300 m away the beacon was loaded, its finest version not, and not spawned" |
-| `.hysteresis(MARGIN)` → `.hysteresis(MARGIN).seam_margin(-1.0)` | The edges of the tiles are left in as ledges: a character could hang on to the seams | 14 passed, 1 failed: "no ledge where two tiles meet, and the block's ledge is there" |
+| `.limits(TileCoord::new(-1, 0), ..)` → `TileCoord::new(0, 0)` | Tile (−1, 0), the sea, is now outside the world and is never asked for | 15 passed, 1 failed: "tiles came in (the sea to the west among them) and went again" |
+| `.load_radius(LOAD_RADIUS)` → `.around(1)` | The tile the runner is on and its neighbours, however far their edges are: 300 m away the beacon's tile, and so its prop, is not in memory yet | 15 passed, 1 failed: "300 m away the beacon was loaded, its finest version not, and not spawned" |
+| `.hysteresis(MARGIN)` → `.hysteresis(MARGIN).seam_margin(-1.0)` | The edges of the tiles are left in as ledges: a character could hang on to the seams | 15 passed, 1 failed: "no ledge where two tiles meet, and the block's ledge is there" |
 
 ### Common mistakes
 
@@ -412,6 +412,45 @@ pub(crate) const PROP_VIDEO_KB: u32 = 4;
 pub(crate) const PROP_HEAP_KB: u32 = 256;
 ```
 
+### One picture for all tiles
+
+The same grass lies on every tile. Each tile brings its pictures along, so with four tiles in
+memory the grass would be there four times, and each slot has to be as large as the tile with the
+most pictures. FFNano's island has 197 KB of them: four slots of that size do not fit.
+
+**Call the image `SHARED_...` in Blender** (`SHARED_grass.png`), in every tile that has it. The
+converter then writes one file for all, `shared/grass.qoi`. The first tile that needs it loads it
+beside the slots, and it stays; the next tile finds it there and does not even read the file.
+
+From `examples/fields/make-assets.py`, lines 223-224:
+
+```python
+    # The same picture in every tile (`SHARED_`: in video memory once), in a shade of its own.
+    grass = glb.material("Grass", (1.0, 0.55 + 0.15 * tile[0], 1.0), checker(32, (70, 195, 60, 255), (95, 170, 70, 255)), "SHARED_grass")
+```
+
+The colour in front of the picture is multiplied with it, so four tiles still have four shades of
+green. The check of `fields`:
+
+From `examples/fields/src/lib.rs`, lines 466-467:
+
+```rust
+        "the four tiles draw with one picture of grass: none of it in a tile's own memory",
+        s.shared == 1 && s.tile_video_kb == 0,
+```
+
+- **In Blender it is the file's name that counts**, when the image has a file: the exporter
+  takes the name from there. Rename the file, or the path in the image's settings.
+- **Props too:** a crate made of the same `SHARED_wood` as the bridge has no picture of its own.
+- **They are never given back.** Keep for the tiles alone what only one of them has.
+- **They come out of what is free beside the slots**, when the first tile with them loads: leave
+  room for them, and take no [mark](levels.md#the-rule-what-is-unloaded) to unload to before they
+  are in.
+- **Two different pictures with one name:** the build prints `WARNING: two different pictures are
+  called SHARED_...` and keeps the last.
+- Only tiles and their props share. A level or model you load yourself loads the picture for
+  itself.
+
 ### What it reports
 
 [`TileStats`](reference.md#tilestats) (`tiles.stats()`) is what the budgets are chosen
@@ -456,6 +495,7 @@ From `examples/fields/src/lib.rs`, lines 337-359:
 | `most_device_micros`, `most_part_micros` | the longest single question to the device so far, and the longest part of the engine's own work |
 | `tile_heap`, `prop_heap` | the most heap one tile and one prop version have kept, in bytes |
 | `tile_video_kb`, `prop_video_kb` | the most video memory one tile's and one prop's textures took |
+| `shared` | pictures in memory once for all tiles and props (`SHARED_...`) |
 | `waits`, `over_budget` | times something waited for a slot; times a slot's heap budget was exceeded |
 | `errors` | files that could not be read or were damaged (a missing tile is not one) |
 
@@ -477,7 +517,7 @@ On a PC, with the console's budgets enforced (`TileStats`):
 
 | What | Heap | Video memory |
 |---|---|---|
-| A tile of 128 m, ground on an 8 m grid (512 triangles), rocks, a 32 × 32 texture (`fields`) | 65 KB (59 KB on the console) | 2 KB |
+| A tile of 128 m, ground on an 8 m grid (512 triangles), rocks, a 32 × 32 texture (`fields`) | 65 KB (59 KB on the console) | 2 KB (now shared: once for all tiles, 0 in a slot) |
 | A level of 10 ground pieces and 6 objects, kept for good (`streaming`) | 24 KB | |
 | A crate prop (12 triangles, 16 × 16 texture) | 0.7 KB | 2 KB |
 | A tower's finest version (about 800 triangles) | 27 KB | 2 KB |
@@ -587,8 +627,14 @@ Edits to `examples/fields/src/lib.rs`, as [above](#try-changing).
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `.tile_budget(16, 512)` → `(16, 64)` | The program prints, for two of the four tiles, "tile (1, 0) keeps 64 KB of heap, over its budget of 64 KB" (it is a little over; the line rounds down). Everything is still drawn | 14 passed, 1 failed: "memory stayed in its budgets" |
-| `.prop_budget(6, 4, 64)` → `(1, 4, 64)` | One prop file at a time: the beacon is only ever seen in one version, and asking for the others in vain is counted: `waits` 1,223 | 12 passed, 3 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again", "memory stayed in its budgets" |
+| `.tile_budget(16, 512)` → `(16, 64)` | The program prints, for two of the four tiles, "tile (1, 0) keeps 64 KB of heap, over its budget of 64 KB" (it is a little over; the line rounds down). Everything is still drawn | 15 passed, 1 failed: "memory stayed in its budgets" |
+| `.prop_budget(6, 4, 64)` → `(1, 4, 64)` | One prop file at a time: the beacon is only ever seen in one version, and asking for the others in vain is counted: `waits` 1,223 | 13 passed, 3 failed: "300 m away the beacon was loaded, its finest version not, and not spawned", "the beacon was drawn coarsest, finer, finest, then coarser and coarsest again", "memory stayed in its budgets" |
+
+And one to `examples/fields/make-assets.py` (then `python3 examples/fields/make-assets.py`):
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"SHARED_grass"` → `"grass"` | The same picture on the screen, but every tile loads it again, 2 KB in each slot | 15 passed, 1 failed: "the four tiles draw with one picture of grass: none of it in a tile's own memory" |
 
 ### Common mistakes
 
@@ -600,7 +646,8 @@ Edits to `examples/fields/src/lib.rs`, as [above](#try-changing).
   1 KB left (a tile's or a prop's slot: see Tiles)`**: a tile's or a prop's textures do
   not fit its slot's stretch (`take_from_arena` in `crates/ps2-gs/src/texture.rs`).
   Unlike the heap budget, this one cannot be passed. `TileStats::tile_video_kb` and
-  `prop_video_kb` say how much the largest took; give the slots that much.
+  `prop_video_kb` say how much the largest took; give the slots that much, or
+  [share the pictures](#one-picture-for-all-tiles) that several tiles have.
 - **Props appear late, or in a coarse version for long**: too few prop slots
   (`TileStats::waits` counts up). A prop in three versions can need two slots at once
   for one copy, around a distance where its version changes.

@@ -6,7 +6,8 @@
 In Blender: export the collection as glTF 2.0, format "glTF Binary (.glb)", with "+Y Up"
 left on and "Custom Properties" switched on (Include > Data).
 
-Writes `<name>.scn` and one `<name>.<n>.qoi` picture per texture into the output folder
+Writes `<name>.scn` and one `<name>.<n>.qoi` picture per texture (`../shared/<x>.qoi` for
+an image called `SHARED_<x>`) into the output folder
 (default: next to the input). `name-prefix` is the folder inside the game's assets the
 files will be loaded from (`levels/`), so the scene can name its textures. A game loads
 the result with `Scenes::load("levels/LVL_Island.scn", ..)`.
@@ -354,6 +355,11 @@ def load_picture(gltf, image_index):
     return Image.open(io.BytesIO(raw)).convert("RGBA")
 
 
+# An image called so in Blender (`SHARED_grass`) is one file, `shared/grass.qoi`, whichever
+# scenes have it: the tiles of a world then keep it in video memory once.
+SHARED = "SHARED_"
+
+
 def convert_texture(gltf, image_index, max_size, out_folder, name):
     """Writes one picture as QOI: sides rounded to powers of two, at most 256 colours."""
     from PIL import Image
@@ -370,7 +376,10 @@ def convert_texture(gltf, image_index, max_size, out_folder, name):
     if len(set(picture.getdata())) > 256:
         picture = picture.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
     data = qoi.encode(picture.width, picture.height, list(picture.getdata()))
-    open(os.path.join(out_folder, name), "wb").write(data)
+    path = os.path.join(out_folder, name)
+    if os.path.basename(out_folder) == "shared" and os.path.exists(path) and open(path, "rb").read() != data:
+        print(f"gltf2scene:   WARNING: two different pictures are called {SHARED}{name[:-4]}; the last one is kept")
+    open(path, "wb").write(data)
     return picture.size
 
 
@@ -671,9 +680,17 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
                 key = (source, repeat)
                 if key not in texture_of_image:
                     name = f"{stem}.{len(texture_files)}.qoi"
-                    size = convert_texture(gltf, source, max_size, out_folder, name)
+                    folder, place = out_folder, prefix + name
+                    called = (doc["images"][source].get("name") or "").split(".")[0]
+                    if called.startswith(SHARED) and len(called) > len(SHARED):
+                        # One file for every scene that has it, beside the scenes' folders.
+                        name = called[len(SHARED):] + ".qoi"
+                        folder = os.path.join(out_folder, *[".."] * prefix.count("/"), "shared")
+                        os.makedirs(folder, exist_ok=True)
+                        place = "shared/" + name
+                    size = convert_texture(gltf, source, max_size, folder, name)
                     texture_of_image[key] = len(texture_files)
-                    texture_files.append((prefix + name, size))
+                    texture_files.append((place, size))
                     texture_wrap.append(repeat)
                     texture_source.append(key)
                 texture = texture_of_image[key]

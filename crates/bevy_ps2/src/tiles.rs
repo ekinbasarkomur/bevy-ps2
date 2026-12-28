@@ -34,7 +34,8 @@
 //! Memory is in fixed slots, so that tiles and props can leave in any order: every tile
 //! slot and every prop slot has a stretch of video memory of its own (set in kilobytes),
 //! taken once when streaming starts, and the meshes and scenes of what leaves are given
-//! back one by one. The heap is shared; each slot's use is measured ([`TileStats`]) and
+//! back one by one. A picture that several of them have (an image called `SHARED_...` in
+//! Blender) is loaded once, beside the slots, and stays. The heap is shared; each slot's use is measured ([`TileStats`]) and
 //! checked against its budget.
 //!
 //! Loading goes on a part at a time (a piece of a file, a stretch of a texture, some
@@ -46,7 +47,9 @@ use crate::grab::{Ledges, PIECE_SHIFT};
 use crate::jobs;
 use crate::render::Display;
 use crate::render3d::Meshes;
-use crate::scene::{Arriving, Collision, Link, Pieces, SceneError, SceneId, Scenes};
+use crate::scene::{
+    Arriving, Collision, Link, Pieces, SceneError, SceneId, Scenes, SharedPictures,
+};
 use crate::sweep::{Nearest, SweepHit};
 use alloc::boxed::Box;
 use alloc::format;
@@ -148,6 +151,9 @@ pub struct TileStats {
     pub prop_heap: u32,
     pub tile_video_kb: u32,
     pub prop_video_kb: u32,
+    /// Pictures several tiles or props have in common (images called `SHARED_...` in
+    /// Blender): in video memory once, outside the slots, and they stay.
+    pub shared: u32,
     /// Times a tile or a prop could not be loaded yet because every slot was in use, and
     /// times a slot's heap budget was exceeded.
     pub waits: u32,
@@ -377,6 +383,7 @@ pub struct Tiles {
     pieces: Vec<Piece>,
     pending: Option<Pending>,
     link: Link,
+    shared: SharedPictures,
     stats: TileStats,
     /// Pieces near enough to spawn, nearest first: kept, so as not to allocate every frame.
     queue: Vec<(f32, usize)>,
@@ -448,6 +455,7 @@ impl Tiles {
             pieces: Vec::new(),
             pending: None,
             link: Link::default(),
+            shared: Vec::new(),
             stats: TileStats::default(),
             queue: Vec::new(),
         }
@@ -1105,7 +1113,7 @@ fn unload_tile(
     if let Some(slot) = tile.slot {
         let before = 0;
         if let Some(scene) = tile.scene {
-            scenes.release(scene, display, meshes);
+            scenes.release(scene, display, meshes, &tiles.shared);
         }
         if let Some(collision) = tiles
             .collision_scene
@@ -1204,7 +1212,7 @@ fn release_unwanted_props(
                 continue;
             }
             if let Some(slot) = slot {
-                scenes.release(scene, display, meshes);
+                scenes.release(scene, display, meshes, &tiles.shared);
                 tiles.prop_slots_used[slot].used = false;
             }
             tiles.props[prop_index].versions[number].have = Have::Out;
@@ -1518,7 +1526,9 @@ fn step(
     let before = ps2_rt::heap::used();
     scenes.stream(display, meshes, true);
     let outer = display.set_texture_stretch(Some((slot.next, slot.stretch.1)));
-    let result = loading.step(scenes, display, meshes, &mut tiles.link, budget);
+    let (link, shared) = (&mut tiles.link, &mut tiles.shared);
+    let result = loading.step(scenes, display, meshes, shared, link, budget);
+    tiles.stats.shared = tiles.shared.len() as u32;
     if let Some((next, _)) = display.set_texture_stretch(outer) {
         slot.next = next;
     }

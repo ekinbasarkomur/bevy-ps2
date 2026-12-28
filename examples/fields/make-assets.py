@@ -86,12 +86,15 @@ class Glb:
         self.accessors.append(accessor)
         return len(self.accessors) - 1
 
-    def material(self, name, color, picture=None):
+    def material(self, name, color, picture=None, called=None):
+        """`called`: the picture's name. One that starts with `SHARED_` is one for all tiles."""
         pbr = {"baseColorFactor": list(color) + [1.0], "metallicFactor": 0.0}
         if picture is not None:
             self.push(picture, 0, "SCALAR", 5121)
             self.accessors.pop()
             self.images.append({"bufferView": len(self.views) - 1, "mimeType": "image/png"})
+            if called is not None:
+                self.images[-1]["name"] = called
             self.textures.append({"source": len(self.images) - 1})
             pbr["baseColorTexture"] = {"index": len(self.textures) - 1}
         self.materials.append({"name": name, "pbrMetallicRoughness": pbr})
@@ -217,7 +220,8 @@ def tile_files(tile):
     shade = 0.35 + 0.15 * tile[0]
     # What is drawn.
     glb = Glb()
-    grass = glb.material("Grass", (1.0, 1.0, 1.0), checker(32, (70, int(120 + 25 * tile[0]), 60, 255), (95, 150, 70, 255)))
+    # The same picture in every tile (`SHARED_`: in video memory once), in a shade of its own.
+    grass = glb.material("Grass", (1.0, 0.55 + 0.15 * tile[0], 1.0), checker(32, (70, 195, 60, 255), (95, 170, 70, 255)), "SHARED_grass")
     stone = glb.material("Stone", (shade + 0.2, shade + 0.2, shade + 0.25))
     positions, triangles, uvs = ground(tile)
     glb.node("Ground", glb.mesh("Ground", positions, triangles, grass, uvs))
