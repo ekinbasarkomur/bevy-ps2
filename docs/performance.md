@@ -189,8 +189,8 @@ instead of 5,200:
 | Every tenth frame of the run | Work, mean | Worst | Over 20 ms |
 |---|---|---|---|
 | The plain game, with the faster cutting | 13.6 ms | 16.5 ms | 0 of 290 |
-| The textured one with particles | 21.7 | 26.3 | 202 |
-| The same, with the early start of the vector unit | 16.9 | 21.7 | 7 |
+| The textured one with particles | 21.7 | 26.2 | 198 |
+| The same, with the early start of the vector unit | 17.0 | 21.6 | 7 |
 
 Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, out of
 26 MiB.
