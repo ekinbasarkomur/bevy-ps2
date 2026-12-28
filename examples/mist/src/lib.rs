@@ -17,7 +17,7 @@
 //!
 //! Fog and moving textures have passed on a console. The fog's arithmetic on a PC is
 //! taken from the open documentation of the graphics chip, so the picture's checksum there
-//! (0xcc39bd58) is not the console's (0xf58a2089).
+//! (0x9990980d) is not the console's (0x9ab464f0).
 #![no_std]
 extern crate alloc;
 use alloc::vec::Vec;

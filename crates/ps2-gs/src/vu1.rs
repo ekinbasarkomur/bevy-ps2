@@ -911,6 +911,9 @@ mod imp {
             self.draw(&mut batch)
         }
 
+        /// Nothing to start early here: [`Vu1::flush`] draws it all, in the same order.
+        pub fn start(&mut self) {}
+
         /// Draws what [`Vu1::draw`] queued.
         pub fn flush(&mut self) -> bool {
             for packet in self.queued.drain(..) {
@@ -1034,6 +1037,8 @@ mod imp {
         packet: Vec<u128>,
         /// A chain of tags, commands and data queued by `draw`, sent together by `flush`.
         queued: Vec<u128>,
+        /// The chain that [`Vu1::start`] sent last: the hardware may still be reading it.
+        running: Vec<u128>,
         /// Once the programs with fog and moving texture points have been queued for
         /// loading (see [`Vu1::load_fog_programs`]): what queues a batch for them.
         fog: Option<DrawExtended>,
@@ -1063,6 +1068,7 @@ mod imp {
             let mut vu1 = Vu1 {
                 packet: Vec::new(),
                 queued: Vec::new(),
+                running: Vec::new(),
                 fog: None,
             };
             // MPG's data must start on an 8-byte boundary: a NOP in front puts it there.
@@ -1297,27 +1303,51 @@ mod imp {
             true
         }
 
-        /// Sends everything queued and waits until VU1 has worked through it.
-        /// False if VU1 is stuck.
-        pub fn flush(&mut self) -> bool {
-            if self.queued.is_empty() {
-                return true;
+        /// Sends what is queued, if there is enough of it and the transfer before has
+        /// ended, and does not wait: VU1 draws while the CPU gets the next batches ready.
+        /// What the batches lie in must stay as it is until [`Vu1::flush`] has returned.
+        ///
+        /// Between this and the end of [`Vu1::flush`] and [`Vu1::wait`], nothing may be sent
+        /// to the GS another way: it would land between two batches, and each changes the
+        /// settings the other counts on.
+        pub fn start(&mut self) {
+            // (Each transfer costs a call to the kernel, to write the cache out.)
+            const ENOUGH: usize = 100;
+            if self.queued.len() >= ENOUGH && D1_CHCR.read() & crate::regs::CHCR_START == 0 {
+                self.send_queue();
             }
+        }
+
+        /// Sends the queue as one chain. The one before must have been read to its end.
+        fn send_queue(&mut self) {
             // The last tag ends the chain; its command waits for the last batch to finish.
             self.queued.push(tag(END, 0, 0, [FLUSH, NOP]));
-            let start = self.queued.as_mut_ptr();
+            core::mem::swap(&mut self.queued, &mut self.running);
+            self.queued.clear();
+            let start = self.running.as_mut_ptr();
             unsafe {
                 ps2_sys::kernel::SyncDCache(
                     start as *mut c_void,
-                    start.add(self.queued.len()) as *mut c_void,
+                    start.add(self.running.len()) as *mut c_void,
                 );
             }
             D1_QWC.write(0);
             D1_TADR.write(start as u32);
             D1_CHCR.write(CHCR_CHAIN);
-            let sent = wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
-            self.queued.clear();
-            sent
+        }
+
+        /// Sends what is queued as one transfer, and waits until all of it, and what
+        /// [`Vu1::start`] sent, has been read. False if VU1 is stuck.
+        pub fn flush(&mut self) -> bool {
+            let sent = || wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
+            if !sent() {
+                return false;
+            }
+            if self.queued.is_empty() {
+                return true;
+            }
+            self.send_queue();
+            sent()
         }
 
         /// Waits until VU1 has finished and everything it sent has reached the GS.

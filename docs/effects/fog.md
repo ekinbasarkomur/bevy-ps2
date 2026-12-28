@@ -709,8 +709,8 @@ What they prove:
   the picture exactly one of its 16 texels; a whole turn changes nothing; −0.25 is kept
   as 0.75; and a second pixel proves that the whole picture moved.
 
-The program also prints a checksum of its picture. It is the software model's (0xcc39bd58); a
-console's is another one (0xf58a2089), because the chip's fog is not exactly the model's.
+The program also prints a checksum of its picture. It is the software model's (0x9990980d); a
+console's is another one (0x9ab464f0), because the chip's fog is not exactly the model's.
 
 ### Ideas to change
 
@@ -761,8 +761,8 @@ stretched over the whole pond.*
 
 ### Console status
 
-Passed on a console on 27 December 2026: 17 of 17 checks. Its picture is not exactly a PC's:
-checksum 0xf58a2089 there, 0xcc39bd58 on a PC.
+Passed on a console on 28 December 2026: 17 of 17 checks. Its picture is not exactly a PC's:
+checksum 0x9ab464f0 there, 0x9990980d on a PC.
 
 ### Files
 

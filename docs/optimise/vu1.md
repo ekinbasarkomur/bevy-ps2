@@ -7,7 +7,7 @@ to `vu1_wait_micros`, `vu1_queue_micros`, `collect_micros` or `cpu_micros`.
 
 **Status:** of the nineteen techniques here, seven are in the engine and run on a console
 (batches, sending by reference, culling, occluders, clipping, levels of detail, particles);
-seven are partly built; five are not built. The [status table](status.md) has them all in one
+eight are partly built; four are not built. The [status table](status.md) has them all in one
 place.
 
 **Where the numbers come from.** A figure marked *(console)* was measured on a real
@@ -283,9 +283,9 @@ the graphics chip draw.
 
 - **Runs on:** main CPU, VU1 and the graphics chip, side by side.
 - **For:** the CPU idle while the frame is drawn.
-- **Our status:** **not built.** The engine sends the frame and waits for it inside the
-  same frame (`crates/bevy_ps2/src/render3d.rs`). Planned ("Start drawing while the
-  CPU is still busy", [Roadmap](../ROADMAP.md#the-vector-unit)).
+- **Our status:** **the first half is built, run on a console:** VU1 draws the solid meshes
+  while the CPU is still going through them (`Vu1::start` in `crates/ps2-gs/src/vu1.rs`).
+  Going on to the next frame's game logic before the picture is done is not.
 - **When to reach for it:** a large `vu1_wait_micros` while the game's systems are also
   large. There is no counter for overlap across two frames.
 - **Used in:** Sony's 2003 talk asks for VU1 to "run almost 100% of the time" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 20); the frame shape of an early kick itself is not described there.
@@ -299,6 +299,27 @@ the graphics chip draw.
 ```
 
 The screen buffers are swapped at the next vertical blank, as now.
+
+**What is built.** Whenever the last transfer has ended and enough has been queued, the next
+one starts, without a wait:
+
+```
+ before: [ solid meshes: queue, cut ][ wait ][ see-through ]
+                                     [ VU1  ]
+ now:    [ solid meshes: queue, cut ][ see-through ]
+             [ VU1 ][ VU1 ][ VU1 ]
+```
+
+VU1 and the CPU both write the graphics chip's settings, so they must not send at the same
+time. What the CPU cuts of the solid meshes therefore waits in its packet until VU1 has
+drawn the last of them, and see-through meshes, whose order matters, begin after that. A
+packet that grows past 30,000 quadwords no longer waits; the rest of that frame is drawn as
+before.
+
+In an action game with a textured level, 9,000 triangles in 146 meshes a frame and see-through
+grass, water and particles, a frame's work went from 21.7 ms to 16.9 on average, and frames
+over 20 ms from 198 in 290 to 7 (console, 28 December 2026). A game whose CPU waited for
+VU1 only at the end of the frame, and little there, gains little.
 
 **Costs.** The shape of the frame changes, and what is being drawn must not be touched
 by the next frame's logic (a bent character's corners, for one). The picture is one

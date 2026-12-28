@@ -27,8 +27,8 @@ is the compiler and linker.
 |---|---|
 | built, run on a console | 39 |
 | built, not run on a console | 0 (parts of rows: see their evidence) |
-| partly built | 30 |
-| not built | 38 |
+| partly built | 31 |
+| not built | 37 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
 | **total** | **107** |
 
@@ -40,7 +40,7 @@ By page:
 | [Collision](collision.md) | 13 | 6 | 0 | 2 | 5 |
 | [Physics](physics.md) | 10 | 3 | 0 | 0 | 7 |
 | [Animation](animation.md) | 5 | 2 | 0 | 3 | 0 |
-| [Vector unit 1](vu1.md) | 19 | 7 | 0 | 7 | 5 |
+| [Vector unit 1](vu1.md) | 19 | 7 | 0 | 8 | 4 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
 | [The graphics chip](gs.md) | 18 | 4 | 0 | 7 | 7 |
 | [Memory and loading](memory-and-loading.md) | 10 | 4 | 0 | 4 | 2 |
@@ -136,7 +136,7 @@ in its prototype; the evidence column says which.
 | The ground in tiles, negative scale applied | [vu1](vu1.md#cutting-the-ground-into-tiles-and-applying-negative-scale) | art, EE | partly built | the rule and counters; tiles are no longer needed for the cutting; the converter tiles on request (`DrawCell`) | — | `cpu_micros`, `cpu_reasons` |
 | Merging static pieces | [vu1](vu1.md#merging-static-pieces) | art, converter | partly built | by hand; `Mesh::repeated` (`render3d.rs`, *(PC)*); converter splitting: not built | **differs**: also in code | `collect_micros`, `vu1_meshes` |
 | Double buffering in VU1 memory | [vu1](vu1.md#double-buffering-in-vu1-memory) | VU1, data path | not built | `crates/ps2-gs/src/vu1.rs` | — | `vu1_wait_micros` over 1 ms |
-| Early kick | [vu1](vu1.md#early-kick) | EE, VU1, GS | not built | `crates/bevy_ps2/src/render3d.rs` | — | `vu1_wait_micros`; no overlap counter |
+| Early kick | [vu1](vu1.md#early-kick) | EE, VU1, GS | partly built | within a frame, solid meshes: `Vu1::start` (`crates/ps2-gs/src/vu1.rs`), 21.7 to 16.9 ms *(console)*; into the next frame: not built | — | `vu1_wait_micros`; no overlap counter |
 | Triangle strips | [vu1](vu1.md#triangle-strips) | converter, VU1 | not built | searched "strip" | — | `vu1_wait_micros`, `triangles` |
 | Program variants per material | [vu1](vu1.md#program-variants-per-material) | VU1 | partly built | `mesh`, `mesh_lit` on a console; `mesh_fog`, `mesh_lit_fog` loaded only by a game with fog (`vu1.rs`); all four checked on a console (`vu1test`) | — | none at run time |
 | Instancing | [vu1](vu1.md#instancing) | EE, VU1 | partly built | level 1: `spawn_prop`, `Instances`, `Mesh::repeated`; level 2 not built | **differs**: `Instances` | `instances` |

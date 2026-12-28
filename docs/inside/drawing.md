@@ -99,7 +99,8 @@ How the data gets there each frame:
    reads them from where they lie in main memory and unpacks them into VU1 through its
    port, VIF1, with commands like "unpack these quadwords at address N", "run the
    program".
-4. All of a frame's batches go in one transfer.
+4. Many batches go in one transfer, and the CPU does not wait for it: it gets the next
+   ones ready while VU1 draws.
 
 ![A frame on the console: game systems, the bevy_ps2 renderer, packets in main memory, DMA, VU1 for 3D, the GS, the TV](../images/frame-flow.svg)
 
@@ -173,7 +174,9 @@ In one frame of a 3D game:
    cross the edge.
 4. **See-through meshes**, sorted farthest first (at the edge of the view, on the CPU
    alone, since drawing one twice would show).
-5. **One transfer** for all of the frame's batches, then a wait for the last triangle.
+5. **A wait** for the last triangle. VU1 has been drawing since step 3: a transfer starts
+   whenever the one before has ended. What the CPU cut of the solid meshes is sent when VU1
+   is done with them, before the see-through ones.
 6. **2D on top**: quads, sprites, tile maps and text, sorted by `translation.z`, as
    register writes in a packet.
 7. **Present**: wait for the TV's vertical blank, then *flip*: show the buffer just

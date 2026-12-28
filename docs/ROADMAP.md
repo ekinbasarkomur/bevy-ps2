@@ -92,8 +92,9 @@ work it out again.
 
 ### The vector unit
 
-- Start drawing while the CPU is still busy, and double buffering in VU1 memory, when the
-  vector unit becomes the limit.
+- Going on to the next frame while the vector unit still draws this one, and double buffering
+  in VU1 memory, when the vector unit becomes the limit. (Within a frame it draws while the
+  CPU is still busy.)
 - The pieces of a mesh cut at the edge of the view go back through the vector unit; today
   the CPU draws them, and see-through meshes at the edge are the CPU's alone.
 - The blend mode carried in a batch, so that changing it between meshes does not wait.

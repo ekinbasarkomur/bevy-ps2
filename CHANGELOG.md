@@ -347,6 +347,12 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   went from 19.1 ms to 13.5 on average and from 25.6 to 16.4 at worst (console, 28 December
   2026). Pictures are the same to the bit; a mesh that was at the edge takes 5.5 bytes a
   triangle more. ([Clipping](docs/optimise/vu1.md#clipping-and-the-guard-band).)
+- **The vector unit draws while the main CPU is still busy.** It used to start when the CPU had
+  gone through all solid meshes, and the CPU then waited. In an action game with a textured
+  level of 9,000 triangles a frame's work went from 21.7 ms to 16.9 on average (console, 28
+  December 2026). Where a triangle that the CPU cut and one of the vector unit's lie on each
+  other, the CPU's is now on top: colours there can differ by 1 in 255.
+  ([Early kick](docs/optimise/vu1.md#early-kick).)
 - **Programs are 5 to 7 % smaller**: release builds compile each crate as one piece. Builds take
   longer.
 - **Programs are smaller by a further quarter to a third**: Bevy's code for inserting, spawning,

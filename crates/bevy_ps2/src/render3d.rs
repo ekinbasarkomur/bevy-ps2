@@ -1671,6 +1671,12 @@ pub(crate) fn draw_meshes<'a>(
     let mut divided = 0;
     // How many of `others` have been drawn.
     let mut others_drawn = 0;
+    // The solid meshes: the vector unit draws them while the CPU is still going through
+    // them, and what the CPU cuts of them waits in the packet until it is done (two that
+    // send to the graphics chip at once would change each other's settings). `false` once
+    // the packet has grown too large to wait: from there on the vector unit does.
+    let mut early = true;
+    let mut solid_waiting = true;
     for (object, transform, entity, blend) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
@@ -1680,6 +1686,11 @@ pub(crate) fn draw_meshes<'a>(
             continue;
         };
         let blended = see_through(object, *blend);
+        if blended && solid_waiting {
+            solid_waiting = false;
+            finish_solid(packet, vu1, early, profile);
+            state = None;
+        }
         if blended && shadows_waiting {
             shadows_waiting = false;
             drawn += draw_shadows(
@@ -1912,6 +1923,12 @@ pub(crate) fn draw_meshes<'a>(
                     }
                 }
             }
+            if !blended
+                && early
+                && let Some(unit) = vu1
+            {
+                unit.start();
+            }
             profile.vu1_meshes += 1;
             drawn += mesh.triangles.len() as u32;
             if on_vu1 {
@@ -2097,11 +2114,22 @@ pub(crate) fn draw_meshes<'a>(
             }
             drawn += count.saturating_sub(2) as u32;
             if packet.quadwords() > crate::render::PACKET_LIMIT {
+                if early && !blended {
+                    early = false;
+                    if let Some(unit) = vu1
+                        && (!unit.flush() || !unit.wait())
+                    {
+                        give_up(vu1);
+                    }
+                }
                 packet.send();
             }
         }
         profile.cpu_meshes += 1;
         profile.cpu_micros += micros(cycles().wrapping_sub(started));
+    }
+    if solid_waiting {
+        finish_solid(packet, vu1, early, profile);
     }
     if shadows_waiting {
         drawn += draw_shadows(
@@ -2138,6 +2166,29 @@ pub(crate) fn draw_meshes<'a>(
     }
     screen.begin_2d(packet);
     drawn
+}
+
+/// Has every solid mesh on screen: waits for the vector unit to draw the rest of them, and
+/// sends the triangles the CPU has cut (`early`: they come after the vector unit's).
+#[inline(never)]
+fn finish_solid(
+    packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
+    early: bool,
+    profile: &mut crate::render::Profile,
+) {
+    use ps2_rt::time::{cycles, micros};
+    let started = cycles();
+    if !early {
+        packet.send();
+    }
+    if let Some(unit) = vu1
+        && (!unit.flush() || !unit.wait())
+    {
+        give_up(vu1);
+    }
+    packet.send();
+    profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
 }
 
 /// See-through things that are not meshes (particles), to be drawn among the see-through
