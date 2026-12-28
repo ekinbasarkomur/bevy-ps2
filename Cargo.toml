@@ -43,5 +43,6 @@ codegen-units = 1
 
 # Bevy crates with a small change of ours: each `patches/<crate>/PATCH.md` says what and why.
 [patch.crates-io]
+bevy_ecs = { path = "patches/bevy_ecs" }
 bevy_input = { path = "patches/bevy_input" }
 bevy_transform = { path = "patches/bevy_transform" }

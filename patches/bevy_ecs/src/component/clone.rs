@@ -55,6 +55,7 @@ impl ComponentCloneBehavior {
 /// Can be [set](Component::clone_behavior) as clone handler for the specific component it is implemented for.
 /// It will panic if set as handler for any other component.
 ///
+#[optimize(size)]
 pub fn component_clone_via_clone<C: Clone + Component>(
     source: &SourceComponent,
     ctx: &mut ComponentCloneCtx,

@@ -3212,7 +3212,8 @@ impl World {
     /// Flushes queued entities and commands.
     ///
     /// Queued entities will be spawned, and then commands will be applied.
-    #[inline]
+    // Not inlined: every command ends with it.
+    #[inline(never)]
     #[track_caller]
     pub fn flush(&mut self) {
         self.flush_components();

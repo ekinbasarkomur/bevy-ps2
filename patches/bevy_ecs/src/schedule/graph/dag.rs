@@ -36,6 +36,7 @@ pub struct Dag<N: GraphNodeId, S: BuildHasher = FixedHasher> {
 
 impl<N: GraphNodeId, S: BuildHasher> Dag<N, S> {
     /// Creates a new directed acyclic graph.
+    #[optimize(size)]
     pub fn new() -> Self
     where
         S: Default,
@@ -76,6 +77,7 @@ impl<N: GraphNodeId, S: BuildHasher> Dag<N, S> {
     ///
     /// Returns [`DiGraphToposortError`] if the DAG is dirty and cannot be
     /// topologically sorted.
+    #[optimize(size)]
     pub fn ensure_toposorted(&mut self) -> Result<(), DiGraphToposortError<N>> {
         if self.dirty {
             // recompute the toposort, reusing the existing allocation
@@ -118,6 +120,7 @@ impl<N: GraphNodeId, S: BuildHasher> Dag<N, S> {
     ///
     /// Returns [`DiGraphToposortError`] if the DAG is dirty and cannot be
     /// topologically sorted.
+    #[optimize(size)]
     pub fn toposort_and_graph(
         &mut self,
     ) -> Result<(&[N], &DiGraph<N, S>), DiGraphToposortError<N>> {
@@ -138,6 +141,7 @@ impl<N: GraphNodeId, S: BuildHasher> Dag<N, S> {
     /// Returns [`DiGraphToposortError`] if the DAG is dirty and cannot be
     /// topologically sorted.
     ///
+    #[optimize(size)]
     pub fn analyze(&mut self) -> Result<DagAnalysis<N, S>, DiGraphToposortError<N>>
     where
         S: Default,
@@ -152,6 +156,7 @@ impl<N: GraphNodeId, S: BuildHasher> Dag<N, S> {
     /// # Note
     ///
     /// The given [`DagAnalysis`] must have been generated from this DAG.
+    #[optimize(size)]
     pub fn remove_redundant_edges(&mut self, analysis: &DagAnalysis<N, S>)
     where
         S: Clone,
@@ -277,6 +282,7 @@ impl<N: GraphNodeId, S: BuildHasher> DagAnalysis<N, S> {
     /// ["On the calculation of transitive reduction-closure of orders"][1] by Habib, Morvan and Rampon.
     ///
     /// [1]: https://doi.org/10.1016/0012-365X(93)90164-O
+    #[optimize(size)]
     pub fn new(graph: &DiGraph<N, S>, topological_order: &[N]) -> Self
     where
         S: Default,
@@ -511,6 +517,7 @@ impl<K: Eq + Hash, V: Clone + Eq + Hash, S: BuildHasher + Default> DagGroups<K, 
     ///
     /// The node type `N` must be convertible into either a key type `K` or
     /// a value type `V` via the [`TryInto`] trait.
+    #[optimize(size)]
     pub fn new<N>(graph: &DiGraph<N, S>, toposort: &[N]) -> Self
     where
         N: GraphNodeId + TryInto<K, Error = V>,
@@ -524,6 +531,7 @@ impl<K: Eq + Hash, V: Clone + Eq + Hash, S: BuildHasher + Default> DagGroups<K, 
     ///
     /// The node type `N` must be convertible into either a key type `K` or
     /// a value type `V` via the [`TryInto`] trait.
+    #[optimize(size)]
     pub fn with_capacity<N>(capacity: usize, graph: &DiGraph<N, S>, toposort: &[N]) -> Self
     where
         N: GraphNodeId + TryInto<K, Error = V>,
@@ -569,6 +577,7 @@ impl<K: GraphNodeId, V: GraphNodeId, S: BuildHasher> DagGroups<K, V, S> {
     /// how its group is collapsed.
     ///
     /// The resulting [`Dag`] will have only value nodes (`V`).
+    #[optimize(size)]
     pub fn flatten<N>(
         &self,
         dag: Dag<N>,
@@ -626,6 +635,7 @@ impl<K: GraphNodeId, V: GraphNodeId, S: BuildHasher> DagGroups<K, V, S> {
     /// redirected to connect their value nodes instead.
     ///
     /// The resulting undirected graph will have only value nodes (`V`).
+    #[optimize(size)]
     pub fn flatten_undirected<N>(&self, graph: &UnGraph<N>) -> UnGraph<V>
     where
         N: GraphNodeId + TryInto<V, Error = K>,

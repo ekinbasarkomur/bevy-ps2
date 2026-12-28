@@ -253,6 +253,7 @@ impl ComponentDescriptor {
     /// # Safety
     ///
     /// `x` must point to a valid value of type `T`.
+    #[optimize(size)]
     unsafe fn drop_ptr<T>(x: OwningPtr<'_>) {
         // SAFETY: Contract is required to be upheld by the caller.
         unsafe {
@@ -261,6 +262,7 @@ impl ComponentDescriptor {
     }
 
     /// Create a new `ComponentDescriptor` for the type `T`.
+    #[optimize(size)]
     pub fn new<T: Component>() -> Self {
         let summary_tick = T::HAS_SUMMARY_TICK;
         assert!(

@@ -92,12 +92,7 @@ pub trait Command: Send + 'static {
     {
         move |world: &mut World| {
             if let Some(error) = self.apply(world).to_err() {
-                world.fallback_error_handler()(
-                    error,
-                    ErrorContext::Command {
-                        name: DebugName::type_name::<Self>(),
-                    },
-                );
+                handle_fallback(world, error, DebugName::type_name::<Self>());
             }
         }
     }
@@ -112,6 +107,15 @@ pub trait Command: Send + 'static {
             let _ = self.apply(world);
         }
     }
+}
+
+/// Hands a command's error to the world's fallback error handler. A function of its own, so that
+/// a program has it once and not in each of its commands.
+#[cold]
+#[inline(never)]
+#[optimize(size)]
+fn handle_fallback(world: &World, error: BevyError, name: DebugName) {
+    world.fallback_error_handler()(error, ErrorContext::Command { name });
 }
 
 impl<F, Out> Command for F

@@ -297,6 +297,7 @@ all_tuples!(
 
 impl<Param: SystemParam> SystemState<Param> {
     /// Creates a new [`SystemState`] with default state.
+    #[optimize(size)]
     #[track_caller]
     pub fn new(world: &mut World) -> Self {
         let mut meta = SystemMeta::new::<Param>();
@@ -765,7 +766,8 @@ where
         F::Param::queue(param_state, &self.system_meta, world);
     }
 
-    #[inline]
+    // Runs once for each system: small matters more here than fast.
+    #[optimize(size)]
     fn initialize(&mut self, world: &mut World) -> SystemAccess {
         if let Some(state) = &self.state {
             assert_eq!(
@@ -799,6 +801,7 @@ where
         );
     }
 
+    #[optimize(size)]
     fn default_system_sets(&self) -> Vec<InternedSystemSet> {
         let set = crate::schedule::SystemTypeSet::<F>::new();
         vec![set.intern()]

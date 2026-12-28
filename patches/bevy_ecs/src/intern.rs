@@ -150,6 +150,7 @@ impl<T: Internable + ?Sized> Interner<T> {
     /// If it is called the first time for `value`, it will possibly leak the value and return an
     /// [`Interned<T>`] using the obtained static reference. Subsequent calls for the same `value`
     /// will return [`Interned<T>`] using the same static reference.
+    #[optimize(size)]
     pub fn intern(&self, value: &T) -> Interned<T> {
         {
             let set = self.0.read().unwrap_or_else(PoisonError::into_inner);

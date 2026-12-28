@@ -530,6 +530,7 @@ impl Schedule {
     ///
     /// Generally this method should be used before adding systems or set configurations to the schedule,
     /// not after.
+    #[optimize(size)]
     pub fn set_build_settings(&mut self, settings: ScheduleBuildSettings) -> &mut Self {
         if settings.auto_insert_apply_deferred {
             if !self
@@ -609,6 +610,7 @@ impl Schedule {
     /// Moves all systems and run conditions out of the [`ScheduleGraph`]. If the schedule is built
     /// successfully, returns [`Some`] with the metadata. If the schedule has previously been built
     /// successfully, returns [`None`].
+    #[optimize(size)]
     pub fn initialize(
         &mut self,
         world: &mut World,
@@ -830,6 +832,7 @@ impl ScheduleGraph {
         &self.conflicting_systems
     }
 
+    #[optimize(size)]
     fn process_config<T: ProcessScheduleConfig + Schedulable>(
         &mut self,
         config: ScheduleConfig<T>,
@@ -877,6 +880,7 @@ impl ScheduleGraph {
     /// - `nodes`: a vector of all node ids contained in the nested `ScheduleConfigs`
     /// - `densely_chained`: a boolean that is true if all nested nodes are linearly chained (with successive `after` orderings) in the order they are defined
     #[track_caller]
+    #[optimize(size)]
     fn process_configs<
         T: ProcessScheduleConfig + Schedulable<Metadata = GraphInfo, GroupMetadata = Chain>,
     >(
@@ -990,6 +994,7 @@ impl ScheduleGraph {
     }
 
     /// Add a single `ScheduleConfig` to the graph, including its dependencies and conditions.
+    #[optimize(size)]
     fn configure_set_inner(&mut self, config: ScheduleConfig<InternedSystemSet>) -> SystemSetKey {
         let key = self.system_sets.insert(config.node, config.conditions);
 
@@ -1031,6 +1036,7 @@ impl ScheduleGraph {
             .ok_or(ScheduleError::SetNotFound)
     }
 
+    #[optimize(size)]
     fn add_edges_for_transitive_dependencies(&mut self, node: NodeId) {
         let in_nodes: Vec<_> = self.hierarchy.neighbors_directed(node, Incoming).collect();
         let out_nodes: Vec<_> = self.hierarchy.neighbors_directed(node, Outgoing).collect();
@@ -1143,6 +1149,7 @@ impl ScheduleGraph {
     }
 
     /// Update the internal graphs (hierarchy, dependency, ambiguity) by adding a single [`GraphInfo`]
+    #[optimize(size)]
     fn update_graphs(&mut self, id: NodeId, graph_info: GraphInfo) {
         self.changed = true;
 
@@ -1209,6 +1216,7 @@ impl ScheduleGraph {
 
     /// Initializes any newly-added systems and conditions by calling
     /// [`System::initialize`](crate::system::System).
+    #[optimize(size)]
     pub fn initialize(&mut self, world: &mut World) {
         self.systems.initialize(world);
         self.system_sets.initialize(world);
@@ -1221,6 +1229,7 @@ impl ScheduleGraph {
     /// This method also
     /// - checks for dependency or hierarchy cycles
     /// - checks for system access conflicts and reports ambiguities
+    #[optimize(size)]
     pub fn build_schedule(
         &mut self,
         world: &mut World,
@@ -1393,6 +1402,7 @@ impl ScheduleGraph {
     ///
     /// A pair that is also ordered by a strict `chain`/`before`/`after` keeps its edge even when
     /// its systems don't conflict, so this never drops a strict ordering.
+    #[optimize(size)]
     fn resolve_weak_edges(
         &self,
         flat_dependency: &mut Dag<SystemKey>,
@@ -1463,6 +1473,7 @@ impl ScheduleGraph {
     /// Set endpoints fan out to their member systems. An edge routed through an empty set collapses
     /// to a plain edge with no direct counterpart here, and a sync point inserted by a build pass
     /// splits an edge in two, so neither is returned.
+    #[optimize(size)]
     fn flat_node_edges(
         &self,
         node_edges: &HashSet<(NodeId, NodeId)>,
@@ -1526,6 +1537,7 @@ impl ScheduleGraph {
             || conditions_conflict(&to_system.access, from)
     }
 
+    #[optimize(size)]
     fn build_schedule_inner(
         &self,
         flat_dependency: Dag<SystemKey>,
@@ -1753,6 +1765,7 @@ impl ScheduleGraph {
     }
 
     #[inline]
+    #[optimize(size)]
     fn get_node_name_inner(&self, id: &NodeId, report_sets: bool) -> String {
         match *id {
             NodeId::System(key) => {

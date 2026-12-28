@@ -69,6 +69,7 @@ impl ScheduleBuildPass for AutoInsertApplyDeferredPass {
         }
     }
 
+    #[optimize(size)]
     fn build(
         &mut self,
         _world: &mut World,
@@ -219,6 +220,7 @@ impl ScheduleBuildPass for AutoInsertApplyDeferredPass {
         Ok(())
     }
 
+    #[optimize(size)]
     fn collapse_set(
         &mut self,
         set: SystemSetKey,

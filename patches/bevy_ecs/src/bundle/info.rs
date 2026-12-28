@@ -20,6 +20,32 @@ use crate::{
     storage::{SparseSetIndex, SparseSets, Storages, Table, TableRow},
 };
 
+/// Hands over the components of one bundle, in bundle order, to the function it is given.
+///
+/// This is what storing a bundle needs of its type. Everything else about an insertion or a spawn
+/// is the same for every bundle, so it takes this and is compiled once.
+pub(crate) type ErasedComponents<'a> =
+    dyn FnMut(&mut dyn FnMut(StorageType, OwningPtr<'_>)) + 'a;
+
+/// Calls `then` with the components of `bundle` as [`ErasedComponents`].
+///
+/// # Safety
+/// - `then` must call the function it is given exactly once.
+/// - The requirements of [`DynamicBundle::get_components`] must be met.
+#[inline]
+pub(crate) unsafe fn with_components<T: DynamicBundle, R>(
+    bundle: MovingPtr<'_, T>,
+    then: impl FnOnce(&mut ErasedComponents<'_>) -> R,
+) -> R {
+    let mut bundle = Some(bundle);
+    then(&mut |mut store| {
+        // SAFETY: called exactly once per precondition, so the bundle is still there.
+        let bundle = unsafe { bundle.take().debug_checked_unwrap() };
+        // SAFETY: ensured by the caller.
+        unsafe { T::get_components(bundle, &mut store) };
+    })
+}
+
 /// For a specific [`World`], this stores a unique value identifying a type of a registered [`Bundle`].
 ///
 /// [`World`]: crate::world::World
@@ -234,11 +260,12 @@ impl BundleInfo {
     /// This is currently only doable via use of [`MovingPtr::partial_move`].
     ///
     /// `table` must be the "new" table for `entity`. `table_row` must have space allocated for the
-    /// `entity`, `bundle` must match this [`BundleInfo`]'s type
+    /// `entity`, `components` must hand over the components of this [`BundleInfo`]'s type, and is
+    /// called exactly once
     ///
     /// [`apply_effect`]: crate::bundle::DynamicBundle::apply_effect
     #[inline]
-    pub(super) unsafe fn write_components<'a, T: DynamicBundle, S: BundleComponentStatus>(
+    pub(super) unsafe fn write_components<'a, S: BundleComponentStatus>(
         &self,
         table: &mut Table,
         sparse_sets: &mut SparseSets,
@@ -247,7 +274,7 @@ impl BundleInfo {
         entity: Entity,
         table_row: TableRow,
         change_tick: Tick,
-        bundle: MovingPtr<'_, T>,
+        components: &mut ErasedComponents<'_>,
         insert_mode: InsertMode,
         caller: MaybeLocation,
     ) {
@@ -315,10 +342,7 @@ impl BundleInfo {
         fn bind_lifetime<F: FnMut(StorageType, OwningPtr<'_>)>(func: F) -> F {
             func
         }
-        // SAFETY:
-        // - storage type correct per precondition
-        // - `apply_effect` called if required per precondition
-        unsafe { T::get_components(bundle, &mut write_component) };
+        components(&mut write_component);
 
         for required_component in required_components {
             // SAFETY: we're in write_components
@@ -455,24 +479,56 @@ impl Bundles {
     /// `components` and `storages` must be from the same [`World`] as `self`.
     ///
     /// [`World`]: crate::world::World
+    #[optimize(size)]
     pub(crate) unsafe fn register_info<T: Bundle>(
         &mut self,
         components: &mut ComponentsRegistrator,
         storages: &mut Storages,
     ) -> BundleId {
-        let bundle_infos = &mut self.bundle_infos;
-        *self.bundle_ids.entry(TypeId::of::<T>()).or_insert_with(|| {
-            let component_ids = T::component_ids(components).collect::<Vec<_>>();
-            let id = BundleId(bundle_infos.len());
-            let bundle_info =
-                // SAFETY: T::component_id ensures:
-                // - its info was created
-                // - appropriate storage for it has been initialized.
-                // - it was created in the same order as the components in T
-                unsafe { BundleInfo::new(core::any::type_name::<T>(), storages, components, component_ids, id) };
-            bundle_infos.push(bundle_info);
-            id
-        })
+        if let Some(id) = self.get_id(TypeId::of::<T>()) {
+            return id;
+        }
+        // One push after another and not `collect`, which makes a function of its own for the
+        // iterator of every bundle.
+        let mut component_ids = Vec::new();
+        for id in T::component_ids(components) {
+            component_ids.push(id);
+        }
+        // SAFETY: T::component_id ensures:
+        // - its info was created
+        // - appropriate storage for it has been initialized.
+        // - it was created in the same order as the components in T
+        unsafe {
+            self.register_ids(
+                TypeId::of::<T>(),
+                core::any::type_name::<T>(),
+                components,
+                storages,
+                component_ids,
+            )
+        }
+    }
+
+    /// The part of [`register_info`](Self::register_info) that is the same for every bundle.
+    ///
+    /// # Safety
+    /// As for [`BundleInfo::new`], with the ids of the bundle whose [`TypeId`] is given.
+    #[inline(never)]
+    unsafe fn register_ids(
+        &mut self,
+        type_id: TypeId,
+        type_name: &'static str,
+        components: &Components,
+        storages: &mut Storages,
+        component_ids: Vec<ComponentId>,
+    ) -> BundleId {
+        let id = BundleId(self.bundle_infos.len());
+        let bundle_info =
+            // SAFETY: ensured by the caller.
+            unsafe { BundleInfo::new(type_name, storages, components, component_ids, id) };
+        self.bundle_infos.push(bundle_info);
+        self.bundle_ids.insert(type_id, id);
+        id
     }
 
     /// Registers a new [`BundleInfo`], which contains both explicit and required components for a statically known type.
@@ -484,6 +540,7 @@ impl Bundles {
     /// `components` and `storages` must be from the same [`World`] as `self`.
     ///
     /// [`World`]: crate::world::World
+    #[optimize(size)]
     pub(crate) unsafe fn register_contributed_bundle_info<T: Bundle>(
         &mut self,
         components: &mut ComponentsRegistrator,

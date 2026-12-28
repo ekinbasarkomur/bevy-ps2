@@ -4,7 +4,10 @@ use bevy_ptr::{ConstNonNull, MovingPtr};
 
 use crate::{
     archetype::{Archetype, ArchetypeCreated, ArchetypeId, SpawnBundleStatus, ARCHETYPE_CREATED},
-    bundle::{Bundle, BundleId, BundleInfo, DynamicBundle, InsertMode},
+    bundle::{
+        with_components, Bundle, BundleId, BundleInfo, DynamicBundle, ErasedComponents,
+        InsertMode,
+    },
     change_detection::{MaybeLocation, Tick},
     entity::{Entity, EntityAllocator, EntityLocation},
     event::{EntityComponentsTrigger, GlobalTrigger},
@@ -111,6 +114,28 @@ impl<'w> BundleSpawner<'w> {
         bundle: MovingPtr<'_, T>,
         caller: MaybeLocation,
     ) -> EntityLocation {
+        // Only this shell is compiled once for each bundle type: it is all that knows `T`.
+        // SAFETY: the caller upholds the same requirements; `spawn_at_erased` calls the
+        // function exactly once, and it hands over the components of `T`.
+        unsafe {
+            with_components(bundle, |components| {
+                self.spawn_at_erased(entity, components, caller)
+            })
+        }
+    }
+
+    /// [`spawn_at`](Self::spawn_at) without the bundle's type: compiled once in a program.
+    ///
+    /// # Safety
+    /// As for [`spawn_at`](Self::spawn_at), with `components` handing over the components of the
+    /// bundle this [`BundleSpawner`] was created for.
+    #[inline(never)]
+    unsafe fn spawn_at_erased(
+        &mut self,
+        entity: Entity,
+        components: &mut ErasedComponents<'_>,
+        caller: MaybeLocation,
+    ) -> EntityLocation {
         // SAFETY: We do not make any structural changes to the archetype graph through self.world so these pointers always remain valid
         let bundle_info = unsafe { self.bundle_info.as_ref() };
         let location = {
@@ -141,7 +166,7 @@ impl<'w> BundleSpawner<'w> {
                     entity,
                     table_row,
                     self.change_tick,
-                    bundle,
+                    components,
                     InsertMode::Replace,
                     caller,
                 );

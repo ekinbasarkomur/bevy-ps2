@@ -121,6 +121,7 @@ impl<const DIRECTED: bool, N: GraphNodeId, S: BuildHasher> Graph<DIRECTED, N, S>
     /// Remove a node `n` from the graph.
     ///
     /// Computes in **O(N)** time, due to the removal of edges with other nodes.
+    #[optimize(size)]
     pub fn remove_node(&mut self, n: N) {
         let Some(links) = self.nodes.swap_remove(&n) else {
             return;
@@ -150,6 +151,7 @@ impl<const DIRECTED: bool, N: GraphNodeId, S: BuildHasher> Graph<DIRECTED, N, S>
     /// For a directed graph, the edge is directed from `a` to `b`.
     ///
     /// Inserts nodes `a` and/or `b` if they aren't already part of the graph.
+    #[optimize(size)]
     pub fn add_edge(&mut self, a: N, b: N) {
         if self.edges.insert(Self::edge_key(a, b)) {
             // insert in the adjacency list if it's a new edge
@@ -365,6 +367,7 @@ impl<N: GraphNodeId, S: BuildHasher> DiGraph<N, S> {
     ///
     /// - If the graph contains a self-loop, returns [`DiGraphToposortError::Loop`].
     /// - If the graph contains cycles, returns [`DiGraphToposortError::Cycle`].
+    #[optimize(size)]
     pub fn toposort(&self, mut scratch: Vec<N>) -> Result<Vec<N>, DiGraphToposortError<N>> {
         // Check explicitly for self-edges.
         // `iter_sccs` won't report them as cycles because they still form components of one node.

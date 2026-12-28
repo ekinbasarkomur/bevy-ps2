@@ -7,7 +7,10 @@ use crate::{
         Archetype, ArchetypeAfterBundleInsert, ArchetypeCreated, ArchetypeId, Archetypes,
         ComponentStatus, ARCHETYPE_CREATED,
     },
-    bundle::{ArchetypeMoveType, Bundle, BundleId, BundleInfo, DynamicBundle, InsertMode},
+    bundle::{
+        with_components, ArchetypeMoveType, Bundle, BundleId, BundleInfo, DynamicBundle,
+        ErasedComponents, InsertMode,
+    },
     change_detection::{MaybeLocation, Tick},
     component::{Components, StorageType},
     entity::{Entities, Entity, EntityLocation},
@@ -371,6 +374,38 @@ impl<'w> BundleInserter<'w> {
         caller: MaybeLocation,
         relationship_hook_mode: RelationshipHookMode,
     ) -> EntityLocation {
+        // Only this shell is compiled once for each bundle type: it is all that knows `T`.
+        // SAFETY: the caller upholds the same requirements; `insert_erased` calls the
+        // function exactly once, and it hands over the components of `T`.
+        unsafe {
+            with_components(bundle, |components| {
+                self.insert_erased(
+                    entity,
+                    location,
+                    components,
+                    insert_mode,
+                    caller,
+                    relationship_hook_mode,
+                )
+            })
+        }
+    }
+
+    /// [`insert`](Self::insert) without the bundle's type: compiled once in a program.
+    ///
+    /// # Safety
+    /// As for [`insert`](Self::insert), with `components` handing over the components of the
+    /// bundle this [`BundleInserter`] was created for.
+    #[inline(never)]
+    pub(crate) unsafe fn insert_erased(
+        &mut self,
+        entity: Entity,
+        location: EntityLocation,
+        components: &mut ErasedComponents<'_>,
+        insert_mode: InsertMode,
+        caller: MaybeLocation,
+        relationship_hook_mode: RelationshipHookMode,
+    ) -> EntityLocation {
         // SAFETY: Points to valid data; the reference doesn't escape this function.
         // This points to data in the world, but
         // - We have exclusive ownership of the world
@@ -409,7 +444,7 @@ impl<'w> BundleInserter<'w> {
                     entity,
                     new_location.table_row,
                     self.change_tick,
-                    bundle,
+                    components,
                     insert_mode,
                     caller,
                 );

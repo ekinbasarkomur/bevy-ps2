@@ -669,6 +669,40 @@ macro_rules! impl_param_set {
 
 all_tuples_enumerated!(impl_param_set, 1, 8, P, p);
 
+/// Adds the access of a [`Res`] or, with `write`, of a [`ResMut`] to a system's: the part of their
+/// `init_access` that does not depend on the resource's type, so that a program has it once.
+///
+/// # Panics
+/// If the access conflicts with a previous parameter's.
+#[inline(never)]
+#[optimize(size)]
+fn add_resource_access(
+    component_id: ComponentId,
+    write: bool,
+    resource: DebugName,
+    system_meta: &SystemMeta,
+    system_access: &mut SystemAccess,
+    world: &mut World,
+) {
+    let mut filter = FilteredAccess::default();
+    if write {
+        filter.add_write(component_id);
+    } else {
+        filter.add_read(component_id);
+    }
+    filter.and_with(IS_RESOURCE);
+
+    if let Err(conflicts) = system_access.try_add(filter) {
+        let mut accesses = conflicts.format_conflict_list(world.as_unsafe_world_cell());
+        // Access list may be empty (if access to all components requested)
+        if !accesses.is_empty() {
+            accesses.push(' ');
+        }
+        let (param, or) = if write { ("ResMut", "or ") } else { ("Res", "") };
+        panic!("error[B0002]: {param}<{resource}> in system {} conflicts with a previous system parameter. Consider removing the duplicate access {or}using `Without<IsResource>` to create disjoint Queries or merging conflicting Queries into a `ParamSet`. See: https://bevy.org/learn/errors/b0002", system_meta.name);
+    }
+}
+
 // SAFETY: Res only reads a single World resource
 unsafe impl<'a, T: Resource> ReadOnlySystemParam for Res<'a, T> {}
 
@@ -679,7 +713,7 @@ unsafe impl<'a, T: Resource> SystemParam for Res<'a, T> {
     type Item<'w, 's> = Res<'w, T>;
 
     fn init_state(world: &mut World) -> Self::State {
-        world.components_registrator().register_component::<T>()
+        world.register_component::<T>()
     }
 
     fn init_access(
@@ -688,18 +722,14 @@ unsafe impl<'a, T: Resource> SystemParam for Res<'a, T> {
         system_access: &mut SystemAccess,
         world: &mut World,
     ) {
-        let mut filter = FilteredAccess::default();
-        filter.add_read(component_id);
-        filter.and_with(IS_RESOURCE);
-
-        if let Err(conflicts) = system_access.try_add(filter) {
-            let mut accesses = conflicts.format_conflict_list(world.as_unsafe_world_cell());
-            // Access list may be empty (if access to all components requested)
-            if !accesses.is_empty() {
-                accesses.push(' ');
-            }
-            panic!("error[B0002]: Res<{}> in system {} conflicts with a previous system parameter. Consider removing the duplicate access using `Without<IsResource>` to create disjoint Queries or merging conflicting Queries into a `ParamSet`. See: https://bevy.org/learn/errors/b0002", DebugName::type_name::<T>(), system_meta.name);
-        }
+        add_resource_access(
+            component_id,
+            false,
+            DebugName::type_name::<T>(),
+            system_meta,
+            system_access,
+            world,
+        );
     }
 
     #[inline]
@@ -732,7 +762,7 @@ unsafe impl<'a, T: Resource<Mutability = Mutable>> SystemParam for ResMut<'a, T>
     type Item<'w, 's> = ResMut<'w, T>;
 
     fn init_state(world: &mut World) -> Self::State {
-        world.components_registrator().register_component::<T>()
+        world.register_component::<T>()
     }
 
     fn init_access(
@@ -741,18 +771,14 @@ unsafe impl<'a, T: Resource<Mutability = Mutable>> SystemParam for ResMut<'a, T>
         system_access: &mut SystemAccess,
         world: &mut World,
     ) {
-        let mut filter = FilteredAccess::default();
-        filter.add_write(component_id);
-        filter.and_with(IS_RESOURCE);
-
-        if let Err(conflicts) = system_access.try_add(filter) {
-            let mut accesses = conflicts.format_conflict_list(world.as_unsafe_world_cell());
-            // Access list may be empty (if access to all components requested)
-            if !accesses.is_empty() {
-                accesses.push(' ');
-            }
-            panic!("error[B0002]: ResMut<{}> in system {} conflicts with a previous system parameter. Consider removing the duplicate access or using `Without<IsResource>` to create disjoint Queries or merging conflicting Queries into a `ParamSet`. See: https://bevy.org/learn/errors/b0002", DebugName::type_name::<T>(), system_meta.name);
-        }
+        add_resource_access(
+            component_id,
+            true,
+            DebugName::type_name::<T>(),
+            system_meta,
+            system_access,
+            world,
+        );
     }
 
     #[inline]

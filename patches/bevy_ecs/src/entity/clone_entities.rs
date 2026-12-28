@@ -186,24 +186,27 @@ impl<'a, 'b> ComponentCloneCtx<'a, 'b> {
     /// - `ComponentId` of component being written does not match expected `ComponentId`.
     pub fn write_target_component<C: Component>(&mut self, mut component: C) {
         C::map_entities(&mut component, &mut self.mapper);
-        let debug_name = DebugName::type_name::<C>();
-        let short_name = debug_name.shortname();
+        self.check_target(TypeId::of::<C>(), DebugName::type_name::<C>());
+        let component = PtrMut::from(self.bundle_scratch_allocator.alloc(component));
+        // SAFETY: the TypeId of self.component_id has been checked to ensure it matches `C`
+        unsafe { self.bundle_scratch.push_ptr(self.component_id, component) };
+        self.target_component_written = true;
+    }
+
+    /// Panics if a component of this type may not be written to the target now: the part of
+    /// [`write_target_component`](Self::write_target_component) that is the same for every
+    /// component, so that a program has it once.
+    #[inline(never)]
+    #[optimize(size)]
+    fn check_target(&self, type_id: TypeId, name: DebugName) {
         if self.target_component_written {
+            let short_name = name.shortname();
             panic!("Trying to write component '{short_name}' multiple times")
         }
-        if self
-            .component_info
-            .type_id()
-            .is_none_or(|id| id != TypeId::of::<C>())
-        {
+        if self.component_info.type_id() != Some(type_id) {
+            let short_name = name.shortname();
             panic!("TypeId of component '{short_name}' does not match source component TypeId")
-        };
-        // SAFETY: the TypeId of self.component_id has been checked to ensure it matches `C`
-        unsafe {
-            self.bundle_scratch
-                .push(self.bundle_scratch_allocator, self.component_id, component);
-        };
-        self.target_component_written = true;
+        }
     }
 
     /// Writes component data to target entity by providing a pointer to source component data.
@@ -403,6 +406,7 @@ impl<'a> BundleScratchSpace<'a> {
     /// The `id` [`ComponentId`] must match the component `ptr` for whatever [`World`] this scratch will
     /// be written to. `ptr` must contain valid uniquely-owned data that matches the type of component referenced
     /// in `id`.
+    #[inline(never)]
     pub(crate) unsafe fn push_ptr(&mut self, id: ComponentId, ptr: PtrMut<'a>) {
         self.component_ids.push(id);
         self.component_ptrs.push(ptr);

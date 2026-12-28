@@ -530,6 +530,7 @@ impl Systems {
     /// `&mut World` access, so we store these in a list until
     /// [`Systems::initialize`] is called. This is usually done upon the first
     /// run of the schedule.
+    #[optimize(size)]
     pub fn insert(
         &mut self,
         system: ScheduleSystem,
@@ -594,6 +595,7 @@ impl Systems {
     /// If the `Box<[ComponentId]>` is empty for a given pair of systems, then the
     /// systems conflict on [`World`] access in general (e.g. one of them is
     /// exclusive, or both systems have `Query<EntityMut>`).
+    #[optimize(size)]
     pub fn get_conflicting_systems(
         &self,
         flat_dependency_analysis: &DagAnalysis<SystemKey>,
@@ -768,6 +770,7 @@ impl SystemSets {
 
     /// Returns the key for the given system set, inserting it into this
     /// container if it does not already exist.
+    #[optimize(size)]
     pub fn get_key_or_insert(&mut self, set: InternedSystemSet) -> SystemSetKey {
         *self.ids.entry(set).or_insert_with(|| {
             let key = self.sets.insert(set);
@@ -818,6 +821,7 @@ impl SystemSets {
     /// until we have `&mut World` access, so we store these in a list until
     /// [`SystemSets::initialize`] is called. This is usually done upon the
     /// first run of the schedule.
+    #[optimize(size)]
     pub fn insert(
         &mut self,
         set: InternedSystemSet,

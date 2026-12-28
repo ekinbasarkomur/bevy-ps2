@@ -85,6 +85,7 @@ impl ScheduleBuildError {
     ///
     /// [`initialize`]: crate::schedule::Schedule::initialize
     /// [`Schedule`]: crate::schedule::Schedule
+    #[optimize(size)]
     pub fn to_string(&self, graph: &ScheduleGraph, world: &World) -> String {
         match self {
             ScheduleBuildError::HierarchySort(DiGraphToposortError::Loop(node_id)) => {
@@ -267,6 +268,7 @@ impl ScheduleBuildError {
 impl ScheduleBuildWarning {
     /// Renders the warning as a human-readable string with node identifiers
     /// replaced with their names.
+    #[optimize(size)]
     pub fn to_string(&self, graph: &ScheduleGraph, world: &World) -> String {
         match self {
             ScheduleBuildWarning::HierarchyRedundancy(DagRedundancyError(transitive_edges)) => {
