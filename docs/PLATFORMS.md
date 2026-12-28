@@ -220,6 +220,33 @@ plays by itself in its test waits for you here; F1 starts it again playing by it
 ([Input](input/more.md#games-that-play-by-themselves)). When the window closes, one
 line says how many frames it showed and how much sound went to the sound device.
 
+### Does it run evenly?
+
+A game is drawn 50 times a second (PAL) and most computer screens show 60 pictures a
+second. The two do not divide: every fifth picture stays for two refreshes of the screen, the
+others for one, ten small steps a second. You see it when the camera turns: a slow, regular
+unevenness, with nothing wrong in the game. **On a console it is not there**, because a PAL
+TV shows 50. To see your game without it on a 60 Hz screen, let it run at 60:
+
+```sh
+PS2_REGION=ntsc ./x pc rally --release --run
+```
+
+That is also what a player with an NTSC console sees: 448 lines instead of 512, and 16.7 ms
+for a frame instead of 20. A game that chose its [region](display.md#pal-or-ntsc) keeps it.
+
+Other stutter in the window is a frame that came late, and `PS2_PACE` finds it:
+
+```sh
+PS2_PACE=/tmp/pace.txt ./x pc rally --release --run
+```
+
+When the window closes, the file has a line for every frame, in microseconds: how long since
+the picture before (`period`; 20,000 is right), the game's own work with its drawing
+(`game`), the wait for the frame's time (`sleep`) and how much later than asked the machine
+came back from it (`over`). A long `game` is the game's, or a build without `--release`: the PC
+draws every pixel on its processor. A long `over` is a busy computer.
+
 ### Settings and defaults
 
 | Setting | Default | What it is |
@@ -229,6 +256,7 @@ line says how many frames it showed and how much sound went to the sound device.
 | `PS2_WINDOW_FRAMES` | not set | Closes the window after that many frames |
 | `PS2_DUMP`, `PS2_DUMP_FRAME` | not set | Writes each frame's picture, or one frame's, to a `.ppm` file; with or without a window |
 | `PS2_AUDIO_DUMP` | not set | Writes the game's sound to a `.wav` file; with or without a window |
+| `PS2_PACE` | not set | Writes how long every frame took to that file ([above](#does-it-run-evenly)); with or without a window |
 | `PS2_ASPECT=wide` | the game's | A 16:9 window ([Display options](display.md#a-wide-screen)) |
 | `PS2_SELF_PLAY=1` | not set | The game plays by itself from the start; F1 sets it |
 

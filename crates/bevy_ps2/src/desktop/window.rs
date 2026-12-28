@@ -23,12 +23,12 @@
 //! and whenever the window closes one line says how many frames it showed and how much
 //! sound went out.
 #![cfg_attr(test, allow(dead_code))]
-use super::{keys, picture, recentre, sound};
+use super::{keys, pace, picture, recentre, sound};
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
 use ps2_pad::{Buttons, Input};
 use std::sync::atomic::{AtomicU8, AtomicU16, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::vec::Vec;
 
 /// The largest picture a PS2 shows here: PAL.
@@ -361,7 +361,9 @@ fn run() {
         wide = ps2_gs::host::wide();
         if (fresh || reshaped || now != size) && now.0 > 0 && now.1 > 0 {
             size = now;
+            let started = Instant::now();
             picture::scale(&last, from, &mut scaled, size, picture::shape(wide));
+            pace::SCALE.store(pace::micros(started.elapsed()), Relaxed);
             let _ = window.update_with_buffer(&scaled, size.0, size.1);
         } else {
             window.update();
@@ -385,6 +387,7 @@ fn run() {
 
 /// One line for whoever cannot watch: what the window did.
 fn report() {
+    pace::write();
     let (shown, run) = {
         let frame = FRAME.lock().unwrap();
         (frame.shown, frame.handed)
