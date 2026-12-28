@@ -4,6 +4,27 @@ use crate::{Packet, Rgb, Vertex};
 #[cfg(target_arch = "mips64")]
 use ps2_sys::kernel;
 
+/// What the graphics chip is told about a [`Corner`]: the values of three of its registers
+/// (see [`Screen::ready`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReadyCorner {
+    st: u64,
+    rgbaq: u64,
+    xyz: u64,
+}
+
+impl ReadyCorner {
+    /// The corner under fog: how much of its own colour is left, from 255 (all) to 0.
+    #[inline(always)]
+    pub fn with_fog(self, left: u8) -> ReadyCorner {
+        // The position with fog: depth has 24 bits there, the fog value the top 8.
+        ReadyCorner {
+            xyz: self.xyz | (left as u64) << 56,
+            ..self
+        }
+    }
+}
+
 /// One corner of a shaded 3D triangle (see [`Screen::triangle_3d_shaded`]).
 #[derive(Clone, Copy)]
 pub struct Corner {
@@ -326,34 +347,88 @@ impl Screen {
         textured: bool,
         blended: bool,
     ) {
-        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD;
-        if textured {
-            prim |= regs::PRIM_TEXTURED;
+        let [a, b, c] = corners.map(|corner| self.ready(corner));
+        self.triangle_3d_ready(p, [&a, &b, &c], textured, blended, false);
+    }
+
+    /// Works out what the chip is told about a corner, for
+    /// [`Screen::triangle_3d_ready`]: once for all the triangles that share it.
+    #[inline(always)]
+    pub fn ready(&self, c: Corner) -> ReadyCorner {
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        // The chip wants s/w, t/w and 1/w; it divides the first two by the third per pixel.
+        let q = 1.0 / c.w;
+        let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
+        ReadyCorner {
+            st: (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
+            rgbaq: c.color.pixel() as u64 & 0xFF_FFFF
+                | (c.alpha as u64) << 24
+                | (q.to_bits() as u64) << 32,
+            xyz: fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32,
         }
+    }
+
+    /// [`Screen::triangle_3d_shaded`] from corners that are [`Screen::ready`]; with
+    /// `fogged`, [`Screen::triangle_3d_fogged`] from corners with a
+    /// [`ReadyCorner::with_fog`].
+    #[inline(always)]
+    pub fn triangle_3d_ready(
+        &self,
+        p: &mut Packet,
+        [a, b, c]: [&ReadyCorner; 3],
+        textured: bool,
+        blended: bool,
+        fogged: bool,
+    ) {
+        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD;
         if blended {
             prim |= regs::PRIM_BLEND;
         }
-        p.reg(gp::PRIM, prim);
-        let ox = (CENTER - self.width as i32 / 2) * 16;
-        let oy = (CENTER - self.height as i32 / 2) * 16;
-        for c in corners {
-            // The chip wants s/w, t/w and 1/w; it divides the first two by the third per pixel.
-            let q = 1.0 / c.w;
-            if textured {
-                p.reg(
-                    gp::ST,
-                    (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
-                );
-            }
-            p.reg(
-                gp::RGBAQ,
-                c.color.pixel() as u64 & 0xFF_FFFF
-                    | (c.alpha as u64) << 24
-                    | (q.to_bits() as u64) << 32,
-            );
-            let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
-            p.reg(gp::XYZ2, fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32);
+        let mut xyz = gp::XYZ2;
+        if fogged {
+            prim |= regs::PRIM_FOG;
+            xyz = gp::XYZF2;
         }
+        if textured {
+            p.regs([
+                (gp::PRIM, prim | regs::PRIM_TEXTURED),
+                (gp::ST, a.st),
+                (gp::RGBAQ, a.rgbaq),
+                (xyz, a.xyz),
+                (gp::ST, b.st),
+                (gp::RGBAQ, b.rgbaq),
+                (xyz, b.xyz),
+                (gp::ST, c.st),
+                (gp::RGBAQ, c.rgbaq),
+                (xyz, c.xyz),
+            ]);
+        } else {
+            p.regs([
+                (gp::PRIM, prim),
+                (gp::RGBAQ, a.rgbaq),
+                (xyz, a.xyz),
+                (gp::RGBAQ, b.rgbaq),
+                (xyz, b.xyz),
+                (gp::RGBAQ, c.rgbaq),
+                (xyz, c.xyz),
+            ]);
+        }
+    }
+
+    /// [`Screen::triangle_3d`] from corners that are [`Screen::ready`], in the first one's
+    /// colour.
+    #[inline(always)]
+    pub fn triangle_3d_flat(&self, p: &mut Packet, [a, b, c]: [&ReadyCorner; 3]) {
+        // (The colour alone: solid, and with the 1/w of something flat on the screen.)
+        let color = a.rgbaq & 0xFF_FFFF | rgbaq(Rgb(0, 0, 0));
+        p.regs([
+            (gp::PRIM, regs::PRIM_TRIANGLE),
+            (gp::RGBAQ, color),
+            (gp::XYZ2, a.xyz),
+            (gp::XYZ2, b.xyz),
+            (gp::XYZ2, c.xyz),
+        ]);
     }
 
     /// Sets the colour of fog for the triangles of [`Screen::triangle_3d_fogged`].
@@ -374,37 +449,9 @@ impl Screen {
         textured: bool,
         blended: bool,
     ) {
-        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | regs::PRIM_FOG;
-        if textured {
-            prim |= regs::PRIM_TEXTURED;
-        }
-        if blended {
-            prim |= regs::PRIM_BLEND;
-        }
-        p.reg(gp::PRIM, prim);
-        let ox = (CENTER - self.width as i32 / 2) * 16;
-        let oy = (CENTER - self.height as i32 / 2) * 16;
-        for (c, fog) in corners.into_iter().zip(fog) {
-            let q = 1.0 / c.w;
-            if textured {
-                p.reg(
-                    gp::ST,
-                    (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
-                );
-            }
-            p.reg(
-                gp::RGBAQ,
-                c.color.pixel() as u64 & 0xFF_FFFF
-                    | (c.alpha as u64) << 24
-                    | (q.to_bits() as u64) << 32,
-            );
-            let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
-            // The position with fog: depth has 24 bits here, the fog value the top 8.
-            p.reg(
-                gp::XYZF2,
-                fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32 | (fog as u64) << 56,
-            );
-        }
+        let ready = |i: usize| self.ready(corners[i]).with_fog(fog[i]);
+        let (a, b, c) = (ready(0), ready(1), ready(2));
+        self.triangle_3d_ready(p, [&a, &b, &c], textured, blended, true);
     }
 
     /// A triangle in 3D, one flat colour. Each corner is (x, y, depth): x and y in 1/16

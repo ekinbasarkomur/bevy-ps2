@@ -465,7 +465,9 @@ saved is real work, turning and lighting every corner of every hidden mesh and
 sending it to the graphics chip, and the job itself is slower than here.
 
 **Time, on a console** (PAL, 50 Hz, a release build, 27 December 2026; the mean of 50
-frames at each place, in microseconds; a frame has 20,000). "The job" is what the
+frames at each place, in microseconds; a frame has 20,000; before
+[meshes at the edge of the view](optimise/vu1.md#clipping-and-the-guard-band) cost the main
+CPU half as much, so a frame now takes less in every row). "The job" is what the
 engine's work before drawing takes more with occlusion on.
 
 | Place | Whole frame, off | On | Saved | The job | Drawing 3D, off | On | Triangles, off | On |

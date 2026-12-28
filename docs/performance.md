@@ -209,13 +209,19 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   of up to 110 triangles. Reaching the far distance costs nothing extra.
 - **The edge of the view costs CPU time.** A mesh that reaches the near distance, or
   the sides of what the graphics chip can address (1023 pixels around the screen's
-  centre), is also gone through on the main CPU, which cuts and draws the triangles
+  centre), is also looked through on the main CPU, which cuts and draws the triangles
   that cross the edge; the vector unit draws the rest. A see-through mesh at the edge,
-  and a mirrored one (a negative scale), are done on the CPU entirely.
+  and a mirrored one (a negative scale), are drawn by the CPU entirely.
   `profile.cpu_meshes` and `cpu_reasons` tell you how many and why. The usual case is
-  the ground under the camera (0.3 ms in the walk-around example): cut a large ground
-  into tiles of 10 to 20 metres so that few of them cross the edge at once, and apply a
-  negative scale in Blender instead of leaving it on the object.
+  the ground under the camera.
+- **Looking through costs little; cutting costs per triangle.** The engine keeps a box
+  round every eight triangles of such a mesh and leaves out the boxes that cannot matter.
+  A ground of 823 triangles with some 35 to cut takes about 0.8 ms, a bridge of 720 with
+  none to cut 0.02 ms *(console)*. So a large ground need not be in tiles for this;
+  what counts is how many triangles lie right under the camera or reach far to the
+  side of it. Still apply a negative scale in Blender instead of leaving it on the
+  object. A see-through mesh at the edge also makes the CPU wait until everything
+  before it is drawn, unless nothing of it is in view.
 - **Bake the level's light; light only what moves.** A baked mesh (an Emission material in
   Blender, `Mesh3d::unlit`) and a mesh under the one white `Light` take 70 cycles a triangle
   on the vector unit. Coloured lights (`Sun`s with an `Ambient`) take 82, and only for the

@@ -861,8 +861,6 @@ pub(crate) fn draw(
     light: Res<Light>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
-    mut clip_space: Local<Vec<bevy_math::Vec4>>,
-    mut outside: Local<Vec<u8>>,
 ) {
     let Display {
         screen,
@@ -1137,8 +1135,6 @@ pub(crate) fn draw(
                     let (_, corners, centre, radius) = &bent[found.ok()?];
                     Some((corners.as_slice(), *centre, *radius))
                 },
-                &mut clip_space,
-                &mut outside,
                 &mut profile,
                 &mut crate::render3d::Others {
                     far_first: &particles.far_first,

@@ -295,7 +295,7 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   distance (`hide_beyond`, `LodHide`). ([Levels of detail](docs/lod.md).)
 - **Draw distance**: with `DrawDistance` nothing 3D farther than so many metres is drawn; it
   goes on moving and animating. `DrawWithin` gives one thing its own distance. On a console a
-  ground of 512 m went from 18.3 ms to 8.6 a frame. ([Draw distance](docs/draw-distance.md).)
+  ground of 512 m went from 17.8 ms to 7.9 a frame. ([Draw distance](docs/draw-distance.md).)
 - **Occluders**: with `Occlusion`, what stands wholly behind a large solid `Occluder` is not
   drawn. It pays in streets (17.8 ms to 11.8 on a console) and costs up to 2 ms where little
   is hidden. ([When it pays](docs/occluders.md#when-it-pays-and-when-it-does-not).)
@@ -342,6 +342,11 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
 
 ### Changed
 
+- **Meshes at the edge of the view cost the main CPU half as much.** Only the parts of a
+  mesh that can reach an edge are looked through. In a game with a large level a frame's work
+  went from 19.1 ms to 13.5 on average and from 25.6 to 16.4 at worst (console, 28 December
+  2026). Pictures are the same to the bit; a mesh that was at the edge takes 5.5 bytes a
+  triangle more. ([Clipping](docs/optimise/vu1.md#clipping-and-the-guard-band).)
 - **Programs are 5 to 7 % smaller**: release builds compile each crate as one piece. Builds take
   longer.
 - **Programs are smaller by a further quarter to a third**: Bevy's code for inserting, spawning,

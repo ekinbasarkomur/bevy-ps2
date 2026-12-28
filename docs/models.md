@@ -324,7 +324,7 @@ materials is one `Mesh3d` per material; `mesh_named` gives the first.
 
 `Camera3d` has three numbers, and its `Transform` says where it is and where it looks.
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 1054-1062:
+From `crates/bevy_ps2/src/render3d.rs`, lines 1063-1071:
 
 ```rust
 impl Default for Camera3d {
@@ -442,8 +442,9 @@ the chapter: only the direction of the light changed.*
 - **Far surfaces flicker through each other**: `far / near` is too large for 16 bits of
   depth. Raise `near` first: going from 0.1 to 0.5 buys more than halving `far`.
 - **A large floor slows the frame**: a mesh that reaches the near distance or the edge
-  of what the graphics chip can draw is also gone through on the main CPU. Cut a large
-  ground into tiles of 10 to 20 metres.
+  of what the graphics chip can draw is also looked through on the main CPU, which cuts
+  the triangles that cross it. Do not divide the ground under the camera into more
+  triangles than it needs.
 - **The program stops with "one colour per triangle" (or "per position")**: a list
   given to `with_face_colors`, `with_corner_colors`, `with_uvs` or `with_normals` has
   the wrong length.
@@ -527,9 +528,9 @@ Console status: **run on a real PlayStation 2**.
 - A mesh out of view is skipped before any per-triangle work: only a ball around it is
   tested.
 - A mesh that reaches the near distance, or the edge of what the graphics chip can draw
-  (1023 pixels around the screen's centre), is also gone through on the main CPU, which
-  cuts and draws the triangles that cross the edge. Cut a large ground into tiles of 10
-  to 20 metres.
+  (1023 pixels around the screen's centre), is also looked through on the main CPU, which
+  cuts and draws the triangles that cross the edge. What counts is how many do, not how
+  large the mesh is.
 - A mesh laid out for the vector unit takes 144 bytes a triangle, once per shading
   style (flat, smooth), the first time it is drawn that way.
 

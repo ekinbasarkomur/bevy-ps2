@@ -181,7 +181,7 @@ VU0 came in.
 |---|---|---|
 | Passing transforms down (`transform.rs`) | A child's place in the world: its parent's `GlobalTransform` times its own `Transform`, for every child in a tree that moved | Already aligned: both are loaded from the components. The rotation matrix is made from the quaternion on the FPU first (its terms do not line up in lanes); scaling it and multiplying by the parent is done on VU0. |
 | Skinned meshes (`skin.rs`) | Each bone's matrix for the frame (two 4×4 products per bone); then each position and its direction carried by one or two bones and mixed | Matrices: already aligned. Positions and directions: copied (they are `Vec3` in the mesh), two copies against about 35 FPU operations per bone. |
-| Meshes cut at the edge of the view (`render3d.rs`) | Every position of a mesh that the CPU must cut, into clip space (the space in which "inside the view" is a simple test): a 4×4 matrix times `(x, y, z, 1)` | Copied: the mesh's positions are `Vec3`. One copy against 16 multiplications and 12 additions. |
+| Meshes cut at the edge of the view (`render3d/cutting.rs`) | The positions of a mesh's triangles that may need cutting, into clip space (the space in which "inside the view" is a simple test): a 4×4 matrix times `(x, y, z, 1)` | Copied: the mesh's positions are `Vec3`. One copy against 16 multiplications and 12 additions. |
 
 **Transforms.** The engine has its own system for passing transforms down
 ([Bevy on the console](inside/bevy-on-the-console.md)). The one product in it goes
@@ -247,22 +247,22 @@ way in.
 
 **Meshes at the edge of the view** take one line:
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 1961-1963:
+From `crates/bevy_ps2/src/render3d/cutting.rs`, lines 149-149:
 
 ```rust
-        let to_clip = guard_view_projection * model;
-        // (On VU0 on the console; the positions are `Vec3`, copied into a `Vec4` each.)
-        ps2_rt::vu0::mat4_mul_points(&to_clip, &mesh.positions, clip_space);
+        *clip = ps2_rt::vu0::mat4_mul_vec4(&self.to_clip, at.extend(1.0));
 ```
 
-Note what is still ordinary FPU maths in that very quote: `guard_view_projection * model`
-is a plain glam product, once per mesh. Only the per-position work was moved.
+It runs once for each corner that may matter, so the position is made into a `Vec4` right
+there. What stays ordinary FPU maths is the matrix itself (`guard_view_projection *
+model`, a plain glam product, once per mesh), the boxes that spare most corners this step
+([Clipping](optimise/vu1.md#clipping-and-the-guard-band)) and the tests after it.
 
 **What the engine does not use.** A search of `crates/` finds `ps2_rt::vu0` in these
 three files and nowhere else. Of the eight functions, the engine calls four:
-`transform_compose`, `mat4_mul_mat4`, `skin_point_normal` and `mat4_mul_points` (which
-calls `mat4_mul_vec4` for each point). `affine_mul_affine`, `affine_transform_point3a`
-and `vec3a_cross` are called only by `examples/selftest`, which compares them with the
+`transform_compose`, `mat4_mul_mat4`, `skin_point_normal` and `mat4_mul_vec4`.
+`mat4_mul_points`, `affine_mul_affine`, `affine_transform_point3a` and `vec3a_cross` are
+called only by `examples/selftest`, which compares them with the
 FPU; they are there for games. Particles and collision were left as they are: particles
 move by a few additions each, which VU0 would not shorten, and collision's tests are
 mostly comparisons and single dot products (see

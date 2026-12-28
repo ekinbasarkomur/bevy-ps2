@@ -50,7 +50,9 @@ use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
+use ps2_rt::float::{add, div, mul, sub};
 
+mod cutting;
 mod in_view;
 mod point_light;
 mod shadow_fit;
@@ -326,6 +328,10 @@ pub struct Mesh {
     /// The triangles laid out for the vector unit, flat-shaded and smooth-shaded: made the
     /// first time the mesh is drawn that way and kept.
     for_vu1: [Option<Vec<u128>>; 2],
+    /// The boxes round the triangles, a few at a time: made the first time the mesh is
+    /// cut at the edge of the view and kept (see `cutting.rs`). Empty until then, and for
+    /// a mesh of a few triangles.
+    runs: cutting::Runs,
 }
 
 impl Mesh {
@@ -374,6 +380,7 @@ impl Mesh {
             corner_colors: Vec::new(),
             bone_weights: Vec::new(),
             for_vu1: [None, None],
+            runs: cutting::Runs::default(),
         }
     }
 
@@ -442,6 +449,7 @@ impl Mesh {
             corner_colors: colors,
             bone_weights: Vec::new(),
             for_vu1: [None, None],
+            runs: cutting::Runs::default(),
         }
     }
 
@@ -790,7 +798,7 @@ impl MeshId {
 
 /// All meshes of the game.
 #[derive(Resource, Default)]
-pub struct Meshes(Store<Mesh>);
+pub struct Meshes(Store<Mesh>, Option<cutting::Tools>, cutting::Finder);
 
 /// The meshes a [`Meshes`] held at some moment; see [`Meshes::mark`].
 #[derive(Clone, Copy, Debug)]
@@ -806,6 +814,7 @@ impl Meshes {
 
     /// Keeps a mesh made in code and gives the number to draw it by.
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
+        self.1 = Some(cutting::TOOLS);
         MeshId(self.0.push(mesh))
     }
 
@@ -1594,8 +1603,6 @@ pub(crate) fn draw_meshes<'a>(
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     // With the ball that holds them this frame (centre and radius, in the mesh's space).
     bent: &dyn Fn(Entity) -> Option<(&'a [u128], Vec3, f32)>,
-    clip_space: &mut Vec<Vec4>,
-    outside: &mut Vec<u8>,
     profile: &mut crate::render::Profile,
     others: &mut Others,
 ) -> u32 {
@@ -1641,6 +1648,11 @@ pub(crate) fn draw_meshes<'a>(
     let (zoom_x, zoom_y) = (camera.zoom.x, camera.zoom.y);
     let mut drawn = 0;
 
+    // The triangle being cut, what the next cut leaves of it, and its corners on screen.
+    let (mut polygon, mut spare) = (Polygon::EMPTY, Polygon::EMPTY);
+    let (mut polygon, mut spare) = (&mut polygon, &mut spare);
+    let mut on_glass = [ps2_gs::ReadyCorner::default(); 9];
+
     // The depth-test settings must be in place before VU1 sends its first triangle.
     screen.begin_3d(packet);
     packet.send();
@@ -1652,13 +1664,16 @@ pub(crate) fn draw_meshes<'a>(
     // once, between the two.
     let mut shadows_waiting = !shadows.0.is_empty();
     let shadow_fog = effects.and_then(|effects| effects.fog);
+    // How many triangles have been divided into runs this frame, for cutting.
+    let mut divided = 0;
     // How many of `others` have been drawn.
     let mut others_drawn = 0;
     for (object, transform, entity, blend) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
         let bent = bent_now.map(|(corners, ..)| corners);
-        let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
+        let finder = &mut meshes.2;
+        let (Some(mesh), Some(tools)) = (meshes.0.get_mut(object.mesh.0), meshes.1) else {
             continue;
         };
         let blended = see_through(object, *blend);
@@ -1800,16 +1815,12 @@ pub(crate) fn draw_meshes<'a>(
         if (on_vu1 || shared) && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
         }
-        // At the edge of the view a bent mesh is cut on the CPU like any other: from a
-        // mesh made of its bent triangles for this frame.
-        let bent_mesh;
-        let mesh = match bent {
-            Some(corners) if !on_vu1 => {
-                bent_mesh = Mesh::from_corners(corners);
-                &bent_mesh
-            }
-            _ => &*mesh,
-        };
+        if !on_vu1 && bent.is_none() {
+            (tools.prepare)(mesh, &mut divided);
+        }
+        let mesh = &*mesh;
+        // (Every corner of a bent mesh comes with a texture point and a colour.)
+        let cut_bent = bent.filter(|_| !on_vu1);
 
         let model = Mat4::from(place);
         // Facing and lighting are worked out in the mesh's own space: bring the eye and the
@@ -1829,31 +1840,10 @@ pub(crate) fn draw_meshes<'a>(
                 }
                 _ => lights_in_model(lights, back),
             });
-        // How brightly a surface facing `normal` is lit, from `ambient` to 1.
-        let brightness = |normal: Vec3| {
-            if object.unlit {
-                1.0
-            } else {
-                light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
-            }
-        };
-        // The colour of triangle `i`: the entity's colour times the triangle's own, if it has one.
-        let base = |i: usize| match mesh.face_colors.get(i) {
-            Some(face) => {
-                let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
-                ps2_gs::Rgb(
-                    mix(object.color.0, face.0),
-                    mix(object.color.1, face.1),
-                    mix(object.color.2, face.2),
-                )
-            }
-            None => object.color,
-        };
-        let lit = |color: Color, amount: f32| {
-            let channel = |v: u8| (v as f32 * amount + 0.5).min(255.0) as u8;
-            ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
-        };
-        let texture = match object.texture.filter(|_| !mesh.uvs.is_empty()) {
+        let texture = match object
+            .texture
+            .filter(|_| cut_bent.is_some() || !mesh.uvs.is_empty())
+        {
             Some(id) => match textures(id) {
                 Some(texture) => Some(texture),
                 // Its texture has been unloaded: the mesh is not drawn.
@@ -1865,11 +1855,11 @@ pub(crate) fn draw_meshes<'a>(
         // path does those. Flat, untextured ones can go to the vector unit.
         let plain = !object.smooth
             && texture.is_none()
+            && cut_bent.is_none()
             && mesh.corner_colors.is_empty()
             && object.alpha_mode == AlphaMode::Opaque
             && !blended
             && !object.double_sided;
-        let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
         // The alpha test: pixels below this are left out.
         let cutout = match object.alpha_mode {
             AlphaMode::Cutout(least) => Some(least / 2),
@@ -1927,7 +1917,56 @@ pub(crate) fn draw_meshes<'a>(
             }
         }
 
-        // The CPU path: transform every corner, then cut each triangle to the view.
+        // The CPU path: find the triangles that cross an edge of the view (of a see-through
+        // mesh, all in view), then cut each to it.
+        // (In the same squeezed space the vector unit works in, so that both put a
+        // corner on the same spot of the screen.)
+        let view = cutting::View {
+            to_clip: guard_view_projection * model,
+            reach,
+            shared,
+        };
+        // A bent mesh is cut like any other: from a mesh made of those of its bent
+        // triangles that may need it.
+        let bent_mesh;
+        let mesh = match cut_bent {
+            Some(corners) => {
+                bent_mesh = Mesh::from_corners(&(tools.keep)(&view, corners));
+                &bent_mesh
+            }
+            None => mesh,
+        };
+        (tools.find)(finder, mesh, &view, eye_in_model, object.double_sided);
+        if finder.found.is_empty() {
+            // Nothing to draw here, and nothing to wait for.
+            profile.cpu_meshes += 1;
+            profile.cpu_micros += micros(cycles().wrapping_sub(started));
+            continue;
+        }
+        // How brightly a surface facing `normal` is lit, from `ambient` to 1.
+        let brightness = |normal: Vec3| {
+            if object.unlit {
+                1.0
+            } else {
+                light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
+            }
+        };
+        // The colour of triangle `i`: the entity's colour times the triangle's own, if it has one.
+        let base = |i: usize| match mesh.face_colors.get(i) {
+            Some(face) => {
+                let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
+                ps2_gs::Rgb(
+                    mix(object.color.0, face.0),
+                    mix(object.color.1, face.1),
+                    mix(object.color.2, face.2),
+                )
+            }
+            None => object.color,
+        };
+        let lit = |color: Color, amount: f32| {
+            let channel = |v: u8| add(mul(amount, v as f32), 0.5).min(255.0) as u8;
+            ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
+        };
         if blended {
             // See-through meshes are drawn in order, far to near, whichever way each one
             // goes: what was queued for the vector unit before this one must be on screen
@@ -1955,68 +1994,45 @@ pub(crate) fn draw_meshes<'a>(
             screen.depth_write(packet, wanted.1);
         }
         state = Some(wanted);
-        clip_space.clear();
-        // (In the same squeezed space the vector unit works in, so that both put a
-        // corner on the same spot of the screen.)
-        let to_clip = guard_view_projection * model;
-        // (On VU0 on the console; the positions are `Vec3`, copied into a `Vec4` each.)
-        ps2_rt::vu0::mat4_mul_points(&to_clip, &mesh.positions, clip_space);
-        // For each corner, which of the reachable cutting planes it is outside of, one
-        // bit per plane. Most triangles of a mesh at the edge of the view are still
-        // completely inside or completely outside: these bits say so without any cutting.
-        outside.clear();
-        outside.extend(clip_space.iter().map(|corner| {
-            let mut bits = 0u8;
-            for (n, plane) in PLANES.iter().enumerate() {
-                if reach[n] && plane.dot(*corner) < 0.0 {
-                    bits |= 1 << n;
+        // The colour of corner `index` as a corner of triangle `i`, under the one white light.
+        let color_of = |i: usize, front: bool, index: usize| {
+            // Seen from behind (double-sided meshes only), a face is lit from its other side.
+            let facing = |normal: Vec3| if front { normal } else { -normal };
+            let normal = if object.smooth {
+                mesh.corner_normals[index]
+            } else {
+                mesh.normals[i]
+            };
+            let color = lit(base(i), brightness(facing(normal)));
+            let color = match mesh.corner_colors.get(index) {
+                Some(paint) => {
+                    let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
+                    ps2_gs::Rgb(
+                        mix(color.0, paint.0),
+                        mix(color.1, paint.1),
+                        mix(color.2, paint.2),
+                    )
                 }
+                None => color,
+            };
+            // A texture is multiplied by the colour with 128 meaning "unchanged".
+            if texture.is_some() {
+                ps2_gs::Rgb(color.0 / 2, color.1 / 2, color.2 / 2)
+            } else {
+                color
             }
-            // Not safely inside: beyond a side, or in front of (or a hair behind) near.
-            if bits & 0b11_1100 != 0 || (reach[0] && corner.z + corner.w * NEAR_SAFE < 0.0) {
-                bits |= UNSAFE;
-            }
-            bits
-        }));
-        for (i, triangle) in mesh.triangles.iter().enumerate() {
+        };
+        for found in &finder.found {
+            let (i, front) = (found.triangle as usize, found.front);
+            let triangle = &mesh.triangles[i];
             let [a, b, c] = triangle.map(|i| i as usize);
-            // All three corners beyond the same plane: nothing of it is in view.
-            if outside[a] & outside[b] & outside[c] & !UNSAFE != 0 {
-                continue;
-            }
-            // Every corner safely inside: the vector unit has drawn this one.
-            if shared && (outside[a] | outside[b] | outside[c]) & UNSAFE == 0 {
-                continue;
-            }
-            let front = faces_eye(i, mesh.positions[a]);
-            if !front && !object.double_sided {
-                continue;
-            }
             // Each corner: where it is, its colour, and its point on the texture.
             let corner_of = |index: usize| {
-                // Seen from behind (double-sided meshes only), a face is lit from its other side.
-                let facing = |normal: Vec3| if front { normal } else { -normal };
-                let color = if object.smooth {
-                    lit(base(i), brightness(facing(mesh.corner_normals[index])))
+                let color = if lights.is_some() {
+                    // (Coloured lights bring their own: see below.)
+                    object.color
                 } else {
-                    lit(base(i), brightness(facing(mesh.normals[i])))
-                };
-                let color = match mesh.corner_colors.get(index) {
-                    Some(paint) => {
-                        let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
-                        ps2_gs::Rgb(
-                            mix(color.0, paint.0),
-                            mix(color.1, paint.1),
-                            mix(color.2, paint.2),
-                        )
-                    }
-                    None => color,
-                };
-                // A texture is multiplied by the colour with 128 meaning "unchanged".
-                let color = if texture.is_some() {
-                    ps2_gs::Rgb(color.0 / 2, color.1 / 2, color.2 / 2)
-                } else {
-                    color
+                    color_of(i, front, index)
                 };
                 let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
                 // A moving texture: the same sum the vector unit's program makes.
@@ -2026,17 +2042,20 @@ pub(crate) fn draw_meshes<'a>(
                     uv
                 };
                 Point {
-                    clip: clip_space[index],
+                    clip: finder.clip(index),
                     extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
                 }
             };
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
-            let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
+            polygon.len = 3;
+            polygon.corners[0] = corner_of(a);
+            polygon.corners[1] = corner_of(b);
+            polygon.corners[2] = corner_of(c);
             if let Some(lights) = &lights {
                 // Coloured lights: the three corners get their colours from those
                 // instead (worked out apart, so that the plain case stays as it was).
                 relight(
-                    &mut polygon,
+                    polygon,
                     lights,
                     mesh,
                     object,
@@ -2046,53 +2065,34 @@ pub(crate) fn draw_meshes<'a>(
                 );
             }
             // Cut only at the planes some corner is beyond; usually that is none.
-            let crossed = (outside[a] | outside[b] | outside[c]) & !UNSAFE;
-            for (n, plane) in PLANES.into_iter().enumerate() {
-                if crossed >> n & 1 == 1 {
-                    polygon = polygon.cut(plane);
+            for (n, plane) in PLANES.iter().enumerate() {
+                if found.crossed >> n & 1 == 1 {
+                    polygon.cut(plane, spare);
+                    core::mem::swap(&mut polygon, &mut spare);
                 }
             }
             // What is left is a flat polygon with 3 to 9 corners: draw it as a fan of triangles.
-            let corner = |point: Point| {
-                let v = point.clip;
-                let ndc = v.truncate() / v.w;
-                let e = point.extra;
-                // To the screen with the vector unit's own numbers and order of steps
-                // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
-                // centre at 2048, and the band of 1023 pixels at clip ±1.
-                let centre = 2048.0 + 1.0 / 32.0;
-                let depth_half = 65535.0 / 32.0;
-                ps2_gs::Corner {
-                    x: ((centre + ndc.x * 1023.0) * 16.0) as i32
-                        - (2048 * 16 - (half_w * 16.0) as i32),
-                    y: ((centre + ndc.y * -1023.0) * 16.0) as i32
-                        - (2048 * 16 - (half_h * 16.0) as i32),
-                    // Depth 0 is the far plane, 65535 the near plane.
-                    depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
-                    color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
-                    alpha,
-                    st: (e[3], e[4]),
-                    w: v.w,
-                }
-            };
-            for i in 1..polygon.len.saturating_sub(1) {
-                let corners = [
-                    corner(polygon.corners[0]),
-                    corner(polygon.corners[i]),
-                    corner(polygon.corners[i + 1]),
-                ];
+            let count = polygon.len;
+            let points = &polygon.corners[..count];
+            // Each corner is worked out once for all its triangles.
+            for (point, ready) in points.iter().zip(&mut on_glass) {
+                let corner = on_screen(*point, alpha, half_w, half_h);
+                *ready = screen.ready(corner);
                 if let Some(fog) = &fog {
-                    // Each corner's fog value from its depth, with the vector unit's sum.
-                    let values = corners.map(|c| fog.at(c.w));
-                    screen.triangle_3d_fogged(packet, corners, values, texture.is_some(), blended);
-                } else if plain {
-                    let c = corners.map(|c| (c.x, c.y, c.depth));
-                    screen.triangle_3d(packet, c, corners[0].color);
-                } else {
-                    screen.triangle_3d_shaded(packet, corners, texture.is_some(), blended);
+                    // Its fog value comes from its depth, by the vector unit's sum.
+                    *ready = ready.with_fog(fog.at(corner.w));
                 }
-                drawn += 1;
             }
+            let (textured, fogged) = (texture.is_some(), fog.is_some());
+            for i in 1..count.saturating_sub(1) {
+                let corners = [&on_glass[0], &on_glass[i], &on_glass[i + 1]];
+                if plain && !fogged {
+                    screen.triangle_3d_flat(packet, corners);
+                } else {
+                    screen.triangle_3d_ready(packet, corners, textured, blended, fogged);
+                }
+            }
+            drawn += count.saturating_sub(2) as u32;
             if packet.quadwords() > crate::render::PACKET_LIMIT {
                 packet.send();
             }
@@ -2226,23 +2226,24 @@ fn relight(
 /// A corner that has been cut to the view, as the graphics chip wants it.
 #[optimize(speed)]
 fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
-    let v = point.clip;
-    let ndc = v.truncate() / v.w;
+    let [x, y, z, w] = point.clip.to_array();
     let e = point.extra;
     // To the screen with the vector unit's own numbers and order of steps
     // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
     // centre at 2048, and the band of 1023 pixels at clip ±1.
     let centre = 2048.0 + 1.0 / 32.0;
     let depth_half = 65535.0 / 32.0;
+    let fixed = |ndc: f32, scale: f32, zero: f32| mul(add(mul(ndc, scale), zero), 16.0);
+    let byte = |v: f32| add(v, 0.5) as u8;
     ps2_gs::Corner {
-        x: ((centre + ndc.x * 1023.0) * 16.0) as i32 - (2048 * 16 - (half_w * 16.0) as i32),
-        y: ((centre + ndc.y * -1023.0) * 16.0) as i32 - (2048 * 16 - (half_h * 16.0) as i32),
+        x: fixed(div(x, w), 1023.0, centre) as i32 - (2048 * 16 - mul(half_w, 16.0) as i32),
+        y: fixed(div(y, w), -1023.0, centre) as i32 - (2048 * 16 - mul(half_h, 16.0) as i32),
         // Depth 0 is the far plane, 65535 the near plane.
-        depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
-        color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
+        depth: fixed(div(z, w), -depth_half, depth_half).clamp(0.0, 65535.0) as u32,
+        color: ps2_gs::Rgb(byte(e[0]), byte(e[1]), byte(e[2])),
         alpha,
         st: (e[3], e[4]),
-        w: v.w,
+        w,
     }
 }
 
@@ -2354,8 +2355,8 @@ fn draw_shadows(
     drawn
 }
 
-/// One triangle of a shadow. A function of its own, so that the mesh loop's call to
-/// `triangle_3d_shaded` stays the only one and is built into that loop.
+/// One see-through triangle of a shadow, flat or fitted: a function that is called, so that
+/// there is one of it.
 #[inline(never)]
 #[optimize(speed)]
 fn shadow_triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
@@ -2406,9 +2407,6 @@ const PLANES: [Plane; 6] = [
 /// share of w): the vector unit and the CPU must never both leave a triangle to the
 /// other, so where their arithmetic could disagree by a hair, the CPU takes it too.
 const NEAR_SAFE: f32 = 1.0 - 1.0 / 256.0;
-/// Marks, in a corner's "outside" bits, one that is not safely inside near or the sides.
-const UNSAFE: u8 = 1 << 7;
-
 /// A corner while cutting: its clip-space position and what travels with it (colour as
 /// three numbers, then the texture point), blended wherever an edge is cut.
 #[derive(Clone, Copy)]
@@ -2430,6 +2428,11 @@ struct Polygon {
 }
 
 impl Polygon {
+    const EMPTY: Polygon = Polygon {
+        corners: [NOWHERE; 9],
+        len: 0,
+    };
+
     #[optimize(speed)]
     fn triangle(a: Point, b: Point, c: Point) -> Self {
         let mut corners = [NOWHERE; 9];
@@ -2437,52 +2440,66 @@ impl Polygon {
         Polygon { corners, len: 3 }
     }
 
-    /// Keeps the part of the polygon on the positive side of `plane`.
+    /// Puts the part of the polygon on the positive side of `plane` into `out`.
     ///
-    /// Always built into its caller. As a function that is called, the mesh loop sets up
-    /// the call (a copy of the plane and of part of the polygon) for each of the six
-    /// planes of every triangle, crossed or not, and copies the polygon's 448 bytes back
-    /// after every cut: that made the CPU path of a console build slower when shadows
-    /// became a second caller.
-    #[inline(always)]
-    fn cut(&self, plane: Plane) -> Polygon {
-        let mut out = Polygon {
-            corners: [NOWHERE; 9],
-            len: 0,
-        };
-        for i in 0..self.len {
-            let (from, to) = (self.corners[i], self.corners[(i + 1) % self.len]);
-            let (d_from, d_to) = (plane.dot(from.clip), plane.dot(to.clip));
+    /// A function that is called, not built into the mesh loop once for each of the six
+    /// planes: those copies pushed the rest of the loop out of the console's 16 KB of
+    /// instruction cache. It takes the plane and both polygons where they are, so calling
+    /// it copies nothing.
+    #[inline(never)]
+    #[optimize(speed)]
+    fn cut(&self, plane: &Plane, out: &mut Polygon) {
+        out.len = 0;
+        let corners = &self.corners[..self.len];
+        let Some(first) = corners.first() else { return };
+        let d_first = cutting::dot4(*plane, first.clip);
+        let (mut from, mut d_from) = (first, d_first);
+        for i in 1..=corners.len() {
+            let (to, d_to) = match corners.get(i) {
+                Some(to) => (to, cutting::dot4(*plane, to.clip)),
+                None => (first, d_first),
+            };
             if d_from >= 0.0 {
                 out.push(from);
             }
             // The edge crosses the plane: add the crossing point.
             if (d_from >= 0.0) != (d_to >= 0.0) {
-                let t = d_from / (d_from - d_to);
-                let mut extra = [0.0; 5];
-                for (k, value) in extra.iter_mut().enumerate() {
-                    *value = from.extra[k] + (to.extra[k] - from.extra[k]) * t;
-                }
-                out.push(Point {
-                    clip: from.clip + (to.clip - from.clip) * t,
-                    extra,
+                // `from + (to - from) * t`. (The two ways round of the product: see the
+                // top of `cutting.rs`.)
+                let t = div(d_from, sub(d_from, d_to));
+                let ahead = |from: f32, to: f32| add(from, mul(sub(to, from), t));
+                let share = |from: f32, to: f32| add(from, mul(t, sub(to, from)));
+                let (f, g) = (&from.extra, &to.extra);
+                out.push(&Point {
+                    clip: Vec4::new(
+                        ahead(from.clip.x, to.clip.x),
+                        ahead(from.clip.y, to.clip.y),
+                        ahead(from.clip.z, to.clip.z),
+                        ahead(from.clip.w, to.clip.w),
+                    ),
+                    extra: [
+                        ahead(f[0], g[0]),
+                        ahead(f[1], g[1]),
+                        share(f[2], g[2]),
+                        share(f[3], g[3]),
+                        share(f[4], g[4]),
+                    ],
                 });
             }
+            (from, d_from) = (to, d_to);
         }
-        out
     }
 
-    /// [`Polygon::cut`] as a function that is called, for code that runs a few times a
-    /// frame (shadows): one copy of the cutting code instead of one per caller.
-    #[inline(never)]
+    /// [`Polygon::cut`] in place, for code that runs a few times a frame (shadows).
     fn cut_apart(&mut self, plane: Plane) {
-        *self = self.cut(plane);
+        let whole = *self;
+        whole.cut(&plane, self);
     }
 
     #[optimize(speed)]
-    fn push(&mut self, corner: Point) {
+    fn push(&mut self, corner: &Point) {
         if self.len < self.corners.len() {
-            self.corners[self.len] = corner;
+            self.corners[self.len] = *corner;
             self.len += 1;
         }
     }

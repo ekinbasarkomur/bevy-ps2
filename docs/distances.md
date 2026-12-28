@@ -437,8 +437,8 @@ How to read it:
   pieces behind and beside the camera are skipped (see
   [behind the camera](#behind-the-camera)).
 - The price of small pieces is not in this table: each piece is an entity to look at
-  every frame, about 5 microseconds of it on a console. There this ground takes 7.6 ms
-  a frame in pieces of 64 m, 8.6 ms in 32 m and 13.6 ms in 16 m, at 60 m
+  every frame, about 5 microseconds of it on a console. There this ground takes 6.4 ms
+  a frame in pieces of 64 m, 7.9 ms in 32 m and 13.4 ms in 16 m, at 60 m
   ([all of it](draw-distance.md#what-it-costs)): the fewest triangles is not the fastest.
 
 In the city, at a street corner (the tour's third stop, once the camera has come to rest), everything in view counted:
@@ -464,13 +464,14 @@ The whole frame's work at the same corner on a console, in microseconds, without
 
 | Pieces | 40 m | 60 m | 80 m | 120 m | Off |
 |---|---|---|---|---|---|
-| 64 m | 14,119 | 15,927 | 15,959 | 17,282 | 18,132 |
-| 32 m | **13,051** | **13,109** | **13,218** | **13,881** | **15,448** |
-| 16 m | 13,547 | 13,898 | 14,390 | 15,543 | 20,038 |
+| 64 m | **10,340** | 11,103 | 11,127 | 11,838 | **12,645** |
+| 32 m | 10,576 | **10,649** | **10,757** | **11,342** | 12,710 |
+| 16 m | 12,065 | 12,426 | 12,770 | 13,859 | 17,559 |
 
-Pieces of 32 m are the fastest at every distance. Those of 64 m lose to the edge of the
-view: a mesh that crosses it is cut triangle by triangle on the main CPU, and a larger
-piece crosses it with more of them (7.4 ms of that against 4.3, at 80 m).
+Pieces of 32 m are the fastest from 60 to 120 m, by less than half a millisecond. Those of
+64 m lose at the edge of the view: a mesh that crosses it is looked through on the main
+CPU, and larger pieces have more triangles to look through (2.7 ms of that against 2.0,
+at 80 m).
 
 ## Fog
 
@@ -562,7 +563,7 @@ measure.
 | Hysteresis (the slack) | 10 % | Enough that a thing at the edge does not flicker as the camera sways |
 | Spawn radius | A little above the draw distance: 100 m for 80 m | A thing must exist before it can be drawn, and be moving before it is seen |
 | Load radius | The spawn radius plus one tile | A tile must be in memory before anything in it is spawned |
-| Level of detail | Switches at a third and at two thirds of the draw distance: 27 m and 53 m for 80 m | The coarsest version is the one the fog is closing on. Down the long street, without fog, the frame takes 17.4 ms so; 23.1 ms with switches at 40 and 80 m, over the 20 of a frame; 17.2 ms at 20 and 40 m |
+| Level of detail | Switches at a third and at two thirds of the draw distance: 27 m and 53 m for 80 m | The coarsest version is the one the fog is closing on. Down the long street, without fog, the frame takes 12.9 ms so; 15.3 ms with switches at 40 and 80 m; 12.8 ms at 20 and 40 m |
 | Big buildings | Always drawn, with levels of detail | One that vanishes is seen from everywhere. Leaving out those beyond 100 m saved 0.8 to 1.1 ms |
 | Small things (bins, signs) | Drawn and spawned within 30 to 40 m | Nobody misses them farther off, and there are many |
 
@@ -632,32 +633,32 @@ camera stands a hair elsewhere and a few triangles differ: 1,233 at the corner f
 
 ### Timed on a console
 
-PAL, 50 Hz, a release build, 27 December 2026; each number is the mean of 100 frames,
+PAL, 50 Hz, a release build, 28 December 2026; each number is the mean of 100 frames,
 in microseconds. The camera stands at the corner (x = 215) or at the west end, looking
 down the long street (x = 0); pieces of 32 m, a draw distance of 80 m and its fog except
 where said. "Before drawing" holds the look at every mesh.
 
 | | Work | Before drawing | Drawing 3D | Triangles |
 |---|---|---|---|---|
-| The corner | 14,392 | 3,143 | 8,990 | 1,293 |
-| `every(4)` | 14,057 | 2,815 | 8,990 | 1,293 |
-| `every(8)` | 13,975 | 2,738 | 9,000 | 1,293 |
-| Buildings only within 100 m | 13,307 | 3,365 | 7,686 | 1,099 |
-| Without `resting_skins()` | 14,535 | 3,397 | 8,886 | 1,273 |
-| Down the street | 18,193 | 3,154 | 12,911 | 1,804 |
-| … without fog | 17,445 | 3,156 | 12,196 | 1,804 |
-| … without fog, buildings change at 20 and 40 m | 17,204 | 3,158 | 11,923 | 1,837 |
-| … without fog, at 40 and 80 m | 23,078 | 3,159 | 17,623 | 2,432 |
-| … without fog, always the finest version | 32,983 | 3,153 | 27,540 | 9,860 |
+| The corner | 11,763 | 3,142 | 6,395 | 1,293 |
+| `every(4)` | 11,453 | 2,829 | 6,396 | 1,293 |
+| `every(8)` | 11,399 | 2,747 | 6,402 | 1,293 |
+| Buildings only within 100 m | 10,876 | 3,369 | 5,221 | 1,099 |
+| Without `resting_skins()` (timed first; one of its frames was a long one) | 12,184 | 3,263 | 6,283 | 1,275 |
+| Down the street | 13,512 | 3,159 | 8,225 | 1,804 |
+| … without fog | 12,874 | 3,164 | 7,617 | 1,804 |
+| … without fog, buildings change at 20 and 40 m | 12,807 | 3,164 | 7,546 | 1,837 |
+| … without fog, at 40 and 80 m | 15,326 | 3,163 | 10,061 | 2,432 |
+| … without fog, always the finest version | 22,238 | 3,158 | 16,669 | 9,860 |
 
-- At the corner the city keeps 50 frames a second at every setting timed but one: pieces
-  of 16 m with no draw distance.
+- At the corner the city keeps 50 frames a second at every setting timed.
 - Two runs of the same setting differ by up to 0.2 ms: cars and pedestrians move on. Read
   nothing into a smaller difference. (`resting_skins()` had one or two figures to rest
   here: its saving grows with the crowd.)
-- Most of the drawing is not the vector unit's: 4.5 ms at the corner and 8 ms down the
-  street go into meshes at the edge of the view, cut on the main CPU. That is what to
-  look at next in a scene like this one: large or rich meshes beside the camera.
+- A good part of the drawing is not the vector unit's: 2.2 ms at the corner and 3.5 ms
+  down the street go into meshes at the edge of the view, cut on the main CPU. (Until the
+  engine kept [boxes round groups of triangles](optimise/vu1.md#clipping-and-the-guard-band)
+  it was 4.5 and 8.)
 
 To repeat it: `./x ps2 city --release --features=measure --test` prints the whole table
 (`examples/city/src/measure.rs`). A normal build has none of that.
