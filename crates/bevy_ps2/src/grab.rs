@@ -749,7 +749,9 @@ pub fn vault_check(
     let search = sqrt(ahead * ahead + span * span) + 0.01;
     let mut best: Option<(f32, Vec3, Vec3, Vec3)> = None;
     for near in ledges.near(middle, search) {
-        let ledge = &ledges.ledges[near.ledge];
+        let Some(ledge) = ledges.get(near.ledge) else {
+            continue;
+        };
         // The point of the edge nearest the feet, seen from above.
         let (q, _) = ledge.closest(Vec3A::new(feet.x, near.point.y, feet.z));
         let height = q.y - feet.y;
@@ -1130,6 +1132,13 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+        // The same with the ledges of several tiles, where a number carries its tile's slot.
+        let mut tiles = Ledges::default();
+        tiles.pieces = vec![None, Some(ledges.clone())];
+        assert_eq!(
+            vault_check(&collision, &tiles, feet, Vec3::X, &body),
+            vault_check(&collision, &ledges, feet, Vec3::X, &body)
+        );
         // Facing away from it, or too far from it: nothing.
         assert!(vault_check(&collision, &ledges, feet, -Vec3::X, &body).is_none());
         assert!(
