@@ -837,7 +837,7 @@ nothing:
 
 | Job | Commands |
 |---|---|
-| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, syntax checks of the scripts, `tools/check-docs.py` |
+| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, syntax checks of the scripts, `tools/check-docs.py`, `tools/size-history.py --self-test` and `check` |
 | Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
 | Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks; the same game created [outside the repository](own-repository.md) passes them through its own `./x`, and the checkout is unchanged afterwards |
 | Examples on the web | `tools/matrix web`; the [gallery](gallery.md)'s self-test, `python3 tools/gallery.py --self-test`; the size guard, `python3 tools/size-guard.py web --build` |

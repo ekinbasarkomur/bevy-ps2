@@ -208,8 +208,19 @@ To release:
    record what fails. This step is not optional and cannot be delegated to CI.
 2. Move the `[Unreleased]` entries in `CHANGELOG.md` under the new version and date,
    update the comparison links at its end, and bump the workspace version.
-3. Commit as `chore(release): vX.Y.Z` and tag `vX.Y.Z`.
-4. Pushing the tag starts `.github/workflows/release.yml`, which builds the PS2
+3. Record how large the programs of this version are. Download the ones CI built for the
+   commit you release from (`gh run download <run> --name ps2-programs --dir <folder>`,
+   into an empty folder), then:
+
+   ```sh
+   python3 tools/size-history.py add X.Y.Z <folder>
+   python3 tools/size-history.py write
+   ```
+
+   Read the new column of [docs/program-sizes.md](docs/program-sizes.md) and add a few
+   lines there on what grew and why.
+4. Commit as `chore(release): vX.Y.Z` and tag `vX.Y.Z`.
+5. Pushing the tag starts `.github/workflows/release.yml`, which builds the PS2
    programs, disc images and web builds and opens a **draft** release with them. Read
    it through, then publish.
 

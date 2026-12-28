@@ -379,6 +379,8 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
   [ECS and state machines](docs/ecs-and-state-machines.md),
   [From Godot to Blender](docs/workflow/README.md), [The three distances](docs/distances.md),
   [Settings and environment variables](docs/settings.md).
+- [How large the programs are](docs/program-sizes.md): every example's console program, version
+  by version, and why it changed. `tools/size-history.py` keeps the record.
 - Every public item has a doc comment. `tools/check-docs.py` fails when a feature, property,
   example, setting or link is missing, or when quoted code is no longer in its file.
 - [The optimisation catalog](docs/optimise/README.md), the README and the
