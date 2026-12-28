@@ -905,8 +905,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: grab points passed on a console (`ledges`, `climb`); this property has
-  not run there: only `grabs` sets it.
+- Console status: **passed on a console**, in `grabs` (28 December 2026).
 - The build prints the count of what is left, and nothing about the property itself:
   `gltf2scene:   ledges: 16 pieces, 24.0 m in all, in 4x1 squares of 4 m (548 bytes)`
   (or `ledges: none`). `./x pc <game> --report` lists it for each `COL_` file.
@@ -1053,8 +1052,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: grab points passed on a console (`ledges`, `climb`); this property has
-  not run there: only `grabs` sets it.
+- Console status: **passed on a console**, in `grabs` (28 December 2026).
 - The rest of the rule still holds for these edges: the floor faces up, the ground is
   at least 0.5 m below, there is 1.8 m of room above, and the piece is at least 0.3 m
   long.
@@ -1407,7 +1405,8 @@ first things to try here: tick and untick, and watch the bars. Four more, in
 
 ### Console status
 
-Built for the console, not run on one yet. The program uses 2,038 KiB of the console's RAM.
+Passed on a console on 28 December 2026: 15 of 15 checks. The program uses 1,907 KiB of the
+console's RAM.
 
 ### Files
 

@@ -529,30 +529,29 @@ More rows of this kind, on a 3D example, are in
 - **Pointer size on a PC.** A 64-bit PC stores pointers and `usize` in 8 bytes, the PS2 in 4.
   The same data therefore takes *more* heap on a PC, so the PC is stricter than the console,
   never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.
-- **Textured triangles.** The software chip draws rectangles and sprites exactly as the console
-  does, including textured, enlarged, tinted and half-transparent ones, and colour-shaded
-  (Gouraud) triangles too: their checksums are identical. Textured triangles cover exactly
-  the same pixels and pick their texels with the console's own arithmetic, measured on a
-  console: the 32 pictures of `examples/texels` come out identical. Two things are left:
-  the last bit of a texture gradient is wrong in about one triangle in twenty, and depth
-  across a triangle has not been measured against a console yet. Examples with textured meshes
-  therefore have tolerant checks and no reference checksum.
+- **Textured triangles.** The software chip draws rectangles and sprites exactly as the
+  console does, including textured, enlarged, tinted and half-transparent ones, and
+  colour-shaded (Gouraud) triangles too: their checksums are identical. Textured triangles
+  cover exactly the same pixels and pick their texels with the console's own arithmetic,
+  measured on a console: the 32 pictures of `examples/texels` come out identical. Three things
+  are left: the last bit of a texture gradient is wrong in about one triangle in twenty; where
+  a triangle's texture coordinates are zero or below, many of them are 1/64 of a texel too
+  low; and depth across a triangle has not been measured against a console yet. Examples with
+  textured meshes therefore have tolerant checks and no reference checksum.
 - **Blend modes.** Ordinary transparency is drawn by the software chip exactly as the console
-  draws it (measured). The other two modes, `Blend::Add` and `Blend::Subtract`, are drawn with
-  arithmetic taken **from the chip's public documentation**: the formula `((A - B) * C >> 7) +
-  D`, the rounding of its product, and where a result above 255 or below 0 stops. The pictures
-  of `examples/mixes` and `examples/embers` came out identical on a console, but
-  `examples/blends`, which tries every kind of value, has not run there: until it has, a glow
-  can still differ by a step ([what is not
-  confirmed](effects/blend-modes.md#what-is-not-confirmed)). A game that uses neither mode is
-  not affected.
+  draws it (measured). So are the other two modes, `Blend::Add` and `Blend::Subtract`: the
+  formula `((A - B) * C >> 7) + D`, the rounding of its product, and where a result above 255
+  or below 0 stops. `examples/blends` tried 7,168 mixtures of colour and alpha on a console on
+  28 December 2026, and not one came out differently ([how it was
+  measured](effects/blend-modes.md#what-was-measured)).
 - **Fog.** The model's fog is **not** the console's to the last step of colour: the pictures
   of `examples/fog` and `examples/mist` have other checksums there, though every check of a
   colour passes within 3 steps of 255. How the chip works fog out has not been measured
   ([what fog costs](effects/fog.md#what-fog-costs)).
-- **Smooth (bilinear) textures are not offered**, on any platform. The software chip
-  holds a candidate for them that was **not measured on a console** and that nothing
-  in the engine turns on; `examples/bilin` is the measurement it waits for.
+- **Smooth (bilinear) textures are not offered**, on any platform. The software chip has the
+  formula, and `examples/bilin` found it right on a console, at every pixel of 51 probes; but
+  nothing in the engine turns it on. Offering it is a decision still to be made
+  ([Roadmap](ROADMAP.md#the-picture)).
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory

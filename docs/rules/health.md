@@ -317,9 +317,9 @@ this sentence):
 
 ### What it costs
 
-Console status: built for the console, not run on one yet. Its plugin adds 12 KiB to a
-console program ([What it costs](../rules.md#what-it-costs)). Each frame each pick-up is
-asked who touches it; nothing is allocated.
+Console status: **passed on a console**, in `thicket` (28 December 2026). Its plugin adds 12
+KiB to a console program ([What it costs](../rules.md#what-it-costs)). Each frame each pick-up
+is asked who touches it; nothing is allocated.
 
 ## Coming back
 
@@ -402,9 +402,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: built for the console, not run on one yet. `ComeBackPlugin` adds 11 KiB
-to a console program, `TellRevivedPlugin` 17
-([What it costs](../rules.md#what-it-costs)).
+Console status: **passed on a console**, in `playground` and `thicket` (28 December 2026).
+`ComeBackPlugin` adds 11 KiB to a console program, `TellRevivedPlugin` 17 ([What it
+costs](../rules.md#what-it-costs)).
 
 ## The `Health` and `Invulnerable` properties
 
@@ -606,7 +606,8 @@ in this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. It prints nothing.
+Console status: **passed on a console**, in `playground` (28 December 2026). It prints
+nothing.
 
 ## The `ComeBack` and `ComeBackAt` properties
 
@@ -690,8 +691,8 @@ words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-Console status: built for the console, not run on one yet. The only message is the one
-for a name no object has.
+Console status: **passed on a console**, in `playground` (28 December 2026). The only message
+is the one for a name no object has.
 
 ## Related chapters
 

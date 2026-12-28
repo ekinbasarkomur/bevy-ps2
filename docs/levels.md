@@ -396,7 +396,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`doors`](levels/flow.md#the-doors-example) | `Levels` at `examples/doors/src/lib.rs` line 189 | Asks for the first level once; from then on the doors do |
-| [`gleamway`](examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 | A whole game in two levels: switches behind a fade, unloads on the way back to the title |
+| [`gleamway`](examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 335 | A whole game in two levels: switches behind a fade, unloads on the way back to the title |
 | [`levels`](levels/example.md#the-levels-example) | `Levels` at `examples/levels/src/lib.rs` line 210 | Two levels switched back and forth twelve times, with the memory in use compared each time round |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Levels` at `examples/lifecycle/tests/pages.rs` line 256 | In a page's snippet, compiled as a test: `switch_to` in `Startup` |
 | [`thicket`](rules/thicket.md#the-thicket-example) | `Levels` at `examples/thicket/src/lib.rs` line 151 | One level, the garden, asked for in `setup` |
@@ -596,7 +596,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`doors`](levels/flow.md#the-doors-example) | `Loading` at `examples/doors/src/lib.rs` line 80 | A state of the game's own, `Loading`: the word on screen goes with it |
-| [`gleamway`](examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 | A loading screen in front of a fade: its word and its bar (the engine's `Bar`) at a `z` above `Fade::Z` |
+| [`gleamway`](examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 320 | A loading screen in front of a fade: its word and its bar (the engine's `Bar`) at a `z` above `Fade::Z` |
 | [`levels`](levels/example.md#the-levels-example) | `Loading` at `examples/levels/src/lib.rs` line 97 | A word and a rectangle that grows, shown through a Bevy state and removed with `DespawnOnExit` |
 
 ### What it costs

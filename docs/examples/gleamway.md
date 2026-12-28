@@ -1139,11 +1139,11 @@ file back with `git checkout examples/gleamway`.
 | Feature or property | Where in this example |
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 252 |
-| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 779; `VAlign` at line 780 |
+| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 347; `TextStyle` at line 477; `Align` at `src/lib.rs` line 779; `VAlign` at line 780 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/world.rs` line 608; `.animation` at line 681 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 681 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/gate.png` |
-| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 408; `SoundId` at line 263; `Voice` at line 296 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 534; `Sound` at `src/lib.rs` line 408; `SoundId` at line 263; `Voice` at line 296 |
 | [Music from a file](../audio/music.md) | `.crossfade_music` at `src/lib.rs` line 446 |
 | [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 418; `Group` at line 634; `Playback` at line 647 |
 | [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 460; `SoundListener` at line 344 |
@@ -1152,34 +1152,34 @@ file back with `git checkout examples/gleamway`.
 | [Properties that become components](../blender-properties.md#properties-that-become-components) | `FromProperty` at `src/world.rs` line 84; `Value` at line 85 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
 | [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 324; `Properties` at `src/world.rs` line 85 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 220 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 335; `SceneId` at `src/lib.rs` line 220 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
-| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/demo.rs` line 605 |
-| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/demo.rs` line 544 |
+| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/demo.rs` line 606 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/demo.rs` line 545 |
 | [Fixed cameras and cameras on a rail](../camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/world.rs` line 442 |
 | [Camera shake](../camera/more-cameras.md#camera-shake) | `CameraShake` at `src/world.rs` line 378 |
-| [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 380; `Ease` at line 443 |
+| [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 546; `CameraBlend` at `src/world.rs` line 380; `Ease` at line 443 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 720; `View` at line 694 |
 | [The character controller](../characters.md#the-character-controller) | `Character` at `src/world.rs` line 311 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 262; `.collision` at `src/demo.rs` line 434; `.push_out` at `src/world.rs` line 656 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 262; `.collision` at `src/demo.rs` line 435; `.push_out` at `src/world.rs` line 656 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
-| [Rays](../collision.md#rays) | `.ray` at `src/demo.rs` line 436; `.segment` at line 642 |
+| [Rays](../collision.md#rays) | `.ray` at `src/demo.rs` line 437; `.segment` at line 643 |
 | [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/world.rs` line 346; `Overlaps` at line 693; `.with_layers` at line 348; `OverlapStarted` at line 777 |
 | [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/world.rs` line 452; `OverlapStarted` at line 777 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/demo.rs` line 533 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/demo.rs` line 534 |
 | [Disc images](../disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 51 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 197; `GamepadButton` at line 76 |
-| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/demo.rs` line 217 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 198; `GamepadButton` at line 76 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/demo.rs` line 218 |
 | [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 383; `Action` at line 73; `Binding` at line 420 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
-| [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 334 |
-| [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 319 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 207 |
+| [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 335 |
+| [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 320 |
 | [Spawn points](../levels/placing.md#spawn-points) | `.spawn_point` at `src/world.rs` line 321 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
-| [Markers and templates](../levels/placing.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
+| [Markers and templates](../levels/placing.md#markers-and-templates) | `.marker` at `src/demo.rs` line 606 |
 | [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
 | [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 473 |
 | [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/lib.rs` line 464 |
@@ -1188,22 +1188,22 @@ file back with `git checkout examples/gleamway`.
 | [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 345 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 423; `Camera3d` at line 370 |
 | [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 423 |
-| [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 336; `SaveError` at `src/lib.rs` line 143 |
+| [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 337; `SaveError` at `src/lib.rs` line 143 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
 | [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 318 |
-| [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
-| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 318; `SettingsFile` at `src/demo.rs` line 338 |
-| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 313; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 741 |
+| [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 516 |
+| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 318; `SettingsFile` at `src/demo.rs` line 339 |
+| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 313; `Autosave` at `src/demo.rs` line 340; `Autosaved` at line 344; `SaveNotice` at line 347 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 742 |
 | [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/world.rs` line 445; `Cooldown` at line 342 |
 | [Tweens](../time/tweens.md#tweens) | `Tween` at `src/world.rs` line 461; `Ease` at line 443; `Repeat` at line 463 |
 | [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 602 |
-| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 501; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 614; `MenuBack` at line 616 |
-| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar::new` at `src/lib.rs` line 709 |
-| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 437; `SafeArea` at `src/demo.rs` line 340 |
-| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 672 |
-| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 828 |
-| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 798 |
+| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 345; `MenuItem` at `src/lib.rs` line 501; `MenuChosen` at `src/demo.rs` line 343; `MenuChanged` at `src/lib.rs` line 614; `MenuBack` at line 616 |
+| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 351; `Bar::new` at `src/lib.rs` line 709 |
+| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 437; `SafeArea` at `src/demo.rs` line 341 |
+| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 534; `FadeCovered` at `src/lib.rs` line 672 |
+| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 323; `.pause` at `src/lib.rs` line 828 |
+| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 346; `TextBoxFinished` at `src/lib.rs` line 798 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Align`](../reference.md#align),
   [`Anchor`](../reference.md#anchor),
@@ -1255,11 +1255,12 @@ file back with `git checkout examples/gleamway`.
 
 ## Console status
 
-Ran on a console on 27 December 2026: **32 of 33 checks passed**. The one that failed is one
-that a PC cannot fail: that the worst frame of play fits the 20 ms of a PAL frame. A frame
-of the hamlet took 24 ms. Its saves and settings are written in the background since, and
-it **has not run there again**. The program is 3,230 KiB of the 4,096 a console program
-may take, which is why it uses `small_app()`.
+Passed on a console on 28 December 2026: 33 of 33 checks. One of them a PC cannot fail: that
+the worst frame of play fits the 20 ms of a PAL frame. It was 15.6 ms, at the pond; in the
+hamlet 9.1 ms, and 7.4 on average. (The day before, a frame of the hamlet had taken 24 ms.
+Since then saves and settings are written in the background and the wait for the TV has
+changed; which of the two did it was not looked into.) The program is 3,230 KiB of the 4,096 a
+console program may take, which is why it uses `small_app()`.
 
 ## Files
 

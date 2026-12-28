@@ -545,8 +545,8 @@ the constants at the top of `src/lib.rs` say the same; that is what they are for
 
 ### Console status
 
-Built for the console (the program uses 2,037 KiB of the 4,096 KiB a program may), not
-run on one yet.
+Passed on a console on 28 December 2026: 12 of 12 checks. The program uses 1,891 KiB of the
+4,096 KiB a program may.
 
 ### Files
 
@@ -719,10 +719,8 @@ the pillar's.
 
 ### Console status
 
-Passed on a console on 27 December 2026: 8 of 8 checks, with the files
-coming through the network. The loader has changed since, and with it 7 of 8 passed: one
-check read the versions a frame too early. The check has been mended and has not run there
-again.
+Passed on a console on 27 December 2026 and, with today's loader, on 28 December: 8 of 8
+checks, with the files coming through the network.
 
 ### Files
 

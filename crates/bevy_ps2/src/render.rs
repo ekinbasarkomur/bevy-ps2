@@ -42,8 +42,8 @@ pub struct Quad {
 /// tint, a mesh's lit and textured colour. Its alpha is 1 for a quad, the texture's
 /// alpha times the opacity for a sprite or a mesh.
 ///
-/// The arithmetic of `Add` and `Subtract` on the graphics chip is taken from its public
-/// documentation and has not been measured on a console yet (see `docs/effects.md`).
+/// The arithmetic of `Add` and `Subtract` was measured on a console (`examples/blends`):
+/// a PC draws them as the graphics chip does (see `docs/effects.md`).
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Blend {
     /// The usual: the source covers what is behind it, by its alpha.

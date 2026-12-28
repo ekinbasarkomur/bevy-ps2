@@ -476,7 +476,7 @@ sentence):
 | [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `Checks` at `examples/fullcolour/src/lib.rs` line 174 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`gallery`](examples/gallery.md) | `Checks` at `examples/gallery/src/lib.rs` line 278 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`gamepad`](input.md#the-gamepad-example) | `Checks` at `examples/gamepad/src/lib.rs` line 16 | 4 `.check(` calls; ends with `report()` and plays on; one path ends the program with `finish()` |
-| [`gleamway`](examples/gleamway.md) | `Checks` at `examples/gleamway/src/demo.rs` line 741 | 33 `.check(` calls; ends with `report()`, and the game plays on |
+| [`gleamway`](examples/gleamway.md) | `Checks` at `examples/gleamway/src/demo.rs` line 742 | 33 `.check(` calls; ends with `report()`, and the game plays on |
 | [`grabs`](climbing.md#the-grabs-example) | `Checks` at `examples/grabs/src/lib.rs` line 376 | 15 `.check(` calls; ends with `report()`, and the game plays on |
 | [`guards`](sight/guards.md#the-guards-example) | `Checks` at `examples/guards/src/lib.rs` line 1007 | 18 `.check(` calls, one of them in a loop over what the script's parts noted on the way; ends with `report()`. It looks at what the guards saw and did |
 | [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Checks` at `examples/hitboxes/src/lib.rs` line 402 | 12 `.check(` calls; ends with `report()`. It looks at whom each swing hurt, and how often |

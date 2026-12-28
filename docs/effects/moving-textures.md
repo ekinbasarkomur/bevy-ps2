@@ -7,8 +7,8 @@ each corner of the mesh lies in the picture) when it is drawn. The game can also
 the texture itself, for a dial or a display that scrolls in steps.
 
 > **Passed on a console** on 27 December 2026 in a game with fog (`mist`), where such a mesh
-> goes to the vector unit. In a game without fog the main CPU draws it, which has not run
-> there (see [What a moving texture costs](#what-a-moving-texture-costs)).
+> goes to the vector unit. In a game without fog the main CPU draws it, which no check has
+> looked at there (see [What a moving texture costs](#what-a-moving-texture-costs)).
 
 ## A mesh with a repeating texture
 
@@ -270,13 +270,14 @@ this sentence):
 
 ## What a moving texture costs
 
-Console status: **passed on a console**, in `mist` (27 December 2026).
+Console status: **passed on a console**, in `mist` (27 December 2026) and `surfaces` (28
+December 2026), both with fog.
 
 | | | State |
 |---|---|---|
 | PC and web | nothing you would notice | works today |
 | Console, in a game with fog | the offset rides on instructions that are there anyway; the program is the one fog uses, 73 cycles a triangle instead of 70 (85 instead of 82 with coloured lights), on a model of the vector unit | passed, in `mist` |
-| Console, in a game without fog | **the main CPU draws the mesh** instead of the vector unit: the programs are loaded by the fog only (the scene loader names `UvScroll`, so loading them for moving textures would put them into every game with scenes). Fine for a pond, dear for a whole level | built; not run |
+| Console, in a game without fog | **the main CPU draws the mesh** instead of the vector unit: the programs are loaded by the fog only (the scene loader names `UvScroll`, so loading them for moving textures would put them into every game with scenes). Fine for a pond, dear for a whole level | built; not checked there |
 
 A game without a `UvScroll` pays nothing: the one job that moves the offsets is never
 put on the list. A `UvScroll` whose offset is zero (at rest) is drawn by the ordinary
@@ -417,8 +418,9 @@ texture moves.
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet. There a mesh with a moving
-  texture is drawn by the main CPU in a game without fog.
+- Console status: **passed on a console**, in `surfaces` (28 December 2026), in
+  its fog. In a game without fog the main CPU draws a mesh with a moving texture, which no
+  check has looked at there.
 - The value must be a number: text does nothing. With both `ScrollU` and `ScrollV` at
   0 the object gets no `UvScroll`.
 - The texture's left edge must continue its right edge, or a seam slides across.
@@ -525,8 +527,9 @@ texture moves in v as well as in u.
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet. There a mesh with a moving
-  texture is drawn by the main CPU in a game without fog.
+- Console status: **passed on a console**, in `surfaces` (28 December 2026), in
+  its fog. In a game without fog the main CPU draws a mesh with a moving texture, which no
+  check has looked at there.
 - The value must be a number: text does nothing. With both `ScrollU` and `ScrollV` at
   0 the object gets no `UvScroll`.
 - The texture's top edge must continue its bottom edge, or a seam slides down.

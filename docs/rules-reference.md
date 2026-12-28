@@ -10,10 +10,10 @@ files it wants. [Rules are yours](rules.md) teaches it with a game, and its chap
 rules = { path = "../../crates/rules" }
 ```
 
-Every rule but `Team` has a plugin, and does nothing in a game that does not add it. No
-plugin adds another's: `BlastOnDeath` without `HealthPlugin` waits for deaths that
-nobody sends. `Health`, `Resistance`, `KnockOnHit` and the four that answer a death have run on
-a console (`examples/reactions`, `examples/blast`); the others not yet.
+Every rule but `Team` has a plugin, and does nothing in a game that does not add it. No plugin
+adds another's: `BlastOnDeath` without `HealthPlugin` waits for deaths that nobody sends. All
+of them have run on a console, in `examples/reactions`, `examples/blast`,
+`examples/playground` and `examples/thicket`.
 
 ## Health and death
 

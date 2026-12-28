@@ -156,11 +156,11 @@ honestly:
   triangle in twenty, and depth across a triangle has not been measured against a
   console. Examples with textured meshes have tolerant checks and no reference
   checksum.
-- **Additive and subtractive blending, and fog**, are drawn by the model with arithmetic from
-  the chip's public documentation, **not measured on a console yet**. The blended pictures of
-  `mixes` and `embers` came out the same there; those with fog (`fog`, `mist`) did **not**, by
-  a few steps of colour. The measuring program for blending is written (`examples/blends`),
-  the one for fog is not.
+- **Fog** is drawn by the model with arithmetic from the chip's public documentation, **not
+  measured on a console yet**. The pictures with fog (`fog`, `mist`) did **not** come out the
+  same there, by a few steps of colour. The measuring program for it is not written. (Additive
+  and subtractive blending began the same way. `examples/blends` measured them on a console on
+  28 December 2026, and the documentation was right for every value.)
 - **Speed** is never the same. A PC is far faster; `FrameStats::work_micros` means
   something only on a console.
 

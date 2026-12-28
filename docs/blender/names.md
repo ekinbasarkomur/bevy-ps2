@@ -684,7 +684,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 | `scenes.marker(level, "Goal")` is where the pond level ends |
+| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 606 | `scenes.marker(level, "Goal")` is where the pond level ends |
 | [`levels`](../levels/example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 603; `.markers` at line 357 | `markers(level, "Lantern.")` in the hamlet and `markers(level, "Stone.")` in the pond; a prop is copied onto each |
 | [`surfaces`](../effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 | Reads where its objects stand, for the camera and the checks |
 

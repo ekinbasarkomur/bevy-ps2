@@ -1,9 +1,8 @@
 # Hit areas, projectiles and shots (`Hitbox`, `Projectile`, `Shoot`)
 
-Ran on a PAL console, which put out 60 Hz, on 27 December 2026: `hitboxes` 12 of 12 (the
-hit area on in frames 37 to 48, 97 to 108 and 157 to 168), `projectiles` 17 of 17. Since
-then health and teams have moved from the engine to `crates/rules`: **not run again**.
-The guide is [docs/hits.md](../docs/hits.md).
+Ran on a PAL console, which put out 60 Hz, on 27 December 2026: `hitboxes` 12 of 12 (the hit
+area on in frames 37 to 48, 97 to 108 and 157 to 168), `projectiles` 17 of 17. Both passed
+again on 28 December. The guide is [docs/hits.md](../docs/hits.md).
 
 If a TV does not take 60 Hz, set `region: None` in the example. At 50 Hz the check "the
 hit area was on once a swing" allows 11 to 14 frames and will see about 10.

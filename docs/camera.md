@@ -23,10 +23,9 @@ copy from:
 ./x pc cameras --run     # or: ./x web cameras --run, ./x ps2 cameras --release --run
 ```
 
-`examples/cameras` passes its 20 checks on a PC and in a browser. On a console 17 passed; the
-causes of the other three are fixed (a stick that does not rest at zero, and an angle the
-checks measured badly) and **have not been run there again yet**. `examples/walker`, with its
-own use of the follow camera, passed there (15 checks). Nothing here has been timed there.
+`examples/cameras` passes its 20 checks on a PC, in a browser and on a console (28 December
+2026). `examples/walker`, with its own use of the follow camera, passed there too (15 checks).
+Nothing here has been timed there.
 
 ## In this chapter
 
@@ -480,7 +479,7 @@ this sentence):
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 147 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 236 | On a fixed side, swung by the right stick, kept out of the wall |
 | [`city`](city.md#the-city-example) | `FollowCamera` at `examples/city/src/lib.rs` line 276 | 7 m behind the player and 3.2 m above, turned with the right stick |
-| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
+| [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 545 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 235 | Always on the same side of the hopper, a little slower (`speed` 4) |
 | [`motor`](characters/intent.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
 | [`playground`](blender/playground.md#the-playground-example) | `FollowCamera` at `examples/playground/src/lib.rs` line 119 | Registered as a property, nothing more |
@@ -509,9 +508,8 @@ Three experiments in other examples, each run:
 
 ### What it costs
 
-- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
-  [`cameras`](camera/more-cameras.md#the-cameras-example) passed; the rest are fixed and not run there again
-  yet); not timed there.
+- Console status: **passed on a console**, in
+  [`cameras`](camera/more-cameras.md#the-cameras-example) (28 December 2026); not timed there.
 - A few dozen multiplications a frame. Without `walls` it asks the level nothing.
 - With `walls`, one question to the level a frame: a line (the triangles in the lookup
   cells between the player and the camera). With a `ball` it is a sweep (two while it
@@ -622,8 +620,7 @@ files; the words looked for are the ones in this sentence):
 ### Limits and messages
 
 - Turning with the stick, easing and walls are set in code only.
-- Console status: built for the console, not run on one yet: only `playground` sets these
-  properties.
+- Console status: **passed on a console**, in `playground` (28 December 2026).
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## When in the frame cameras move, and what it all costs

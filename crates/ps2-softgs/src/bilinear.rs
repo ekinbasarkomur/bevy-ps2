@@ -1,45 +1,42 @@
-//! Smooth (bilinear) texture sampling: a CANDIDATE, NOT MEASURED ON A CONSOLE.
+//! Smooth (bilinear) texture sampling: its formula measured on a console, not offered to
+//! games.
 //!
-//! Everything else this crate draws follows arithmetic that was measured on a console
-//! first. This module does not: it is what the open-source descriptions of the chip say,
-//! written down so that the measurement (`examples/bilin`, `tools/fit-bilinear.py`,
-//! `console-todo/bilinear.md`) has something to be compared with. It is reached only
-//! when a program writes "linear" into the TEX1 register, and nothing in `ps2-gs` or
-//! `bevy_ps2` does: no game can turn it on. It must stay that way until the measurement
-//! has converged.
+//! The formula began as what open-source descriptions of the chip say. On 28 December
+//! 2026 `examples/bilin` ran on a console: 51 probes, each drawn smoothed and then with
+//! the chip's own texture coordinate at every pixel. No pixel differs from the formula,
+//! and `tools/fit-bilinear.py`, which tries every combination of the choices below on
+//! the console's files, finds exactly one that fits them all: [`CANDIDATE`]. (The name
+//! is from before the measurement.) It is reached only when a program writes "linear"
+//! into the TEX1 register, and nothing in `ps2-gs` or `bevy_ps2` does: no game can turn
+//! it on. What offering it takes is in `console-todo/bilinear.md`.
 //!
-//! Where the formula comes from, and how sure it is:
-//! - PCSX2's software renderer (as remembered, not copied): the coordinate is moved back
-//!   by half a texel, its whole part names the first of two texels and the next 4 bits
-//!   are the weight of the second; the four texels are mixed per channel with two
-//!   straight-line steps, across first and then down, each `a + ((b - a) * w >> 4)`
-//!   with the shift rounding down. Texels outside the texture are wrapped or stopped at
-//!   the edge one by one, after the half texel is taken off. A palette texture is looked
-//!   up first and the colours are mixed; alpha is mixed like the colours; the result is
-//!   then multiplied by the corner colour as an unsmoothed texel is. Fairly sure of the
-//!   half texel and the 4 bits; less sure of the rounding and of the order.
-//! - DobieStation's software renderer (as remembered): the same half texel and 4-bit
-//!   weights, but one sum of the four texels times their weights, shifted down by 8.
-//!   This is [`Mix::Taps`]; it differs from the two steps by one in some results.
-//! - PCSX2 again, for which of the two TEX1 filters counts: without mipmaps (MXL = 0)
-//!   the one for enlarging (MMAG) alone decides, whatever the picture's size on screen;
-//!   a note there says this was tried on a console. [`Choice::ByK`] is the other
-//!   reading of the register's description.
+//! What was measured:
+//! - The coordinate is moved back by half a texel, its whole part names the first of two
+//!   texels and the next 4 bits are the weight of the second; the four texels are mixed
+//!   per channel with two straight-line steps, across first and then down, each
+//!   `a + ((b - a) * w >> 4)` with the shift rounding down. Texels outside the texture
+//!   are wrapped or stopped at the edge one by one, after the half texel is taken off.
+//!   A palette texture is looked up first and the colours are mixed; alpha is mixed like
+//!   the colours; the result is then multiplied by the corner colour as an unsmoothed
+//!   texel is.
+//! - Without mipmaps (MXL = 0) TEX1's filter for enlarging (MMAG) alone decides,
+//!   whatever the picture's size on screen. [`Choice::ByK`] is the other reading of the
+//!   register's description, and [`Mix::Taps`] another way to mix: neither fits.
 //!
-//! Not known from any of them: which bits of the chip's stepped coordinate (see
-//! `Texturing`) make the weight on a triangle. Here the coordinate is worked out with
-//! [`FINE`] more bits by the measured divider and the top bits of those are taken.
+//! What is NOT exact is the coordinate that goes in, on a triangle and at or below zero:
+//! there this model steps it 1/64 of a texel lower than the chip at many pixels, where
+//! the exact value is a whole number of 64ths. Nine of the 22 triangle probes have such
+//! coordinates and differ, six of them in the smoothed picture too. The other 13, and
+//! all 29 rectangles, are the console's byte for byte.
 //!
-//! Each uncertain choice is a field of [`Bilinear`], and [`CANDIDATE`] is the set in
-//! use. The fitting script tries every combination against a console's dumps; the
-//! result is ported by changing `CANDIDATE` (and this text).
+//! Each choice is a field of [`Bilinear`], and [`CANDIDATE`] is the set in use.
 
 /// Fraction bits of a texture coordinate as the filter gets it: 1/256 of a texel.
 pub(crate) const FINE: u32 = 8;
 
 /// How the four texels are mixed.
-// Only the candidate's own choice is built outside the tests; the others are what
-// the fit may put in its place.
+// Only the measured choice is built outside the tests; the others are what the fit
+// tried beside it.
 #[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Mix {
@@ -53,8 +50,8 @@ pub(crate) enum Mix {
 }
 
 /// Which of TEX1's two filters applies when there are no mipmaps.
-// Only the candidate's own choice is built outside the tests; the others are what
-// the fit may put in its place.
+// Only the measured choice is built outside the tests; the others are what the fit
+// tried beside it.
 #[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Choice {
@@ -65,7 +62,7 @@ pub(crate) enum Choice {
     ByK,
 }
 
-/// The uncertain choices of the candidate.
+/// The choices the fit decided.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) struct Bilinear {
     /// What is taken off a coordinate before it is split into texel and weight, in
@@ -81,7 +78,7 @@ pub(crate) struct Bilinear {
     pub choice: Choice,
 }
 
-/// The candidate in use. NOT MEASURED ON A CONSOLE.
+/// The set in use: the one that fits a console's files.
 pub(crate) const CANDIDATE: Bilinear = Bilinear {
     offset: 8,
     weight_bits: 4,

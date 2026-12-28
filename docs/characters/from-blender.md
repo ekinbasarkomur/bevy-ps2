@@ -286,7 +286,8 @@ the words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - Neither the converter nor the engine prints anything for a `Character` that nobody
   registered: the property stays in the entity's `Properties` and nothing reads it.
 - The rule acts when the entity is given its properties (at the spawn). To change a
@@ -450,7 +451,8 @@ asset files; the words looked for are the ones in this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 - Nothing is printed for a property nobody registered.
 - The entity's `Transform` is taken as its place in the world: see the three things to
   know [at the top](#how-a-property-becomes-a-character).

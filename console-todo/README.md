@@ -4,11 +4,9 @@ Start here and work from top to bottom. Part 1 is how to start a program. Part 2
 person with a TV and a controller. Part 3 is what we run ourselves through the network,
 because its result is text. Part 4 is measuring, when there is time.
 
-**Where things stand (27 December 2026).** Almost every example has run on a PAL console
-over the network and passed its checks. Nobody has watched, listened or played: the checks
-cannot hear a crackle or see a picture shake. After that sweep three things changed for
-**every** game (the wait for the TV, the start of the sound, places in 2D), and the changed
-programs have not all run again.
+**Where things stand (28 December 2026).** Every example that reports checks has passed all of
+them on a PAL console, over the network. Nobody has watched, listened or played: no TV was
+connected, and the checks cannot hear a crackle or see a picture shake.
 
 The other files here have the details, one file a feature. When a line is done, tick it,
 delete it from its file, and write what was seen into the docs. Delete a file when nothing
@@ -95,7 +93,7 @@ Everything so far came through the network. A real game does not.
 
 | Done | Start | Do | Right | Wrong | Details | Min. |
 |:-:|---|---|---|---|---|--:|
-| ☐ | `play gleamway`, controller plugged in | Play the whole game; OPTIONS; pause; CONTINUE | Everything in the list of its file. **No stop of picture or music at SAVING** | The game stands still at a save; a stutter in the hamlet (one frame took 24 ms) | [showcase](showcase.md) | 15 |
+| ☐ | `play gleamway`, controller plugged in | Play the whole game; OPTIONS; pause; CONTINUE | Everything in the list of its file. **No stop of picture or music at SAVING** | The game stands still at a save; a stutter in the hamlet | [showcase](showcase.md) | 15 |
 | ☐ | `play players`, then a **second controller** | ○ lightly and often; ✕ lightly and hard; START; pull one out | Both motors run and stop. A harder press makes a taller square. Each pad moves its own square | A motor that keeps running; a square that creeps or vanishes | [input2](input2.md) | 10 |
 | ☐ | `play actors`, two controllers | Walk with both; ✕ again just before landing; pull pad 2 out while its stick is pushed | Player two stops when its pad is gone | It walks on for ever | [action-state](action-state.md) | 5 |
 | ☐ | `play slots`, then `play launches` | Read the screen; ✕ quickly several times; then look into the console's own browser | Three lines, free room, the notice on screen before each write; folders with the gem icon | Notice too late or not there; an empty folder `slot-1` | [saves2](saves2.md) | 8 |
@@ -111,8 +109,8 @@ Everything so far came through the network. A real game does not.
 | ☐ | `play motor`, then `play moves` | Crouch (○), stairs, jump; then dash (○), slide (□), plunge (✕ then △) | Up on the stick is always away from the camera; the walk comes back at once after a move | A curve while the camera turns; a stand-still after a dash | [motor](motor.md) | 7 |
 | ☐ | `play guards`, then `play bot` | Sneak up behind the blue guard, get seen, run away | It chases, searches, goes home; the drone hangs still over you | It sees you from behind; the drone bobs | [sight](sight.md), [examples-ecs](examples-ecs.md) | 7 |
 | ☐ | `play platformer` | Tap and hold ✕; jump late off the pit's edge; ladder; down and ✕ on a plank | Two jump heights; the late jump still works | Stuck in a tile; shaking on the ladder | [tile-body](tile-body.md) | 5 |
-| ☐ | `play thicket` (**never run on a console**), 60 Hz | Watch 18 s; □ hoe, ○ jar; die and come back | Playable from end to end | Anything odd: it is the first time | [rules](rules.md) | 8 |
-| ☐ | `play playground` (**never run on a console**), 60 Hz | Walk with the left stick, ○ runs, ✕ jumps, □ sets off the ram; go to every object | The text at the top names the nearest object; each does what it says | An object that does nothing; anything odd: it is the first time | [playground](playground.md) | 6 |
+| ☐ | `play thicket`, 60 Hz | Watch 18 s; □ hoe, ○ jar; die and come back | Playable from end to end | Anything odd: nobody has played it there | [rules](rules.md) | 8 |
+| ☐ | `play playground`, 60 Hz | Walk with the left stick, ○ runs, ✕ jumps, □ sets off the ram; go to every object | The text at the top names the nearest object; each does what it says | An object that does nothing; anything odd: nobody has played it there | [playground](playground.md) | 6 |
 | ☐ | `play blast`, `play hitboxes`, `play projectiles`, 60 Hz | Every button, twice | The barrels go up one after the other; the red capsule only during the cut | The dummy behind the wall is hit | [blast](blast.md), [hits](hits.md) | 8 |
 | ☐ | `play rope` | Watch 17 s; move the trolley, ✕, ○ | A dropped rope falls flat and lies still | Trembling; gaps where it bends; a rope that stands on its end | [rope](rope.md) | 5 |
 | ☐ | `play embers`, best on a **tube TV** | Left stick, ✕ | Round soft dots, a glowing fire | Hard squares; white blocks; strong flicker of the smallest sparks (say how bad) | [particles](particles.md) | 4 |
@@ -162,84 +160,37 @@ run, in folders of their own. That is the one thing they do to a card.
 ## 3. Runs that answer in text
 
 We do these through the network: `./x ps2 <name> --release --test`, one at a time. The
-result is PASS or FAIL, the number of checks, and sometimes a checksum of the picture.
-
-**Everything runs once more**, because these changed for every game after the first sweep of
-27 December 2026: the wait for the TV forgets every blank that has passed, the sound driver
-is started when the sound opens, and in 2D a place a hair short of a whole pixel counts as
-that pixel. The rules of a game also left the engine, and the loader was cut into small
-parts.
+result is PASS or FAIL, the number of checks, and sometimes a checksum of the picture. The
+examples as they are have all passed; run one again when it, or what it uses, has changed.
+The number of checks is in the [README](../README.md#examples).
 
 A checksum is the picture on a **PAL console**. If it is another one, first find out where
-the picture differs. Text and sprites may move by a pixel because of the 2D change; that is
-the place to look first. Do not change a number before knowing why.
+the picture differs, and do not change a number before knowing why.
 
-### First: never run, failed the last time, or changed since
+| Example | Console | On a PC |
+|---|---|---|
+| `quads` | 0x3d83e41d | the same |
+| `sprites` | 0x8ed348e4 | the same |
+| `pictures` | 0xdd665415 | the same |
+| `cubes` | 0x97fc3c44 | the same |
+| `triangle` | 0x22115fbb | the same |
+| `tiles` | 0xce0df874 | the same |
+| `fullcolour` | 0xc6417c18 | the same |
+| `mixes` | 0xc2849311 | the same |
+| `embers` | 0xe2eb94a1 | the same |
+| `display` | 0x5b06ff85, then 0x14153c84 | the same |
+| `bigvram` | 0xdd0c3428 | the same with 4 MB |
+| `extras` | 0x83e7f05f | 0x45d6fbfa |
+| `fog` | 0x619d5df7 | 0x6f0844ce |
+| `mist` | 0xf58a2089 | 0xcc39bd58 |
+| `lantern` | 0xf665ce05 | 0x2d78eb58 |
+| `models` | 0x5bdf3f20 | another |
+| `dusk` | 0x2a5386ca | another |
+| `debugs` | 0xeb09d4d6 | |
+| `levels` | 0x84c22d6b | another: it depends on the drawing order, do not pin it |
+| `scene` | changes | real clock: differs from run to run |
 
-| Done | Example | Checks | Checksum | Why |
-|:-:|---|--:|---|---|
-| ☐ | `tiles` | 29 | **must be 0xce0df874** | 28 the last time (0x3cd5d037). The 2D fix was made for it |
-| ☐ | `cameras` | 20 | | 17 the last time. Dead zone and angles mended |
-| ☐ | `thicket` | 29 | | Never run. 60 Hz |
-| ☐ | `playground` | 23 | | Never run. 60 Hz; everything set up in Blender |
-| ☐ | `gleamway` | 33 | | 32 the last time: a frame of play was too long. Saves and settings are in the background now; the hamlet's 24 ms may still fail ([showcase](showcase.md)) |
-| ☐ | `slots`, twice | 24 | | 21 before; three checks of two copies are new |
-| ☐ | `saves` | 12 | | Passed, then changed (exit, reading) |
-| ☐ | `launches`, twice | 6 | | Its save goes another way now |
-| ☐ | `city`, twice | 25 | 0x414053cd was the number before its tour changed ("all of it as one number"): the same twice is what counts | 23 the last time, with the new loader ([city](city.md)) |
-| ☐ | `fields`, twice | 15 | | A rule of the loader changed after it passed |
-| ☐ | `streaming` | 10 | | The same. It says nothing for 41 s |
-| ☐ | `lod` | 8 | | 7 with the new loader, before its check was mended |
-| ☐ | `hitboxes`, `projectiles` | 12, 17 | | The rules moved out. 60 Hz |
-| ☐ | `reactions`, `blast` | 19, 26 | | The same |
-| ☐ | `moves` | 25 | | The same |
-| ☐ | `ragdoll` | 10 | | The console stopped answering at its last run |
-| ☐ | `blends` | 3 | writes `blends.txt` and 14 pictures | Never run: a measurement ([blend-modes](blend-modes.md)) |
-| ☐ | `bilin` | 3 | writes 51 pictures, 26 MB | Never run: a measurement. Its third check may fail, and that is a result ([bilinear](bilinear.md)) |
-
-### Then the ones with a known picture
-
-| Done | Example | Checks | Checksum | Note |
-|:-:|---|--:|---|---|
-| ☐ | `quads` | 8 | 0x3d83e41d | The same on a PC |
-| ☐ | `sprites` | 12 | 0x8ed348e4 | The same on a PC |
-| ☐ | `pictures` | 11 | 0xdd665415 | The same on a PC |
-| ☐ | `cubes` | 10 | 0x97fc3c44 | The same on a PC |
-| ☐ | `triangle` | 5 | 0x22115fbb | The same on a PC |
-| ☐ | `extras` | 19 | 0x83e7f05f | A PC: 0x45d6fbfa |
-| ☐ | `fog` | 11 | 0x619d5df7 | A PC: 0x6f0844ce. Keep `fog.raw` |
-| ☐ | `mist` | 17 | 0xf58a2089 | A PC: 0xcc39bd58. Keep `mist.raw` |
-| ☐ | `mixes` | 40 | 0xc2849311 | The same on a PC |
-| ☐ | `lantern` | 24 | 0xf665ce05 | A PC: 0x2d78eb58. Keep `lantern.raw` |
-| ☐ | `levels` | 20 | 0x84c22d6b | Depends on the drawing order: write it down, do not pin it. Its loader changed |
-| ☐ | `models` | 7 | 0x5bdf3f20 | Differs on a PC |
-| ☐ | `bigvram` | 9 | 0xdd0c3428 | The same on a PC with 4 MB |
-| ☐ | `embers` | 33 | 0xe2eb94a1 | The same on a PC |
-| ☐ | `display` | 16 | 0x5b06ff85, then 0x14153c84 | The same on a PC |
-| ☐ | `dusk` | 23 | 0x2a5386ca | Differs on a PC |
-| ☐ | `debugs` | 41 | 0xeb09d4d6 | |
-| ☐ | `scene` | 18 | 0x41a4a728 in one run | Real clock: may differ from run to run |
-
-### Then the rest
-
-The number is the checks a console counts.
-
-- ☐ **Sound and music:** `beep` 2, `music` 6, `jukebox` 11, `echoes` 18.
-- ☐ **Games:** `rally` 8, `hopper` 12, `bricks` 8, `forage` 10, `bot` 14.
-- ☐ **Moving and hitting:** `bumps` 19, `sweeps` 12, `walker` 15, `motor` 16, `platformer`
-  23, `ledges` 11, `climb` 9, `targets` 16, `aim` 10, `aim-targets` 11, `guards` 21, `rope`
-  18 (`points 0xe1e672f4`).
-- ☐ **Models and distances:** `gallery` 12, `puppet` 10, `feet` 11, `layers` 10, `states` 20,
-  `auto-lod` 9, `draw-distance` 23, `occluders` 22, `workflow` 38, `doors` 16.
-- ☐ **Screens and time:** `screens` 19, `menu` 6, `tweens` 22, `sparks` 7, `lifecycle` 35.
-- ☐ **Input and files:** `gamepad` 4, `players` 14, `actors` 16, `assets` 8, `files` 6.
-- ☐ **Measuring programs:** `selftest` 28, `vu1test` 28, `ecs-bench` 3, `stress` 5,
-  `trial-own` 12, `trial-bullet` 12, `shades` 1, `texels` 2 (the last two were not in the
-  sweep of 27 December).
-- ☐ **No count:** `hello`, `threads` and `spin` end with status 0 (`spin` then hangs on
-  purpose); `oops` must fail, with status 101 or 102.
-
-### After that
+### Still to run
 
 - ☐ **Debug builds** (`./x ps2 <name> --test`; they check for overflow): `mixes`, `embers`,
   `lantern`, `tweens`, `slots`.
@@ -269,10 +220,10 @@ In this order. Each file says how, and into which page of the docs the number go
    ([program-size](program-size.md)).
 6. **The sound mixer** by voice, mono and stereo, and a crossfade: decides about compressed
    sounds ([audio2](audio2.md)).
-7. **The chip's arithmetic**: blending (`blends`, [blend-modes](blend-modes.md)), fog
-   ([fog](fog.md)), smoothed textures (`bilin`, [bilinear](bilinear.md)). Also why `models`
-   and `dusk` differ between a PC and a console: it needs the console's pictures; the last
-   bit of a texture gradient and depth across a triangle are still unmeasured.
+7. **The chip's arithmetic**: fog ([fog](fog.md)); a triangle's texture coordinates at zero
+   and below ([bilinear](bilinear.md)). Also why `models` and `dusk` differ between a PC and a
+   console: it needs the console's pictures; the last bit of a texture gradient and depth
+   across a triangle are still unmeasured. Blending is done.
 8. **Crowds**: walkers ([motor](motor.md)), bodies on a tile map ([tile-body](tile-body.md)),
    lookers ([sight](sight.md)), input states ([action-state](action-state.md)), projectiles
    and healths ([hits](hits.md)), reactions ([reactions](reactions.md)), rules

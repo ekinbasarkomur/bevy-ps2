@@ -155,7 +155,8 @@ words looked for are the ones in this sentence):
 - Only the place is followed, never the rotation or the scale.
 - When the target is despawned the follower stays where it is.
 - The exporter must have **Include → Custom Properties** on, or nothing arrives.
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 
 ## The `Follow2d` and `FollowSpeed` properties
 
@@ -264,7 +265,8 @@ words looked for are the ones in this sentence):
 
 - One camera: the engine has one `Camera2d`.
 - The exporter must have **Include → Custom Properties** on, or nothing arrives.
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `playground`
+  (28 December 2026).
 
 ## Related chapters
 

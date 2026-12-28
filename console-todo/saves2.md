@@ -1,26 +1,16 @@
 # Saves and settings on a real memory card
 
-Ran on a PAL console with a real card on 27 December 2026: `slots` 21 of 21 with the
-two card faults fixed (the list of saves, deleting a save that is not there),
-`saves` 12 of 12 with the writing in the background, `launches` 6 of 6 before that. Since
-then settings can be written in the background and a save can be kept in two copies.
-**Neither has run on a console.**
+Passed on a PAL console with a real card on 28 December 2026: `slots` 24 of 24, with saves in
+two copies; `saves` 12 of 12, with the writing in the background; `launches` 6 of 6; `gleamway`
+33 of 33. `slots` printed `free space: Ok(5754880)`: compare it with the console's browser.
 
 ## Run
 
 Have a formatted memory card in slot 1 with 50 KB free.
 
 ```sh
-./x ps2 slots    --release --test   # 24 checks; twice: it must cope with what the first left
-./x ps2 saves    --release --test   # 12
-./x ps2 launches --release --test   # 6; twice: the count goes up by one
-./x ps2 gleamway --release --test   # 33; see showcase.md
-./x ps2 slots    --test             # the debug build
+./x ps2 slots --test             # the debug build: not run yet
 ```
-
-`slots` must print the card's free room as `free space: Ok(N)`, in bytes (5,777,408 in one
-run; compare with the console's browser), and `saves in the folder:` without `icon.sys`,
-`.` or `..`.
 
 ## Measured (a real card)
 

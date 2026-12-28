@@ -324,7 +324,7 @@ words looked for are the ones in this sentence):
 | [`fields`](tiles/examples.md#the-fields-example) | `Gamepad` at `examples/fields/src/lib.rs` line 178 | The left stick runs, after the script |
 | [`forage`](examples/forage.md) | `Gamepad` at `examples/forage/src/lib.rs` line 303; `GamepadButton` at line 328 | Stick or d-pad walks; START starts again |
 | [`gallery`](examples/gallery.md) | `Gamepad` at `examples/gallery/src/lib.rs` line 170; `GamepadButton` at line 184 | D-pad or L1/R1 changes the prop; ✕ stops the stand, the stick turns it |
-| [`gleamway`](examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 | Asks whether a controller is plugged in at all; buttons are read through actions |
+| [`gleamway`](examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 198; `GamepadButton` at line 76 | Asks whether a controller is plugged in at all; buttons are read through actions |
 | [`grabs`](climbing.md#the-grabs-example) | `Gamepad` at `examples/grabs/src/lib.rs` line 281; `GamepadButton` at line 294 | Stick or d-pad steps the figure to the next object |
 | [`guards`](sight/guards.md#the-guards-example) | `Gamepad` at `examples/guards/src/lib.rs` line 764; `GamepadButton` at line 277 | Its `control` copies the stick and R2 into the player's `MoveIntent` |
 | [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Gamepad` at `examples/hitboxes/src/lib.rs` line 279; `GamepadButton` at line 286 | □ slashes, ✕ swings the flail; not read while the script plays |

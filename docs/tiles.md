@@ -26,10 +26,9 @@ seven of their objects are entities, and one prop file is loaded.*
 
 > **On a console with the files coming through the network only.** All of this chapter passes
 > its checks on a PC and in a browser (`fields`, `streaming`, `lod`, `city`); on a console
-> `fields`, `streaming` and `city` ran with their files read through the network
-> ([what loading costs there](#what-loading-costs-on-the-console)). From a disc or a USB
-> stick nothing has run yet. What is still to be measured is in
-> [console-todo/tiles.md](../console-todo/tiles.md).
+> they passed with their files read through the network ([what loading costs
+> there](#what-loading-costs-on-the-console)). From a disc or a USB stick nothing has run yet.
+> What is still to be measured is in [console-todo/tiles.md](../console-todo/tiles.md).
 
 In this chapter:
 

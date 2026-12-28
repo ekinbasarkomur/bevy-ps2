@@ -36,27 +36,22 @@ Most games need no change; a few do: [How to move a game to 0.13](#how-to-move-a
 
 The one place in this file that says it for this version. The guides say it for each feature.
 
-- **27 December 2026**, a PAL PlayStation 2, files through the network: 78 of the 91 examples
-  that report checks **passed all of them**. (`shades` and `texels` passed
-  on 18 December.) The tables in the [README](README.md#examples) have a tick for each.
-- **Did not pass all:** `tiles` 28 of 29, `cameras` 17 of 20, `gleamway` 32 of 33 (one frame of
-  play took 24 ms). The causes in `tiles` and `cameras` are fixed; none of the three has run
-  again.
-- **Never run there:** `thicket`, `playground`, `surfaces`, `fullcolour`, `grabs`,
-  `lod-props`, and the measuring programs `blends` and `bilin`. So these have not run there
-  either: `HealOnTouch` and `ComeBack`, a `Collider` made in Blender, and most properties that
-  set up hits, characters, cameras and followers in Blender alone.
-- **Changed since that day and not run again:**
-  - in every game: the wait for the TV, the start of the sound, and where a 2D thing stands
-    when its place is a hair short of a whole pixel;
-  - `slots`, `saves`, `launches`: saves in the background; saves in two copies are new;
-  - `fields`, `streaming`, `city`, `lod`: the loader (`city` and `lod` last ran with two and one
-    checks failing, and those checks were mended after), and the first two show more
-    figures on the screen;
-  - `hitboxes`, `projectiles`, `reactions`, `blast`, `moves`: the rules left the engine;
-  - `ragdoll`: the console stopped answering during its last run.
-- **Never tried:** a disc image newer than 0.8.0, a USB stick, an NTSC console. Nobody has yet
-  looked at, listened to or played the new examples on a TV: only their checks ran.
+- **28 December 2026**, a PAL PlayStation 2, files through the network: every example ran
+  except `oops`, which crashes on purpose. **All that report checks have passed all of them.**
+  The tables in the [README](README.md#examples) have a tick for each. It was the second full
+  run; the first, on 27 December, found several of the faults that are listed under
+  [Fixed](#fixed).
+- Three of them needed a second try that day: `workflow`, whose files had not been prepared;
+  `gleamway`, whose demo ended before its settings were on the card; and `thicket`, whose
+  check expected 3/5 as a PC divides it.
+- Every picture with a reference checksum came out with that checksum.
+- **The blending of the graphics chip is measured** (`blends`): `Add` and `Subtract` are drawn
+  on a PC exactly as on a console. So is the formula for smoothed textures (`bilin`), which
+  games are still not offered.
+- **Never tried:** a disc image newer than 0.8.0, a USB stick, an NTSC console, a power cut
+  while a save in two copies is written, a full or an unformatted memory card, two real
+  controllers and their rumble. **No TV was connected:** nobody has looked at, listened to or
+  played the new examples, and sound at 60 Hz has not been heard. Only their checks ran.
 
 ### How to move a game to 0.13
 
@@ -387,7 +382,7 @@ nothing. `Hurtbox::scaled(2.0)` is `HurtScale(2.0)` beside the `Hurtbox`. The li
 - Every public item has a doc comment. `tools/check-docs.py` fails when a feature, property,
   example, setting or link is missing, or when quoted code is no longer in its file.
 - [The optimisation catalog](docs/optimise/README.md), the README and the
-  [roadmap](docs/ROADMAP.md) go by the console results of 27 December 2026.
+  [roadmap](docs/ROADMAP.md) go by the console results of 27 and 28 December 2026.
 
 ## [0.12.0] - 2026-12-20
 

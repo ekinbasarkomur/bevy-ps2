@@ -238,7 +238,7 @@ words looked for are the ones in this sentence):
 | [`forage`](../examples/forage.md) | `FrameStats` at `examples/forage/src/lib.rs` line 302 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites` and `texts` |
 | [`fullcolour`](../2d/pictures.md#the-fullcolour-example) | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 | Reads `frame` (to act and check in fixed frames), `sprites` and `texts` |
 | [`gallery`](../examples/gallery.md) | `FrameStats` at `examples/gallery/src/lib.rs` line 166 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
-| [`gleamway`](../examples/gleamway.md) | `FrameStats` at `examples/gleamway/src/demo.rs` line 533 | Sums `work_micros` for each kind of screen and keeps the worst frame; prints both, and on a console checks the worst frame of play against a PAL frame |
+| [`gleamway`](../examples/gleamway.md) | `FrameStats` at `examples/gleamway/src/demo.rs` line 534 | Sums `work_micros` for each kind of screen and keeps the worst frame; prints both, and on a console checks the worst frame of play against a PAL frame |
 | [`grabs`](../climbing.md#the-grabs-example) | `FrameStats` at `examples/grabs/src/lib.rs` line 278 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`guards`](../sight/guards.md#the-guards-example) | `FrameStats` at `examples/guards/src/lib.rs` line 740 | The frame number its script and its checks go by |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `FrameStats` at `examples/hitboxes/src/lib.rs` line 277 | The frame number its script and its checks go by |

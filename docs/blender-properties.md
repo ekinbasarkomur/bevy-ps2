@@ -275,8 +275,9 @@ asset files; the words looked for are the ones in this sentence):
 
 - Console status: **run on a real PlayStation 2** for `SpawnPoint`, `Rotate`, `PropSpawn`,
   `ColliderMarker` and a game's own properties (`scene`, `hopper`, `rally`), and for `Trigger`
-  (`bumps`, `doors`). `Blend`, `ScrollU`, `ScrollV` and `NoFog` are built for the console, not
-  run on one yet: only `surfaces` sets them.
+  (`bumps`, `doors`). `Blend`, `ScrollU`, `ScrollV` and `NoFog` passed there in `surfaces`,
+  and the properties of hits, characters, cameras, followers and rules in `playground` and
+  `thicket` (28 December 2026).
 - Memory: each object's names and values, once in the loaded scene and once more in the
   `Properties` of every entity spawned from it.
 - Time: reading a property is a walk along the object's short list, comparing names.

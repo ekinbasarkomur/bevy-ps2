@@ -300,7 +300,7 @@ words looked for are the ones in this sentence):
 | [`forage`](../examples/forage.md) | `Text` at `examples/forage/src/lib.rs` line 278 | The dew counter, the clock and the end-of-round message |
 | [`fullcolour`](pictures.md#the-fullcolour-example) | `Text` at `examples/fullcolour/src/lib.rs` line 163 | A title and, under each picture, its file name and its cost |
 | [`gallery`](../examples/gallery.md) | `Text` at `examples/gallery/src/lib.rs` line 141 | The name of the prop on show, and a line of details |
-| [`gleamway`](../examples/gleamway.md) | `Text` at `examples/gleamway/src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `examples/gleamway/src/lib.rs` line 779; `VAlign` at line 780 | A wrapped, left-aligned text, and `measure_text` in its checks |
+| [`gleamway`](../examples/gleamway.md) | `Text` at `examples/gleamway/src/demo.rs` line 347; `TextStyle` at line 477; `Align` at `examples/gleamway/src/lib.rs` line 779; `VAlign` at line 780 | A wrapped, left-aligned text, and `measure_text` in its checks |
 | [`grabs`](../climbing.md#the-grabs-example) | `Text` at `examples/grabs/src/lib.rs` line 228 | Lines of read-out at the top, filled in while it runs |
 | [`guards`](../sight/guards.md#the-guards-example) | `Text` at `examples/guards/src/lib.rs` line 526 | The words on its screen |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Text` at `examples/hitboxes/src/lib.rs` line 244 | The words on its screen |

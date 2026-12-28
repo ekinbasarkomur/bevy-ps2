@@ -27,8 +27,8 @@
 //! PC's window: A D or left and right arrows, Space.)
 //!
 //! Particles are added to the picture (`Blend::Add`). On a PC and the web that
-//! arithmetic is the software model's, taken from the graphics chip's public
-//! documentation: it has NOT been measured on a console yet (see `docs/effects.md`).
+//! arithmetic is the software model's; `examples/blends` measured it on a console, and
+//! it is the graphics chip's (see `docs/effects.md`).
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -97,9 +97,9 @@ const LOOK: u32 = 40;
 const LATER: u32 = 62;
 /// Then the measurements start.
 const MEASURE: u32 = 64;
-/// Checksum of the picture at `LOOK` at 640x512 AS THE SOFTWARE MODEL DRAWS IT. Not a
-/// console's: the model's arithmetic for adding is from documentation and has not been
-/// measured on a console yet.
+/// Checksum of the picture at `LOOK` at 640x512. It is the software model's and, since
+/// a run on 27 December 2026, a console's: both draw the same picture, the glowing
+/// particles included.
 const MODEL_CRC32: u32 = 0xe2eb_94a1;
 
 /// What is measured, one after the other: 2D or 3D, and how many particles.

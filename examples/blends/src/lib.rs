@@ -6,8 +6,8 @@
 //! ((A - B) * C >> 7) + D        per colour channel; alpha 0x80 is 1.0
 //! ```
 //!
-//! which for everything but ordinary transparency is FROM DOCUMENTATION, NOT MEASURED
-//! ON A CONSOLE. Run on a console, this program is that measurement: every pixel that
+//! which is from the chip's documentation. Run on a console, this program measures it
+//! (on 28 December 2026 no cell of any grid differed there): every pixel that
 //! comes out differently is listed in `blends.txt`, and each grid is written whole to
 //! `blend_<n>.raw` (640 pixels a row, four bytes a pixel: red, green, blue, alpha) on
 //! the development machine. On a PC the model is compared with itself, which only shows

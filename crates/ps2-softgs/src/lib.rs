@@ -14,9 +14,9 @@
 //! the console), scissoring, the XY offset, framebuffer selection, the FINISH signal, all
 //! with a 32-bit framebuffer; fog on triangles (from documentation, not measured yet: see
 //! `fogged`).
-//! Not yet: other pixel formats, mipmaps. Smooth (bilinear) texture sampling is there as
-//! a candidate only: NOT MEASURED ON A CONSOLE, and reached only when TEX1 asks for it,
-//! which nothing in `ps2-gs` or `bevy_ps2` does (see `bilinear`).
+//! Not yet: other pixel formats, mipmaps. Smooth (bilinear) texture sampling is there, with
+//! its formula measured on a console, but it is not offered to games: it is reached only
+//! when TEX1 asks for it, which nothing in `ps2-gs` or `bevy_ps2` does (see `bilinear`).
 //!
 //! More video memory than a console has, for experiments off-console: the model can be
 //! given up to [`MAX_VRAM_WORDS`] ([`SoftGs::with_memory`]). The GS's registers cannot
@@ -32,12 +32,12 @@
 //! colours was worked out from 52 dumps and is reproduced bit for bit (see `Shading`).
 //! The texel a textured triangle shows at each pixel follows the console's arithmetic as
 //! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced bit for bit.
-//! Not exact yet: the last bit of a texture gradient in about one triangle in twenty, and
-//! depth across a triangle, which has not been measured. Fog has not been measured at
-//! all: neither how the chip steps a triangle's fog values nor how it rounds the mix.
-//! Not measured at all: blending with any ALPHA setting but source-over (additive,
-//! subtractive, a fixed or destination alpha, colours that wrap instead of stopping).
-//! That arithmetic is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE; see `SoftGs::blend`.
+//! Blending is exact for every setting tried (source-over, additive, subtractive, a fixed
+//! and a destination alpha, wrapping colours): `examples/blends`, see `SoftGs::blend`.
+//! Not exact yet: the last bit of a texture gradient in about one triangle in twenty; a
+//! triangle's texture coordinates at and below zero (see `bilinear`); depth across a
+//! triangle, which has not been measured. Fog has not been measured at all: neither how
+//! the chip steps a triangle's fog values nor how it rounds the mix.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -94,19 +94,19 @@ const CSR_FINISH: u64 = 1 << 1;
 const CSR_VSYNC: u64 = 1 << 3;
 
 /// The ALPHA register's value for ordinary transparency (source over destination by the
-/// source's alpha): the one setting whose arithmetic was measured on a console.
+/// source's alpha).
 const ALPHA_SOURCE_OVER: u64 = 0x44;
 /// Blending: an alpha of `1 << BLEND_SHIFT` (0x80) counts as 1.0, and the product is
 /// shifted down by this many bits, rounding towards minus infinity.
-/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for anything but source-over: if a
-/// console rounds a negative product towards zero instead, `SoftGs::blend` changes.
+/// Measured on a console, for negative products too (`examples/blends`, 28 December
+/// 2026).
 const BLEND_SHIFT: u32 = 7;
 /// Blending with COLCLAMP = 1: a channel stops at these two ends.
-/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for results above 255 or below 0.
+/// Measured on a console, for results above 255 and below 0 (`examples/blends`).
 const BLEND_LEAST: i32 = 0;
 const BLEND_MOST: i32 = 255;
 /// Blending with COLCLAMP = 0: only these bits of a channel are kept (it wraps around).
-/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE.
+/// Measured on a console (`examples/blends`).
 const BLEND_WRAP: i32 = 0xFF;
 
 /// A vertex as the GS holds it: position in 1/16 pixel after the XY offset, and a colour.
@@ -561,8 +561,8 @@ pub struct SoftGs {
     /// Texture coordinates outside the texture wrap around (true) or stop at its edge,
     /// across and down.
     repeat: (bool, bool),
-    /// TEX1 asks for smooth sampling. Never set by `ps2-gs` or `bevy_ps2`: what it
-    /// turns on is a candidate, NOT MEASURED ON A CONSOLE (see `bilinear`).
+    /// TEX1 asks for smooth sampling. Never set by `ps2-gs` or `bevy_ps2`: it is
+    /// measured, but not offered to games (see `bilinear`).
     linear: bool,
     texture: Texture,
     /// The palette of the selected texture, copied from video memory when TEX0 selects it
@@ -831,7 +831,7 @@ impl SoftGs {
                     "softgs: mipmaps are not modelled"
                 );
                 // 0, what `ps2-gs` writes, is nearest-pixel sampling: the measured path.
-                // Anything that asks for smoothing gets the unmeasured candidate.
+                // Anything that asks for smoothing gets the smooth formula.
                 self.linear = bilinear::CANDIDATE.linear(value);
             }
             gp::CLAMP_1 => {
@@ -1058,12 +1058,12 @@ impl SoftGs {
     /// - 0x48, additive: `(Cs - 0) * As + Cd`.
     /// - 0x42, subtractive: `(0 - Cs) * As + Cd`.
     ///
-    /// Everything but source-over is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE (the
-    /// public GS documentation, ps2tek, and what open-source emulators do): the formula
-    /// with the other selectors, which way a negative product is rounded by the shift
-    /// (down, here), where a result above 255 or below 0 stops, and the wrapping.
-    /// `console-todo/blend-modes.md` has the plan for measuring them; until that has been
-    /// run, pictures that use these settings are the model's, not confirmed.
+    /// The formula came from the public GS documentation (ps2tek, and what open-source
+    /// emulators do) and was MEASURED on a console on 28 December 2026: `examples/blends`
+    /// drew 14 grids of 512 cells there, and not one differs. That covers these settings,
+    /// a fixed and a destination alpha, which way a negative product is rounded by the
+    /// shift (down), where a result above 255 or below 0 stops, and the wrapping. The
+    /// grids are rectangles; a triangle's pixel is blended by the same code here.
     fn blend(&self, source: u32, under: u32) -> u32 {
         let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
         let select = |field: u32| self.alpha >> (2 * field) & 3;
@@ -1167,7 +1167,7 @@ impl SoftGs {
     }
 
     /// Four texels mixed, for a coordinate with `bilinear::FINE` fraction bits.
-    /// A CANDIDATE, NOT MEASURED ON A CONSOLE: see `bilinear`. Each of the four is
+    /// Measured on a console, not offered to games: see `bilinear`. Each of the four is
     /// wrapped or stopped at the texture's edge on its own, and a palette texture's
     /// colours are looked up before they are mixed.
     fn smooth_texel(&self, u: i32, v: i32) -> u32 {
@@ -1233,7 +1233,7 @@ impl SoftGs {
                     // Texture coordinate at this pixel's sample point, in 1/16 texel, then
                     // the texel it falls in.
                     let texel = if self.linear {
-                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        // Measured, not offered to games (see `bilinear`).
                         self.smooth_texel(
                             fine(au, bu, bx - ax, x * 16 - ax),
                             fine(av, bv, by - ay, y * 16 - ay),
@@ -1348,7 +1348,7 @@ impl SoftGs {
                         texture.height.trailing_zeros(),
                     );
                     let texel = if self.linear {
-                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        // Measured, not offered to games (see `bilinear`).
                         let (u, v) = texturing.at(x, y, bits.0, bits.1, bilinear::FINE);
                         self.smooth_texel(u, v)
                     } else {
@@ -1492,7 +1492,7 @@ mod tests {
     /// TEX1 with "linear" for enlarging and for reducing, and a fixed level of detail.
     const TEX1_LINEAR: u64 = 1 | 1 << 5 | 1 << 6;
 
-    /// The CANDIDATE for smooth sampling (not measured on a console; see `bilinear`),
+    /// The formula for smooth sampling (measured on a console; see `bilinear`),
     /// on a sprite 16 times the texture's size: one pixel is a sixteenth of a texel, so
     /// pixel 8 looks at the middle of texel 0 and pixel 13 is 5/16 on the way to texel 1.
     #[test]
@@ -1550,7 +1550,7 @@ mod tests {
     }
 
     /// The same on a triangle, whose coordinates come from the measured divider with
-    /// more fraction bits (the candidate's guess at where the weights come from).
+    /// more fraction bits (where the weights come from).
     #[test]
     fn candidate_smooth_triangle_mixes_four_texels() {
         let mut gs = gs();

@@ -280,7 +280,7 @@ words looked for are the ones in this sentence):
 | [`dusk`](lighting/examples.md#the-dusk-example) | `.collision` at `examples/dusk/src/lib.rs` line 151 | `load_level("Yard")`, then `ground` under a bouncing ball |
 | [`feet`](ik.md#the-feet-example) | `Collision` at `examples/feet/src/lib.rs` line 189; `.collision` at line 293 | A slope built in code; `ground` puts the character on it and under each foot |
 | [`fields`](tiles/examples.md#the-fields-example) | `.collision` at `examples/fields/src/lib.rs` line 217 | The tiles that are in, asked as one level |
-| [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 262; `.collision` at `examples/gleamway/src/demo.rs` line 434; `.push_out` at `examples/gleamway/src/world.rs` line 656 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
+| [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 262; `.collision` at `examples/gleamway/src/demo.rs` line 435; `.push_out` at `examples/gleamway/src/world.rs` line 656 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
 | [`grabs`](climbing.md#the-grabs-example) | `.collision` at `examples/grabs/src/lib.rs` line 264 | `COL_Grabs` from its asset script, asked by `vault_check` |
 | [`guards`](sight/guards.md#the-guards-example) | `Collision` at `examples/guards/src/lib.rs` line 511 | Not from Blender: a floor and walls made in code |
 | [`hopper`](examples/hopper.md) | `Collision` at `examples/hopper/src/lib.rs` line 495; `.collision` at line 350; `.push_out` at line 509 | `COL_Pond`: the script looks at the floor ahead to know when to jump; checks `ground` and `push_out` |
@@ -570,7 +570,7 @@ the ones in this sentence):
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 617; `.segment` at line 535 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
 | [`city`](city.md#the-city-example) | `.ray` at `examples/city/src/tour.rs` line 845 | Its tour asks whether a wall is between the camera and a point |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
-| [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436; `.segment` at line 642 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |
+| [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 437; `.segment` at line 643 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |
 | [`ledges`](climbing.md#the-ledges-example) | `.ray` at `examples/ledges/src/lib.rs` line 524 | Not a level ray: `DebugDraw::ray` draws the direction of a grab |
 
 ### What it costs

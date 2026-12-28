@@ -494,8 +494,8 @@ it keeps its colour.
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet: only `surfaces` sets it. `NoFog`
-  in code passed there, in `mist`.
+- Console status: **passed on a console**, in `surfaces` (28 December 2026). `NoFog` in code
+  passed there in `mist`.
 - The converter prints nothing for it: the property travels as a plain number or text.
 - It works on meshes only. A light, a camera or an empty with `NoFog` draws nothing, so
   there is nothing to leave out; the property is still kept in its `Properties`.

@@ -477,8 +477,8 @@ the objects that came out, and `Scenes::apply_lods` makes the `Lod`s from their 
 when the game runs.
 
 **Console status** for all of them: the converter runs on the development machine; `auto-lod`,
-which sets them in `lod.toml`, passed on a console; `lod-props`, which sets them as
-properties, has not run there.
+which sets them in `lod.toml`, and `lod-props`, which sets them as properties, both passed on
+a console (27 and 28 December 2026).
 
 The object and file used in every "Example" below is one of the four urns of
 `examples/lod-props/make-assets.py` (the `URNS` table quoted under

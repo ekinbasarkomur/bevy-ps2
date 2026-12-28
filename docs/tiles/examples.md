@@ -236,9 +236,8 @@ The tables of the chapter have more: [the tiles](../tiles.md#try-changing),
 
 Run on a console on 27 December 2026 with the files coming through the network: 15 of 15 in
 two runs, its worst frame loading for 6,069 and 5,914 microseconds, 60,864 bytes of heap a
-tile. One rule of the loader changed after that and has not run there; nothing has been
-read from a disc yet. Everything is in `examples/fields/src/lib.rs` and
-`examples/fields/make-assets.py`.
+tile. Passed again on 28 December, with the loader as it is now. Nothing has been read from a
+disc yet. Everything is in `examples/fields/src/lib.rs` and `examples/fields/make-assets.py`.
 [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.
 
 ## The `streaming` example

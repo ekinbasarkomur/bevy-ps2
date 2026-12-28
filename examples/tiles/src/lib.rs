@@ -76,7 +76,7 @@ const HINT_WIDTH: u32 = 284;
 /// Frame at which the automatic checks run; a script walks the chick until then.
 const CHECK_FRAME: u32 = 300;
 /// Checksum of the test picture on a PAL screen (640x512), as the software model of the
-/// graphics chip draws it on PC and web. Not yet confirmed on a console.
+/// graphics chip draws it on PC and web, and a console (28 December 2026) the same.
 const PAL_CRC32: u32 = 0xce0d_f874;
 
 /// A pixel as the graphics chip stores it: alpha 0x80 is opaque, 0 transparent.

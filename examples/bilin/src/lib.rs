@@ -1,7 +1,7 @@
 //! A measuring program for the graphics chip's smooth (bilinear) texture sampling, which
-//! the software model of the chip (`ps2-softgs`) has as a CANDIDATE only: from
-//! open-source descriptions, NOT MEASURED ON A CONSOLE, and not offered to games. Run on
-//! a console, this program is that measurement.
+//! the software model of the chip (`ps2-softgs`) has but no game is offered. Its formula
+//! (the "candidate") is from open-source descriptions; run on a console on 28 December
+//! 2026, this program measured it, and no pixel differs.
 //!
 //! It draws one small picture ("probe") after another, each twice at the same place:
 //!
@@ -17,12 +17,12 @@
 //! alpha; the smoothed one first) go to `bilin_NN.raw` on the development machine, and
 //! `bilin.txt` lists the textures' contents and what each probe drew.
 //! `tools/fit-bilinear.py` reads those files and finds which arithmetic reproduces
-//! them. `console-todo/bilinear.md` has the session.
+//! them. `console-todo/bilinear.md` says what came out.
 //!
 //! The program also compares every pixel with the candidate itself, written out again
 //! below so that it does not depend on the model. On a PC that only shows the program
 //! and the model agree (the plumbing); on a console the counts are the first answer.
-//! No picture's checksum is kept anywhere: there is no reference until a console made one.
+//! No picture's checksum is kept anywhere: the counts are the reference.
 //!
 //! Probe families, by the first letter of the name:
 //! - C: controls, unsmoothed. They check the method (the two pictures must agree).
